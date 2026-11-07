@@ -12,7 +12,7 @@
 - **Milestones M0–M6 are complete and verified** (typecheck clean, every milestone smoke script passes against the live DB).
 - **Next: M7**, broken into sub-steps M7.1–M7.7 in §5. Start with **M7.1**.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
-- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-112) > `README.md` > `SRS.md` (v1.0, frozen, never edit).
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-112) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
 ---
 
@@ -21,7 +21,8 @@
 | File | Why |
 | --- | --- |
 | `docs/DESIGN.md` | **Authoritative.** SRS deviations (§1), roles (§2), decision log D-xx (§3), module designs (§4–§11), data model (§12), milestones (§13), v2 list (§14). When it conflicts with the SRS, DESIGN wins. |
-| `README.md` | Setup, seeded accounts, design-system class table, and one section per implemented milestone (routes, who, what, rules, smoke command). |
+| `docs/MODULES.md` | Design-system class table, plus one section per implemented module (routes, who, what, rules, smoke command). |
+| `README.md` | **Short and public.** The owner's professor reads it: what the app is, roles, how to run it, demo logins. **Keep technical detail out of it.** |
 | `SRS.md` | Original spec v1.0. Kept as the submitted artifact (D-105). **Do not edit** `SRS.md`, `SRS.tex` or `SRS.pdf`. |
 | This file | Status + plan + working rules. |
 
@@ -32,12 +33,12 @@
 These rules held through M0–M6. Keep following them.
 
 1. **Ask before deciding.** If you hit an ambiguous product or behaviour choice that `DESIGN.md` doesn't answer, **stop and ask the owner**. Give a short question with 2–4 concrete options and mark your recommendation. Don't guess.
-2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-112**). If it supersedes an older decision, say so in the "Superseded decisions" line. Update the `D-01 … D-xxx` range in `README.md` too.
+2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-112**). If it supersedes an older decision, say so in the "Superseded decisions" line.
 3. **Build in milestone order, one sub-step at a time.** Each sub-step ends with:
    - the server: tRPC router procedures guarded by `roleProcedure(...)` (RBAC is always server-side);
    - the UI: Next.js pages in `apps/web/src/app/...` that use the Neubrutalism classes and `@hostel/ui` primitives;
    - a **smoke script** `scripts/m7-<topic>-smoke.ts` that drives the routers via `createCaller` with fake sessions, asserts the rules, and **cleans up all temporary data it created** (copy the pattern in `scripts/m6-smoke.ts`);
-   - a **README section** in the same format as the M1–M6 sections (route table + rules + smoke command);
+   - a **section in `docs/MODULES.md`** in the same format as the M1–M6 sections (route table + rules + smoke command). Update the README only if a new user-facing module or role appears, in one plain-language line;
    - `pnpm typecheck` passing and the smoke script passing;
    - **a git commit** (see rule 8).
 4. **Schema changes:** edit `packages/db/src/schema/*.ts`, then `pnpm db:generate` (creates `packages/db/drizzle/000N_*.sql`) and `pnpm db:migrate`. Never hand-edit generated migrations. Afterwards `cd packages/db && npx drizzle-kit check` must say "Everything's fine".
@@ -143,7 +144,7 @@ Do these in order. Each step has its own acceptance criteria, and you commit aft
 ### M7.7 Polish and release check
 - Loading/empty/error states on every page, a phone-width pass (especially `/mess/scan`, `/gate`, `/outpass`), a keyboard/contrast pass.
 - `pnpm build` passes. All smoke scripts (M1–M7) pass in sequence after a fresh `pnpm db:seed`.
-- Update `README.md` (milestone line → M7 ✅) and this file.
+- Remove the "In progress" line from `README.md`, and update `docs/MODULES.md` and this file.
 
 ---
 
@@ -167,7 +168,7 @@ pnpm exec tsx scripts/m<N>-smoke.ts
   - Router registry: `packages/api/src/root.ts`
   - Schema: `packages/db/src/schema/*.ts` (enums in `enums.ts`)
   - Web tRPC client: `apps/web/src/lib/trpc.ts`; role helpers: `apps/web/src/lib/roles.ts`
-  - Design tokens/classes: `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`
+  - Design tokens/classes: `apps/web/src/app/globals.css` (class table in `docs/MODULES.md`), `apps/web/tailwind.config.ts`
   - i18n: `packages/i18n/src/index.ts` (`translate(locale, key, vars)`)
 - Roles enum: `student, allocator, warden, rector, mess_manager, mess_staff, accountant, watchman, administrator`.
 - Seeded logins: see the table in `README.md`.
