@@ -68,6 +68,9 @@ async function cleanupUsers() {
   await db
     .delete(user)
     .where(inArray(user.email, [STAFF_EMAIL, SECOND_ADMIN_EMAIL, LOGIN_EMAIL]));
+  // Audit rows outlive the users; clear leftovers from an interrupted run so
+  // the per-entity counts below stay exact.
+  await db.delete(auditLogs).where(inArray(auditLogs.entityId, [STAFF_ID, SECOND_ADMIN_ID]));
 }
 
 async function main() {

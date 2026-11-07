@@ -4,14 +4,14 @@
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
 > Last updated: **2026-11-07** (M7.1, M7.1b, M7.2 and M7.3 done; next is M7.4 dashboards).
 >
-> **▶ RESUME POINT (2026-11-08):** M7.3 notifications is committed. Verified: `pnpm typecheck` passes and `scripts/m7-notifications-smoke.ts` passes. ⚠️ **The full regression across all smoke scripts was NOT re-run after M7.3** (the owner stopped it). Run it first when resuming: `m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`, `m7-notifications`. M7.3 touched many routers (students, ranklist, offers, security, mess, fees, notices, complaints, marketplace). **The owner pushes to git and will say when to continue. Next is M7.4 role dashboards.**
+> **▶ RESUME POINT (2026-11-08):** M7.3 notifications is committed and the **full regression passed after M7.3**: `pnpm typecheck`, `drizzle-kit check` and all 10 smoke scripts (`m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`, `m7-notifications`, run one at a time). `m7-admin-smoke.ts` now clears audit rows for its fixed test users before and after each run (an interrupted run had left stale `role.assign` rows that broke its count). **Next is M7.4 role dashboards (DESIGN §10 widgets): ask the owner before deciding widgets.**
 
 ---
 
 ## 0. TL;DR
 
 - Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
-- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2 and M7.3 are complete** (M7.3 still needs the full regression run, see the resume point) (typecheck clean, every smoke script passes against the live DB).
+- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2 and M7.3 are complete** (typecheck clean, every smoke script passes against the live DB).
 - **Next: M7.4** (role dashboards). Then M7.5–M7.7 in §5.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
 - **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-128) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
