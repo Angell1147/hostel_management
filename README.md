@@ -8,7 +8,7 @@ A web app for the VJTI college hostels (Blocks A, E, C, D and PG, and three mess
 
 | Module | What it does |
 | --- | --- |
-| **Room allotment** | Students register, form roommate groups (1–4), and rank their hostel preferences. The Allocator verifies applications, publishes a ranklist and sends bed offers. Existing residents can be imported from CSV. |
+| **Room allotment** | Students register, form roommate groups (1–4), and rank their hostel preferences. The Allocator verifies applications, publishes a ranklist and sends bed offers. Existing residents can be imported from CSV. Each year, residents can apply to keep their room (decided on the group's average CGPA) or move to a new one. |
 | **Mess** | Monthly subscriptions, weekly menus, a QR mess card on the student's phone, a staff scanner (works offline), mess leaves and monthly bills. |
 | **Fees & documents** | Fee structures per hostel and category. Students pay through SB Collect and submit proof, the Accountant verifies, and the system issues a numbered receipt. There is also a document vault. |
 | **Security** | Nightly attendance, outpasses with QR gate passes (OUT/RETURN scans), overdue returns, a visitor log, and staff leave requests. |
@@ -17,7 +17,7 @@ A web app for the VJTI college hostels (Blocks A, E, C, D and PG, and three mess
 | **Marketplace** | Students buy and sell items within the same-gender hostels, and chat one-to-one about a listing. |
 | **Admin tools** | The Administrator assigns staff roles, disables accounts, browses the audit log of staff actions, and manages academic years. |
 
-In progress: yearly room re-allotment, password reset, notifications, role dashboards, CSV exports and Marathi/Hindi translations.
+In progress: password reset, notifications, role dashboards, CSV exports and Marathi/Hindi translations.
 
 ## Roles
 

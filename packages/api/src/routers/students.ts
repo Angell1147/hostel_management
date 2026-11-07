@@ -129,6 +129,7 @@ async function loadGroup(
     id: group.id,
     status: group.status,
     avgCgpa: group.avgCgpa,
+    retainRoomId: group.retainRoomId,
     leaderStudentId: group.leaderStudentId,
     isLeader: group.leaderStudentId === studentId,
     members,

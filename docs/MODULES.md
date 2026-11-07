@@ -157,3 +157,23 @@ Run the admin smoke test after seeding (it briefly switches the active year and 
 ```bash
 pnpm exec tsx scripts/m7-admin-smoke.ts
 ```
+
+## M7.1b year-end re-allotment
+
+| Route                    | Who                            | What                                                                                                        |
+| ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `/apply` (group card)    | Student carried over from last year | "Keep my current room" (carry-forward group with all current roommates) or "Apply for a new room" (normal group) |
+| `/allocator/reallotment` | Allocator / Administrator (Rector view-only) | Counts, retention CGPA threshold, vacate date, evaluate requests, override keep/deny, bulk vacate |
+
+How it works (D-116 … D-121):
+- A resident is **carried over** while their active allocation (`end_date IS NULL`) belongs to an earlier academic year. Switching the year (M7.1) leaves every resident carried over.
+- **Carry-forward:** a carried-over resident creates a group with `carryForward: true` (`allotment_group.retain_room_id` = their room). Only current occupants of that room can join, and the leader can only request (`reallotment.requestRetention`) once **every** occupant is in the group and each has submitted this year's application.
+- **Decision:** `ranklist.generate` (or "Evaluate") decides each requested group whose members are all verified. If the average CGPA is at or above the threshold (setting `allotment.retentionCgpaThreshold`, default 7.00), the group's allocations are **re-stamped to the new year** (same row, same room, history continues) and their applications become `allotted`. Below the threshold, the group becomes `retention_denied` and joins the ranklist. Members of still-undecided requests are left out of the ranklist. The Allocator can override: keep the room (from requested or denied) or deny (from requested).
+- **Moving:** carried-over residents can now receive normal offers. On accept, the old allocation is ended, its bed is freed and its room history is closed, and the new room history row has reason `moved`.
+- **Vacate date:** per-year setting `allotment.vacateOn.<yearId>`. On or after it, every resident still carried over is vacated in bulk (allocation ended, bed freed, profile `vacated`). It runs the first time the re-allotment console is opened after the date, or via "Vacate non-re-allotted residents now". There is no background scheduler.
+
+Run the re-allotment smoke test after seeding. It uses a temporary year (2041-42) and empty rooms, only vacates its own students, and restores everything:
+
+```bash
+pnpm exec tsx scripts/m7-reallot-smoke.ts
+```

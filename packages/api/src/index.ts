@@ -6,3 +6,4 @@ export { createContext } from "./context";
 export { type Context, type Role } from "./trpc";
 
 export const createCaller = createCallerFactory(appRouter);
+export { runScheduledVacate } from "./lib/reallotment";

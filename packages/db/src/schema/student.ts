@@ -131,6 +131,8 @@ export const allotmentGroups = pgTable("allotment_group", {
     .notNull()
     .references(() => academicYears.id, { onDelete: "cascade" }),
   avgCgpa: numeric("avg_cgpa", { precision: 4, scale: 2 }),
+  // Set for a carry-forward group: the room its members want to keep (D-117).
+  retainRoomId: uuid("retain_room_id").references(() => rooms.id, { onDelete: "set null" }),
   status: text("status").notNull().default("forming"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

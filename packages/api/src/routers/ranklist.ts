@@ -1,19 +1,37 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import {
+  allotmentGroups,
   applications,
+  groupMembers,
   ranklistEntries,
   studentProfiles,
   user,
 } from "@hostel/db/schema";
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import { audit, getActiveYear, priorityScore } from "../lib/helpers";
+import { evaluateRetention } from "../lib/reallotment";
 
 export const ranklistRouter = router({
   generate: roleProcedure("allocator", "administrator").mutation(async ({ ctx }) => {
     const year = await getActiveYear(ctx.db);
 
-    const rows = await ctx.db
+    // Carry-forward requests are decided before ranking (D-118). Retained members
+    // become allotted; members of still-undecided requests stay out of the list.
+    const retention = await evaluateRetention(ctx.db, year.id, ctx.session.user.id);
+    const pendingRetention = await ctx.db
+      .select({ studentId: groupMembers.studentId })
+      .from(groupMembers)
+      .innerJoin(allotmentGroups, eq(groupMembers.groupId, allotmentGroups.id))
+      .where(
+        and(
+          eq(allotmentGroups.academicYearId, year.id),
+          eq(allotmentGroups.status, "retention_requested"),
+        ),
+      );
+    const pendingIds = new Set(pendingRetention.map((row) => row.studentId));
+
+    const allRows = await ctx.db
       .select({ application: applications, profile: studentProfiles, name: user.name })
       .from(applications)
       .innerJoin(studentProfiles, eq(applications.studentId, studentProfiles.id))
@@ -24,6 +42,8 @@ export const ranklistRouter = router({
           inArray(applications.status, ["verified", "ranklisted"]),
         ),
       );
+
+    const rows = allRows.filter((row) => !pendingIds.has(row.profile.id));
 
     if (rows.length === 0) {
       throw new TRPCError({
@@ -63,17 +83,18 @@ export const ranklistRouter = router({
       .update(applications)
       .set({ status: "ranklisted" })
       .where(
-        and(
-          eq(applications.academicYearId, year.id),
-          inArray(applications.status, ["verified", "ranklisted"]),
+        inArray(
+          applications.id,
+          rows.map((row) => row.application.id),
         ),
       );
 
     await audit(ctx.db, ctx.session.user.id, "ranklist.generate", "ranklist_entry", year.id, {
       count: scored.length,
+      retention,
     });
 
-    return { count: scored.length };
+    return { count: scored.length, retention };
   }),
 
   publish: roleProcedure("allocator", "administrator").mutation(async ({ ctx }) => {

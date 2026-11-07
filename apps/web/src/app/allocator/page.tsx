@@ -95,6 +95,11 @@ export default function AllocatorPage() {
               Import existing residents
             </Link>
           ) : null}
+          {canManage ? (
+            <Link className="nb-link" href="/allocator/reallotment">
+              Year-end re-allotment
+            </Link>
+          ) : null}
           <Link className="nb-link" href="/dashboard">
             Back to dashboard
           </Link>

@@ -863,8 +863,15 @@ function GroupSection({
   const utils = trpc.useUtils();
   const [rollNumber, setRollNumber] = useState("");
 
-  const invalidate = () => utils.students.myProfile.invalidate();
+  const invalidate = () => {
+    utils.students.myProfile.invalidate();
+    utils.reallotment.mine.invalidate();
+  };
+  const reallotment = trpc.reallotment.mine.useQuery(undefined, { retry: false });
   const create = trpc.groups.create.useMutation({ onSuccess: invalidate });
+  const requestRetention = trpc.reallotment.requestRetention.useMutation({
+    onSuccess: invalidate,
+  });
   const addMember = trpc.groups.addMember.useMutation({
     onSuccess: () => {
       setRollNumber("");
@@ -876,6 +883,7 @@ function GroupSection({
   });
   const leave = trpc.groups.leave.useMutation({ onSuccess: invalidate });
 
+  const carriedOver = reallotment.data?.carriedOver ?? false;
   const canGroup =
     Boolean(applicationStatus) &&
     !["withdrawn", "rejected", "allotted"].includes(applicationStatus ?? "") &&
@@ -892,18 +900,58 @@ function GroupSection({
           leader manages members.
         </p>
 
+        {carriedOver ? (
+          <div className="nb-alert space-y-1 text-sm" role="status">
+            <p className="font-bold">
+              Re-allotment for this year: you live in Block{" "}
+              {reallotment.data?.room?.hostelCode} room{" "}
+              {reallotment.data?.room?.number} (allotted in{" "}
+              {reallotment.data?.yearLabel}).
+            </p>
+            <p>
+              Keep it by applying as a carry-forward group with{" "}
+              <strong>all</strong> your current roommates. Groups with an
+              average CGPA of {reallotment.data?.threshold} or more keep the
+              room; others join the ranklist for a new room. Or form a normal
+              group to apply for a different room.
+              {reallotment.data?.vacateOn
+                ? ` Residents not re-allotted are vacated on ${reallotment.data.vacateOn}.`
+                : ""}
+            </p>
+          </div>
+        ) : null}
+
         {!group ? (
-          <Button
-            type="button"
-            disabled={!canGroup || create.isPending}
-            onClick={() => create.mutate()}
-          >
-            {create.isPending ? "Creating..." : "Create group"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={!canGroup || create.isPending}
+              onClick={() => create.mutate({ carryForward: false })}
+            >
+              {create.isPending
+                ? "Creating..."
+                : carriedOver
+                  ? "Apply for a new room"
+                  : "Create group"}
+            </Button>
+            {carriedOver ? (
+              <Button
+                type="button"
+                className="nb-btn--yellow"
+                disabled={!canGroup || create.isPending}
+                onClick={() => create.mutate({ carryForward: true })}
+              >
+                Keep my current room
+              </Button>
+            ) : null}
+          </div>
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="nb-tag">{group.status}</span>
+              {group.retainRoomId ? (
+                <span className="nb-tag nb-tag--yellow">carry-forward</span>
+              ) : null}
+              <span className="nb-tag">{group.status.replaceAll("_", " ")}</span>
               <span>Average score: {group.avgCgpa ?? "pending"}</span>
               {group.isLeader ? (
                 <span className="nb-tag nb-tag--yellow">leader</span>
@@ -939,7 +987,19 @@ function GroupSection({
               ))}
             </ul>
 
-            {group.isLeader && group.members.length < 4 ? (
+            {group.retainRoomId && group.status === "retention_denied" ? (
+              <p className="text-sm text-muted-foreground">
+                The room could not be kept. Your group stays in the ranklist
+                for a new room.
+              </p>
+            ) : null}
+            {group.retainRoomId && group.status === "retained" ? (
+              <p className="text-sm font-bold">
+                Approved: your group keeps its room for this year.
+              </p>
+            ) : null}
+
+            {group.isLeader && group.status === "forming" && group.members.length < 4 ? (
               <div className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1">
                   <Label htmlFor="memberRoll">Add by roll number</Label>
@@ -960,17 +1020,36 @@ function GroupSection({
               </div>
             ) : null}
 
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={leave.isPending}
-              onClick={() => leave.mutate()}
-            >
-              {group.isLeader ? "Disband group" : "Leave group"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {group.retainRoomId && group.isLeader && group.status === "forming" ? (
+                <Button
+                  type="button"
+                  className="nb-btn--yellow"
+                  disabled={requestRetention.isPending}
+                  onClick={() => requestRetention.mutate()}
+                >
+                  {requestRetention.isPending ? "Sending..." : "Request to keep room"}
+                </Button>
+              ) : null}
+              {group.status !== "retained" ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={leave.isPending}
+                  onClick={() => leave.mutate()}
+                >
+                  {group.isLeader ? "Disband group" : "Leave group"}
+                </Button>
+              ) : null}
+            </div>
           </div>
         )}
 
+        {requestRetention.error ? (
+          <p className="nb-alert" role="alert">
+            {requestRetention.error.message}
+          </p>
+        ) : null}
         {create.error ? (
           <p className="nb-alert" role="alert">
             {create.error.message}

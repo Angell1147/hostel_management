@@ -47,7 +47,7 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 
 ---
 
-## 3. Decision Log (D-01 … D-116)
+## 3. Decision Log (D-01 … D-121)
 
 ### Identity, accounts, roles
 
@@ -205,6 +205,11 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 | D-114 | Admin can **disable / re-enable accounts**: blocks sign-in, ends all sessions, and rejects every API call. Admin password reset is not in the UI (OTP reset arrives in M7.2) |
 | D-115 | Graduation auto-disable + read-only window (D-04) **deferred to v2** |
 | D-116 | Year switch: data **carries forward**; active allocations persist across the switch and the old year becomes a read-only archive. Every year a **new CGPA-based ranklist** is made; residents **apply for carry-forward (same room) or a new room**, approved by ranklist + group average CGPA; the Allocator can re-allot the same room (data retained), move a resident to another block, or remove them. Activation is blocked while the old year still has live pending offers. Re-allotment flow = step M7.1b |
+| D-117 | Carry-forward (keep current room) is requested by the **whole current room group together**; retention is judged on the group's average CGPA (D-26/D-27) |
+| D-118 | Carry-forward approval is **automatic when group avg CGPA ≥ a configurable threshold**: the group keeps its room without going through the ranklist. Below the threshold, the group joins the normal ranklist for a new room. The Allocator can override |
+| D-119 | Residents not re-allotted for the new year (didn't apply, rejected, graduated) are **vacated in bulk on a vacate date the Allocator sets** |
+| D-120 | A current resident moving to another room/block gets a **normal 3-day offer → accept**; on accept the old bed is released and room history records the move |
+| D-121 | Retention CGPA threshold defaults to **7.00** (setting `allotment.retentionCgpaThreshold`, editable by Allocator/Administrator). The default was chosen during the build and is **pending owner confirmation**. Bulk vacate runs lazily when the re-allotment console is opened on/after the vacate date, or manually; there is no background scheduler |
 
 **Superseded decisions:** SRS D7 (day-based mess billing) → D-57/D-68 · D-10 (Rector moderates marketplace) → D-88/D-103 · D-35 (four meals) → D-68 (three meals) · D-41 (day-presence billing) → D-57/D-68 · D-50 (defaulter list) → D-55 (v2) · D-99 (styling only after functionality) → D-108.
 

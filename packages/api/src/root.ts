@@ -11,6 +11,7 @@ import { messRouter } from "./routers/mess";
 import { noticesRouter } from "./routers/notices";
 import { offersRouter } from "./routers/offers";
 import { ranklistRouter } from "./routers/ranklist";
+import { reallotmentRouter } from "./routers/reallotment";
 import { securityRouter } from "./routers/security";
 import { settingsRouter } from "./routers/settings";
 import { structureRouter } from "./routers/structure";
@@ -35,6 +36,7 @@ export const appRouter = router({
   complaints: complaintsRouter,
   marketplace: marketplaceRouter,
   admin: adminRouter,
+  reallotment: reallotmentRouter,
 });
 
 export type AppRouter = typeof appRouter;

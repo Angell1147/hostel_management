@@ -38,6 +38,7 @@ import {
   requireStudentProfile,
   todayISO,
 } from "../lib/helpers";
+import { endAllocation } from "../lib/reallotment";
 
 const STAFF_ROLES = ["allocator", "warden", "rector", "administrator"] as const;
 
@@ -150,11 +151,16 @@ export const offersRouter = router({
 
       const memberIds = members.map((member) => member.studentId);
 
+      // Residents carried over from an earlier year may receive an offer to move (D-120).
       const activeAllocations = await ctx.db
         .select({ studentId: allocations.studentId })
         .from(allocations)
         .where(
-          and(inArray(allocations.studentId, memberIds), isNull(allocations.endDate)),
+          and(
+            inArray(allocations.studentId, memberIds),
+            isNull(allocations.endDate),
+            eq(allocations.academicYearId, year.id),
+          ),
         );
 
       if (activeAllocations.length > 0) {
@@ -368,14 +374,14 @@ export const offersRouter = router({
       }
 
       const [activeAllocation] = await ctx.db
-        .select({ id: allocations.id })
+        .select()
         .from(allocations)
         .where(
           and(eq(allocations.studentId, profile.id), isNull(allocations.endDate)),
         )
         .limit(1);
 
-      if (activeAllocation) {
+      if (activeAllocation && activeAllocation.academicYearId === offer.academicYearId) {
         throw new TRPCError({
           code: "CONFLICT",
           message: "You already have an active allocation",
@@ -383,6 +389,11 @@ export const offersRouter = router({
       }
 
       const allocation = await ctx.db.transaction(async (tx) => {
+        // Moving from last year's bed: release it and close its history (D-120).
+        if (activeAllocation) {
+          await endAllocation(tx, activeAllocation, todayISO());
+        }
+
         const [bed] = await tx.select().from(beds).where(eq(beds.id, offer.bedId)).limit(1);
 
         if (!bed) {
@@ -444,7 +455,7 @@ export const offersRouter = router({
           hostelId: offer.hostelId,
           roomId: offer.roomId,
           fromDate: startDate,
-          reason: "allocation",
+          reason: activeAllocation ? "moved" : "allocation",
         });
 
         return created;

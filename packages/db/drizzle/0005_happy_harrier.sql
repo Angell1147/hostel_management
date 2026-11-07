@@ -1,0 +1,2 @@
+ALTER TABLE "allotment_group" ADD COLUMN "retain_room_id" uuid;--> statement-breakpoint
+ALTER TABLE "allotment_group" ADD CONSTRAINT "allotment_group_retain_room_id_room_id_fk" FOREIGN KEY ("retain_room_id") REFERENCES "public"."room"("id") ON DELETE set null ON UPDATE no action;
