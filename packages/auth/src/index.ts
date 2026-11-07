@@ -3,7 +3,8 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@hostel/db";
 import * as schema from "@hostel/db/schema";
-import { roleAssignments } from "@hostel/db/schema";
+import { eq } from "drizzle-orm";
+import { roleAssignments, user as users } from "@hostel/db/schema";
 import {
   COLLEGE_EMAIL_ERROR,
   isCollegeEmail,
@@ -45,6 +46,23 @@ export const auth = betterAuth({
           await db
             .insert(roleAssignments)
             .values({ userId: user.id, role: "student" });
+        },
+      },
+    },
+    session: {
+      create: {
+        before: async (session) => {
+          const [account] = await db
+            .select({ disabledAt: users.disabledAt })
+            .from(users)
+            .where(eq(users.id, session.userId))
+            .limit(1);
+          if (account?.disabledAt) {
+            throw new APIError("FORBIDDEN", {
+              message: "This account has been disabled. Contact the hostel office.",
+            });
+          }
+          return { data: session };
         },
       },
     },

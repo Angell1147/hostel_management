@@ -47,7 +47,7 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 
 ---
 
-## 3. Decision Log (D-01 … D-112)
+## 3. Decision Log (D-01 … D-116)
 
 ### Identity, accounts, roles
 
@@ -201,6 +201,10 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 | D-110 | M7 scope: admin tools (role assignment, audit-log viewer, academic-year management), email OTP verification + password reset + first-login language choice, **in-app notification bell** (no native push), role dashboards, CSV exports, i18n, polish        |
 | D-111 | Marathi/Hindi catalogs are AI-translated and reviewed by the owner                                                                                                                                                                                               |
 | D-112 | Process: ambiguous product decisions are asked to the owner first, then logged here; git commit after each verified milestone/sub-step. Handoff/status lives in `docs/HANDOFF.md`                                                                               |
+| D-113 | Admin assigns/revokes **staff roles on existing accounts only**; no staff account creation in the UI. Scopes follow the code: Warden/Rector → hostel, Mess Manager/Staff → mess, Watchman → zone, Allocator/Accountant/Administrator → global. Student role is signup-managed (not revocable). One Rector per hostel enforced (D-18). Can't revoke own Administrator role or remove the last active Administrator |
+| D-114 | Admin can **disable / re-enable accounts**: blocks sign-in, ends all sessions, and rejects every API call. Admin password reset is not in the UI (OTP reset arrives in M7.2) |
+| D-115 | Graduation auto-disable + read-only window (D-04) **deferred to v2** |
+| D-116 | Year switch: data **carries forward**; active allocations persist across the switch and the old year becomes a read-only archive. Every year a **new CGPA-based ranklist** is made; residents **apply for carry-forward (same room) or a new room**, approved by ranklist + group average CGPA; the Allocator can re-allot the same room (data retained), move a resident to another block, or remove them. Activation is blocked while the old year still has live pending offers. Re-allotment flow = step M7.1b |
 
 **Superseded decisions:** SRS D7 (day-based mess billing) → D-57/D-68 · D-10 (Rector moderates marketplace) → D-88/D-103 · D-35 (four meals) → D-68 (three meals) · D-41 (day-presence billing) → D-57/D-68 · D-50 (defaulter list) → D-55 (v2) · D-99 (styling only after functionality) → D-108.
 
@@ -340,6 +344,7 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 ## 14. Deferred / v2
 
 - Expo / native mobile apps and native push (D-109)
+- Graduation auto-disable + read-only download window (D-04 → D-115)
 - Defaulter lists and reminders (v2)
 - Partial payments and payment gateway
 - Marketplace reports beyond Administrator takedown

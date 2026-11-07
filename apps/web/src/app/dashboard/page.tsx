@@ -155,6 +155,11 @@ export default async function DashboardPage() {
 
   if (roles.has("administrator")) {
     links.push({
+      href: "/admin",
+      label: "Admin tools",
+      detail: "roles, accounts, audit log, academic years",
+    });
+    links.push({
       href: "/marketplace/admin",
       label: "Marketplace takedown",
       detail: "moderate student listings",

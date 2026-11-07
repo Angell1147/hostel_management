@@ -2,7 +2,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { eq } from "drizzle-orm";
 import type { Database } from "@hostel/db";
-import { roleAssignments, roleEnum } from "@hostel/db/schema";
+import { roleAssignments, roleEnum, user } from "@hostel/db/schema";
 import type { Session } from "@hostel/auth";
 
 export type Role = (typeof roleEnum.enumValues)[number];
@@ -24,10 +24,21 @@ export const router = t.router;
 export const publicProcedure = t.procedure;
 export const createCallerFactory = t.createCallerFactory;
 
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
   if (!ctx.session) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
+
+  const [account] = await ctx.db
+    .select({ disabledAt: user.disabledAt })
+    .from(user)
+    .where(eq(user.id, ctx.session.user.id))
+    .limit(1);
+
+  if (!account || account.disabledAt) {
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "Account disabled" });
+  }
+
   return next({ ctx: { ...ctx, session: ctx.session } });
 });
 

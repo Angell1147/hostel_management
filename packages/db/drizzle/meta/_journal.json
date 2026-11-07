@@ -29,6 +29,13 @@
       "when": 1794030753185,
       "tag": "0003_mean_rumiko_fujikawa",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794038757532,
+      "tag": "0004_wealthy_triton",
+      "breakpoints": true
     }
   ]
 }

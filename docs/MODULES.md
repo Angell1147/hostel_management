@@ -134,3 +134,26 @@ Run the marketplace smoke test after seeding:
 ```bash
 pnpm exec tsx scripts/m6-smoke.ts
 ```
+
+## M7.1 admin tools
+
+| Route           | Who           | What                                                                                                   |
+| --------------- | ------------- | ------------------------------------------------------------------------------------------------------ |
+| `/admin`        | Administrator | Hub linking every admin tool and the existing window/curfew settings screens                           |
+| `/admin/roles`  | Administrator | Search people, assign/revoke staff roles with their block/mess/zone scope, disable or re-enable accounts |
+| `/admin/audit`  | Administrator | Paginated audit log (newest first) filterable by person, record type, action and date; JSON details     |
+| `/admin/years`  | Administrator | Create the next academic year and switch the active year                                                |
+
+Roles (D-113): roles are added to existing accounts only. Scope per role: Warden/Rector → block, Mess Manager/Mess Staff → mess, Watchman → security zone (stored in `watchman_assignment`; revoking the last zone removes the role), Allocator/Accountant/Administrator → global. The Student role comes from signup and can't be revoked here. One Rector per block. An Administrator can't revoke their own Administrator role, and the last active Administrator can't be removed or disabled.
+
+Accounts (D-114): disabling sets `user.disabled_at`, deletes the user's sessions, blocks sign-in (Better-Auth `session.create` hook) and rejects every tRPC call (`protectedProcedure` checks the flag). Re-enabling clears it. You can't disable yourself.
+
+Academic years (D-96/D-116): labels look like `2027-28`, dates can't overlap an existing year, and new years start inactive. Activating a year archives the current one. Active allocations have no end date, so residents keep their beds across the switch. Applications, ranklist, fee assignments and the registration window start fresh, so set the new window in `/fees/manage`. Activation is refused while the current year still has live pending bed offers. The yearly re-allotment flow (carry-forward vs new room) is step M7.1b.
+
+Every assignment, revocation, disable/enable, year creation and activation is audit-logged.
+
+Run the admin smoke test after seeding (it briefly switches the active year and restores it):
+
+```bash
+pnpm exec tsx scripts/m7-admin-smoke.ts
+```

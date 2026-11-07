@@ -2,17 +2,19 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-11-07** (end of M6 + resident-import follow-up; M7 not started).
+> Last updated: **2026-11-07** (M7.1 admin tools done; next is M7.1b yearly re-allotment).
+>
+> **▶ RESUME POINT:** M7.1 is committed and its regression checks passed on 2026-11-07 (typecheck, drizzle check, m7-admin, m1-import and m6 smoke). **Next: ask the owner Q7 (§4), then build M7.1b.**
 
 ---
 
 ## 0. TL;DR
 
 - Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
-- **Milestones M0–M6 are complete and verified** (typecheck clean, every milestone smoke script passes against the live DB).
-- **Next: M7**, broken into sub-steps M7.1–M7.7 in §5. Start with **M7.1**.
+- **Milestones M0–M6 and step M7.1 are complete and verified** (typecheck clean, every smoke script passes against the live DB).
+- **Next: M7.1b** (yearly re-allotment: carry-forward vs new room). Its open questions are in §4 and must be asked first. Then M7.2–M7.7 in §5.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
-- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-112) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-116) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
 ---
 
@@ -33,7 +35,7 @@
 These rules held through M0–M6. Keep following them.
 
 1. **Ask before deciding.** If you hit an ambiguous product or behaviour choice that `DESIGN.md` doesn't answer, **stop and ask the owner**. Give a short question with 2–4 concrete options and mark your recommendation. Don't guess.
-2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-112**). If it supersedes an older decision, say so in the "Superseded decisions" line.
+2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-116**). If it supersedes an older decision, say so in the "Superseded decisions" line.
 3. **Build in milestone order, one sub-step at a time.** Each sub-step ends with:
    - the server: tRPC router procedures guarded by `roleProcedure(...)` (RBAC is always server-side);
    - the UI: Next.js pages in `apps/web/src/app/...` that use the Neubrutalism classes and `@hostel/ui` primitives;
@@ -58,20 +60,24 @@ Verification run on 2026-11-07: `pnpm typecheck` → 6/6 tasks pass. `drizzle-ki
 | Milestone | Status | What exists | Smoke |
 | --- | --- | --- | --- |
 | **M0 Foundation** | ✅ | Monorepo, Drizzle schema v1 (all tables in DESIGN §12, incl. `otp_code`, `audit_log`), Better-Auth email+password with college-email validation (`packages/auth/src/college-email.ts`), auto Student role on signup, tRPC + `roleProcedure` RBAC, `packages/ui`, Neubrutalism design system, seed (`scripts/seed.ts`: hostels A/E/C/D/PG, rooms, beds, 3 messes, zones, reservation categories, sample fee structures, 15 staff accounts) | — |
-| **M1 Allotment** | ✅ | `/apply` (profile, guardian, documents, CGPA/CET/diploma %, groups 1–4, ranked hostel preferences), `/allocator` (verification queue, ranklist, offers w/ 72 h expiry, waitlist, retention), `/offers` (student accept/decline), `/structure` (hostel/floor/room/bed CRUD), allocation + room history | — |
+| **M1 Allotment** | ✅ | `/apply` (profile, guardian, documents, CGPA/CET/diploma %, groups 1–4, ranked hostel preferences), `/allocator` (verification queue, ranklist, offers w/ 72 h expiry, waitlist), `/offers` (student accept/decline), `/structure` (hostel/floor/room/bed CRUD), allocation + room history. ⚠️ **Room retention (D-27) and year-end re-allotment were never built.** A student with an active allocation can't receive an offer. This is step M7.1b | — |
 | **M1+ Resident import** (added after M6) | ✅ | `/allocator/import` CSV import of current residents straight into beds; `pnpm db:seed-residents` imports 5 temp residents across all blocks | `scripts/m1-import-smoke.ts` |
 | **M2 Mess** | ✅ | `/mess` (phone QR card, subscription, menu, leaves, bills), `/mess/manage` (rates + 20/40/40 split, windows, weekly menu, leave approvals, billing), `/mess/scan` (camera + manual, duplicate override audit-logged, offline queue w/ idempotent scan IDs). Meal-based skip-cap billing (D-57/D-68) | `scripts/m2-smoke.ts` |
 | **M3 Fees & documents** | ✅ | `/fees`, `/fees/manage`, `/fees/receipts/[id]` (sequential per hostel/year), `/documents`. SB Collect proof → Accountant verifies; no partial payments; defaulters deferred (D-55) | `scripts/m3-smoke.ts` |
 | **M4 Security** | ✅ | `/security` (Warden nightly attendance, 3+ absence flags, outpass approval + delegation, overdue list, staff leave approvals), `/outpass` (student, signed QR pass), `/gate` (watchman zone-scoped OUT/RETURN scans + visitor log), `/staff` (staff leave). Zones A+E / C / D / PG (D-67) | `scripts/m4-smoke.ts` |
 | **M5 Notices / complaints / feedback** | ✅ | `/notices`, `/notices/manage` (scoped, scheduled, pinned, editable w/ audit, archive, read receipts, curfew-change notice), `/complaints` (anonymous w/ tracking codes stored in browser; maintenance requests identified with room; D-107 rate limits), `/feedback` | `scripts/m5-smoke.ts` |
 | **M6 Marketplace + chat** | ✅ | `/marketplace`, `/new`, `/mine`, `/[id]`, `/chats`, `/chats/[id]`, `/admin`. Same-gender visibility across blocks, 30-day expiry + renew, 1:1 listing chat with polling + unread counts, admin-only takedown | `scripts/m6-smoke.ts` |
+| **M7.1 Admin tools** | ✅ | `admin` router + `/admin`, `/admin/roles` (assign/revoke scoped staff roles, disable/enable accounts), `/admin/audit` (filterable, paginated), `/admin/years` (create + activate; residents keep beds). New column `user.disabled_at` (migration 0004), enforced in `protectedProcedure` and a Better-Auth `session.create` hook. D-113–D-116. Details in `docs/MODULES.md` | `scripts/m7-admin-smoke.ts` |
 
 Notes about the current code:
 - `complaint.author_id` exists, but it is set **only for identified maintenance requests** (D-80). Anonymous complaints store `null`. This is intentional; don't "fix" it.
 - `/dashboard` is currently a role list plus role-gated links. It has **no widgets** yet (that's M7.4).
 - `packages/i18n` has only ~30 M0 keys (`en.ts`, `mr.ts`, `hi.ts`). Pages call `translate(defaultLocale, key)` in a few places; **most UI strings are hard-coded English**, and nothing stores the user's locale (that's M7.2/M7.6).
 - The `otp_code` table exists but no OTP / password-reset flow is wired up yet (M7.2).
-- `settings` router: registration/fee window, curfew, offer expiry (Admin). There is **no** role-assignment, audit-log or academic-year UI/procedures yet (M7.1).
+- `settings` router: registration/fee window, curfew, offer expiry (Admin). Role, account, audit and year management live in the `admin` router (M7.1).
+- **Active allocation = `allocation.end_date IS NULL`**, regardless of `academic_year_id`. That's why residents keep their beds when the active year changes. Most routers rely on this; keep it.
+- **Staff-account gap:** per D-113 the Admin only assigns roles to existing accounts, and signup only accepts student-pattern emails. So a brand-new staff member (e.g. `warden.b@vjti.ac.in`) currently can't get an account except by adding them to `scripts/seed.ts`. Raise this with the owner if it becomes a problem (see Q6).
+- `packages/auth` now depends on `drizzle-orm` (for the disabled-account hook). If a running `pnpm dev` shows "Cannot find module './vendor-chunks/...'" after a dependency change, restart it.
 - No test framework, lint config or CI. The smoke scripts are the test suite and run against the real DB in `.env`.
 
 ---
@@ -79,7 +85,8 @@ Notes about the current code:
 ## 4. What is PENDING
 
 ### In v1 (M7, confirmed by the owner on 2026-11-07)
-1. **Admin tools:** role assignment UI, audit-log viewer, academic-year management (DESIGN §11, D-94/D-95/D-96).
+1. ~~Admin tools~~ ✅ done in M7.1.
+1b. **Yearly re-allotment (D-116, D-27, D-33):** students apply each year for carry-forward (same room) or a new room; new CGPA-based ranklist; approval by ranklist + group average CGPA; Allocator re-allots same room (data retained), moves to another block, or removes.
 2. **Auth completion:** email OTP verification, forgot/reset password via OTP (console transport in dev, D-06/D-12), first-login language choice (D-02).
 3. **In-app notification bell** (no native push): notification feed for notices, outpass decisions, overdue returns, chat messages, offers, fee/doc verification, etc.
 4. **Role dashboards** with the widgets in DESIGN §10 (D-92).
@@ -93,9 +100,16 @@ Expo/native mobile apps (student + scanner) · native push · defaulter lists ·
 ### Open questions: ask the owner when you reach the relevant step
 - **Q1 (M7.2):** Where should the chosen language persist? A column on `user` (synced across devices) or a cookie only? Recommend: a `user.locale` column plus a cookie mirror.
 - **Q2 (M7.3):** Exact list of events that create a notification, and whether students can mute categories. Propose a list and confirm it.
-- **Q3 (M7.1/M7.7):** D-04 auto-disable after graduation with a ~60-day read-only window. Build it in v1 or defer it?
+- ~~Q3~~ answered: graduation auto-disable deferred to v2 (D-115).
+- **Q7 (M7.1b, ask before building):**
+  - (a) Does a carry-forward request need the whole current room group to apply together, or can individuals request to stay?
+  - (b) What's the CGPA threshold for retention (a setting, default?), and does an approved carry-forward skip the ranklist entirely?
+  - (c) When does a resident who wasn't re-allotted lose their bed: at year activation, at a date the Allocator picks, or when the Allocator clicks "remove"?
+  - (d) Do final-year students who graduate get vacated by the Allocator manually?
+  - (e) Does "move to another block" go through the normal offer/accept flow?
 - **Q4 (any):** D-76/D-82 say "3 files × 5 MB" attachments, but every module was built with **pasted URLs** (no storage). Keep URLs for v1, or add Supabase Storage uploads?
 - **Q5 (M7.5):** Confirm the column sets for each CSV export.
+- **Q6 (any):** Should the Admin be able to create staff accounts after all (see the staff-account gap in §3)?
 
 ---
 
@@ -103,14 +117,19 @@ Expo/native mobile apps (student + scanner) · native push · defaulter lists ·
 
 Do these in order. Each step has its own acceptance criteria, and you commit after each one.
 
-### M7.1 Admin: roles, audit log, academic year
-- **Server:** new `admin` router (or extend `settings`).
-  - `roles.list/assign/revoke`: scope by hostel/mess/zone as the role requires (see `role_assignment` columns). Audit-log every change. Only the Administrator can do this. Prevent removing the last Administrator.
-  - `audit.list`: paginated, filters by actor/entity/action/date. Administrator only (DESIGN §11).
-  - `academicYear.list/create/activate/archive`: manual only, no auto-rollover (D-96). One active year at a time (Assumption 1).
-- **UI:** `/admin`, `/admin/roles`, `/admin/audit`, `/admin/years`. Link them from `/dashboard` for Administrators.
-- **Smoke:** `scripts/m7-admin-smoke.ts`.
-- Ask **Q3** here.
+### M7.1 Admin: roles, audit log, academic year ✅ (2026-11-07)
+Done. See §3 and `docs/MODULES.md` → "M7.1 admin tools".
+
+### M7.1b Yearly re-allotment (carry-forward vs new room)
+- **Ask Q7 first**, then log the answers as D-117+.
+- Likely shape (confirm with the owner):
+  - the application gets a type: `carry_forward` or `new_room`;
+  - existing residents may apply while allocated, and offers/ranklist stop treating an active allocation as a blocker for this flow;
+  - the ranklist for the active year uses group average CGPA;
+  - the Allocator gets actions to **retain** (keep the same allocation and re-stamp it to the new year, history kept), **move** (end the old allocation, create a new one in another block via offer or direct allot), or **remove** (vacate);
+  - the `retention_cgpa_threshold` setting is editable by the Admin/Allocator.
+- Touches `packages/api/src/routers/{students,groups,ranklist,offers,allocations}.ts`, `/apply`, `/allocator`.
+- **Smoke:** `scripts/m7-reallot-smoke.ts`. Keep `scripts/m1-import-smoke.ts` and `scripts/m6-smoke.ts` passing.
 
 ### M7.2 Auth: OTP verification, password reset, language choice
 - Email OTP using the existing `otp_code` table. The dev transport logs to the console (Resend comes later, Assumption 4). Use Better-Auth's email-OTP plugin if it fits the schema; otherwise use custom procedures. Hash the codes, set expiry and attempt limits.

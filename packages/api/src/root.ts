@@ -1,3 +1,4 @@
+import { adminRouter } from "./routers/admin";
 import { allocationsRouter } from "./routers/allocations";
 import { authRouter } from "./routers/auth";
 import { complaintsRouter } from "./routers/complaints";
@@ -33,6 +34,7 @@ export const appRouter = router({
   notices: noticesRouter,
   complaints: complaintsRouter,
   marketplace: marketplaceRouter,
+  admin: adminRouter,
 });
 
 export type AppRouter = typeof appRouter;

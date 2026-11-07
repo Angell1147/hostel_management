@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@hostel/db": "workspace:*",
-    "better-auth": "^1.7.18"
+    "better-auth": "^1.7.18",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
