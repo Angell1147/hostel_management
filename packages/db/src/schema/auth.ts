@@ -7,6 +7,8 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   disabledAt: timestamp("disabled_at", { withTimezone: true }),
+  // UI language chosen at first login: "en" | "mr" | "hi" (D-02/D-122).
+  locale: text("locale"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

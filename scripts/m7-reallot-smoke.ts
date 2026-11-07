@@ -87,7 +87,7 @@ async function testBedIds() {
     .select({ bedId: allocations.bedId })
     .from(allocations)
     .innerJoin(studentProfiles, eq(allocations.studentId, studentProfiles.id))
-    .where(inArray(studentProfiles.userId, USER_IDS));
+    .where(and(inArray(studentProfiles.userId, USER_IDS), isNull(allocations.endDate)));
   return [...new Set(rows.map((row) => row.bedId))];
 }
 
@@ -164,7 +164,9 @@ async function main() {
       .innerJoin(beds, eq(beds.roomId, rooms.id))
       .where(eq(hostels.type, "boys"))
       .groupBy(rooms.id, rooms.hostelId, rooms.number)
-      .having(sql`count(*) >= 2 and bool_and(not ${beds.isOccupied})`)
+      .having(
+        sql`count(*) >= 2 and bool_and(not ${beds.isOccupied}) and not exists (select 1 from allocation a where a.room_id = ${rooms.id} and a.end_date is null)`,
+      )
       .orderBy(asc(rooms.number))
       .limit(3);
     assert(emptyRooms.length === 3, "three empty boys' rooms exist");

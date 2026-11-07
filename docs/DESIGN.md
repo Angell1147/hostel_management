@@ -47,7 +47,7 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 
 ---
 
-## 3. Decision Log (D-01 … D-121)
+## 3. Decision Log (D-01 … D-124)
 
 ### Identity, accounts, roles
 
@@ -209,7 +209,10 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 | D-118 | Carry-forward approval is **automatic when group avg CGPA ≥ a configurable threshold**: the group keeps its room without going through the ranklist. Below the threshold, the group joins the normal ranklist for a new room. The Allocator can override |
 | D-119 | Residents not re-allotted for the new year (didn't apply, rejected, graduated) are **vacated in bulk on a vacate date the Allocator sets** |
 | D-120 | A current resident moving to another room/block gets a **normal 3-day offer → accept**; on accept the old bed is released and room history records the move |
-| D-121 | Retention CGPA threshold defaults to **7.00** (setting `allotment.retentionCgpaThreshold`, editable by Allocator/Administrator). The default was chosen during the build and is **pending owner confirmation**. Bulk vacate runs lazily when the re-allotment console is opened on/after the vacate date, or manually; there is no background scheduler |
+| D-121 | Retention CGPA threshold defaults to **7.00** (setting `allotment.retentionCgpaThreshold`, editable by Allocator/Administrator). Default confirmed by the owner (2026-11-07). Bulk vacate runs lazily when the re-allotment console is opened on/after the vacate date, or manually; there is no background scheduler |
+| D-122 | UI language (EN/MR/HI) is saved **on the user account** and mirrored in a cookie so pages render in the right language immediately |
+| D-123 | **Email verification by 6-digit OTP is required for new signups**; unverified accounts can't sign in. Seeded and CSV-imported accounts count as verified. Dev transport prints codes to the server console |
+| D-124 | Forgot password = **6-digit code by email** entered with the new password on the same page; code expires in 10 minutes, max 5 attempts |
 
 **Superseded decisions:** SRS D7 (day-based mess billing) → D-57/D-68 · D-10 (Rector moderates marketplace) → D-88/D-103 · D-35 (four meals) → D-68 (three meals) · D-41 (day-presence billing) → D-57/D-68 · D-50 (defaulter list) → D-55 (v2) · D-99 (styling only after functionality) → D-108.
 

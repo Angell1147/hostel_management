@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { db } from "@hostel/db";
 import * as schema from "@hostel/db/schema";
 import { eq } from "drizzle-orm";
@@ -21,8 +22,27 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: false,
+    // New signups must verify their email with a 6-digit code (D-123).
+    requireEmailVerification: true,
   },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+  },
+  plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 10 * 60,
+      allowedAttempts: 5,
+      storeOTP: "hashed",
+      overrideDefaultEmailVerification: true,
+      // Dev transport: codes are printed to the server console (Resend later).
+      async sendVerificationOTP({ email, otp, type }) {
+        console.log(`[email-otp] ${type} code for ${email}: ${otp}`);
+      },
+    }),
+  ],
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
@@ -33,8 +53,9 @@ export const auth = betterAuth({
       create: {
         before: async (user) => {
           const email = normalizeCollegeEmail(user.email);
+          // Seeded staff and imported residents count as verified (D-123).
           if (process.env.SEED_STAFF_SIGNUP === "1") {
-            return { data: { ...user, email } };
+            return { data: { ...user, email, emailVerified: true } };
           }
           if (!isCollegeEmail(email)) {
             throw new APIError("BAD_REQUEST", { message: COLLEGE_EMAIL_ERROR });

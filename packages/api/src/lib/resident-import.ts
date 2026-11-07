@@ -324,6 +324,8 @@ export async function importResidents(input: {
         }
         userId = result.user.id;
         accountCreated = true;
+        // Imported residents count as verified (D-123).
+        await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId));
       }
 
       await ensureStudentRole(db, userId);

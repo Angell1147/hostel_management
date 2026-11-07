@@ -27,6 +27,24 @@ const en = {
   beds: "Beds",
   m0Notice:
     "M0 foundation is running: auth, database schema, RBAC and seed data.",
+  verifyTitle: "Verify your email",
+  verifySubtitle: "Enter the 6-digit code we sent to {email}.",
+  code: "6-digit code",
+  verify: "Verify",
+  resendCode: "Send a new code",
+  codeSent: "A new code has been sent.",
+  verifyNeeded: "Verify your email to continue. We sent you a new code.",
+  forgotPassword: "Forgot password?",
+  resetTitle: "Reset your password",
+  resetSubtitle: "We'll send a 6-digit code to your college email. It expires in 10 minutes.",
+  sendCode: "Send code",
+  newPassword: "New password",
+  resetPassword: "Reset password",
+  passwordReset: "Password changed. You can sign in now.",
+  backToSignIn: "Back to sign in",
+  chooseLanguage: "Choose your language",
+  chooseLanguageSubtitle: "You can change it any time from the dashboard.",
+  saveLanguage: "Save language",
 } as const;
 
 export default en;

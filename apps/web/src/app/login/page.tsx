@@ -13,16 +13,14 @@ import {
   Input,
   Label,
 } from "@hostel/ui";
-import { defaultLocale, translate } from "@hostel/i18n";
 import { authClient } from "@/lib/auth-client";
+import { useLocale } from "@/lib/locale";
 
 type Mode = "signin" | "signup";
-type MessageKey = Parameters<typeof translate>[1];
-
-const t = (key: MessageKey) => translate(defaultLocale, key);
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useLocale();
   const [mode, setMode] = useState<Mode>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -51,14 +49,20 @@ export default function LoginPage() {
             signUpError.message ?? "Could not create the account",
           );
         }
-        router.push("/dashboard");
-        router.refresh();
+        // New accounts verify their email with a 6-digit code first (D-123).
+        router.push(`/verify-email?email=${encodeURIComponent(cleanEmail)}`);
       } else {
         const { error: signInError } = await authClient.signIn.email({
           email: cleanEmail,
           password,
         });
         if (signInError) {
+          if (signInError.code === "EMAIL_NOT_VERIFIED") {
+            router.push(
+              `/verify-email?email=${encodeURIComponent(cleanEmail)}&resent=1`,
+            );
+            return;
+          }
           throw new Error(signInError.message ?? "Could not sign in");
         }
         router.push("/dashboard");
@@ -156,6 +160,14 @@ export default function LoginPage() {
               {mode === "signin" ? t("signUp") : t("signIn")}
             </button>
           </div>
+
+          {mode === "signin" ? (
+            <p className="mt-4 text-sm">
+              <Link href="/forgot-password" className="nb-link">
+                {t("forgotPassword")}
+              </Link>
+            </p>
+          ) : null}
 
           <p className="mt-6 text-center text-sm">
             <Link href="/" className="nb-link">

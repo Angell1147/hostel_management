@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   Card,
@@ -9,14 +9,13 @@ import {
   CardTitle,
 } from "@hostel/ui";
 import { createCaller, createContext } from "@hostel/api";
-import { defaultLocale, translate } from "@hostel/i18n";
+import { defaultLocale, isLocale, translate, type Locale, type MessageKey } from "@hostel/i18n";
+import { LanguagePicker } from "@/components/language-picker";
 import { SignOutButton } from "@/components/sign-out-button";
+import { LOCALE_COOKIE } from "@/lib/locale-cookie";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
-
-const t = (key: Parameters<typeof translate>[1]) =>
-  translate(defaultLocale, key);
 
 export default async function DashboardPage() {
   const requestHeaders = await headers();
@@ -40,6 +39,18 @@ export default async function DashboardPage() {
 
   const isStaff = hasStaffRole(roleList);
   const isStudent = hasStudentRole(roleList);
+
+  // Saved language first, then the cookie mirror; staff default to English (D-98).
+  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value ?? "";
+  const savedLocale = me.user.locale;
+  const locale: Locale =
+    savedLocale && isLocale(savedLocale)
+      ? savedLocale
+      : isLocale(cookieLocale)
+        ? cookieLocale
+        : defaultLocale;
+  const t = (key: MessageKey) => translate(locale, key);
+  const needsLanguage = me.user.locale === null && isStudent && !isStaff;
   const hasStudentProfile = Boolean(profile.profile);
   const showStudentLinks = isStudent || hasStudentProfile;
   const links: Array<{ href: string; label: string; detail: string }> = [];
@@ -238,8 +249,13 @@ export default async function DashboardPage() {
             {me.user.email}
           </p>
         </div>
-        <SignOutButton label={t("signOut")} />
+        <div className="flex flex-wrap items-center gap-3">
+          {!needsLanguage ? <LanguagePicker current={locale} firstTime={false} /> : null}
+          <SignOutButton label={t("signOut")} />
+        </div>
       </header>
+
+      {needsLanguage ? <LanguagePicker current={locale} firstTime /> : null}
 
       <section className="grid gap-4 sm:grid-cols-2">
         <Card>

@@ -177,3 +177,24 @@ Run the re-allotment smoke test after seeding. It uses a temporary year (2041-42
 ```bash
 pnpm exec tsx scripts/m7-reallot-smoke.ts
 ```
+
+## M7.2 email verification, password reset & language
+
+| Route              | Who                 | What                                                                                       |
+| ------------------ | ------------------- | ------------------------------------------------------------------------------------------ |
+| `/login`           | Everyone            | Unverified sign-ins are sent to `/verify-email` (a new code is sent); "Forgot password?" link |
+| `/verify-email`    | New student signups | Enter the 6-digit code; resend; on success the student is signed in                          |
+| `/forgot-password` | Everyone            | Request a 6-digit code, then enter it with the new password on the same page                |
+| `/dashboard`       | Signed-in users     | First-login language card for students; EN / मराठी / हिन्दी switcher for everyone          |
+
+Verification (D-123): Better-Auth `emailOTP` plugin with `requireEmailVerification`. Codes are 6 digits, expire in 10 minutes, allow 5 attempts, and are stored hashed in Better-Auth's `verification` table (the `otp_code` table stays reserved for SMS OTP in v2). Signup sends a code and creates no session. Signing in while unverified sends a fresh code and returns `EMAIL_NOT_VERIFIED`. Dev transport prints `[email-otp] <type> code for <email>: <code>` to the server console (Resend later). Seeded staff (`SEED_STAFF_SIGNUP=1`) and CSV-imported residents are created verified, and migration `0007_verify_existing_users` marked every pre-existing account verified.
+
+Password reset (D-124): `emailOtp.requestPasswordReset` then `emailOtp.resetPassword` with the same limits.
+
+Language (D-02/D-122/D-98): `user.locale` (null until chosen) is returned by `auth.me` and saved by `auth.setLocale`. The cookie `hostel_locale` mirrors it (`apps/web/src/lib/locale.ts`, `useLocale()`), so pages that render before the account loads (login, verify, reset) use it. Staff default to English and only students see the first-login card. Full string extraction across all screens is M7.6.
+
+Run the auth smoke test (it captures codes from the console transport):
+
+```bash
+pnpm exec tsx scripts/m7-auth-smoke.ts
+```

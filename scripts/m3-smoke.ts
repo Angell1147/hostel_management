@@ -83,20 +83,16 @@ async function main() {
       .limit(1);
     assert(hostel, "Block C exists");
 
-    const [room] = await db
-      .select()
-      .from(rooms)
-      .where(eq(rooms.hostelId, hostel.id))
-      .orderBy(asc(rooms.number))
-      .limit(1);
-    assert(room, "Block C room exists");
-    const [bed] = await db
-      .select()
+    // Use a genuinely free bed: seeded test residents may occupy the first one.
+    const [freeSlot] = await db
+      .select({ room: rooms, bed: beds })
       .from(beds)
-      .where(eq(beds.roomId, room.id))
-      .orderBy(asc(beds.label))
+      .innerJoin(rooms, eq(beds.roomId, rooms.id))
+      .where(and(eq(rooms.hostelId, hostel.id), eq(beds.isOccupied, false)))
+      .orderBy(asc(rooms.number), asc(beds.label))
       .limit(1);
-    assert(bed, "Block C bed exists");
+    assert(freeSlot, "a free Block C bed exists");
+    const { room, bed } = freeSlot;
     testBedId = bed.id;
 
     const [year] = await db

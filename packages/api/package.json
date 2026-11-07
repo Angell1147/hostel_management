@@ -12,6 +12,7 @@
   "dependencies": {
     "@hostel/auth": "workspace:*",
     "@hostel/db": "workspace:*",
+    "@hostel/i18n": "workspace:^",
     "@trpc/server": "^11.25.0",
     "drizzle-orm": "^0.45.4",
     "superjson": "^2.2.6",

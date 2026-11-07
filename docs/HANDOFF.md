@@ -2,19 +2,19 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-11-07** (M7.1 admin tools and M7.1b yearly re-allotment done; next is M7.2 auth).
+> Last updated: **2026-11-07** (M7.1, M7.1b and M7.2 done; next is M7.3 notifications).
 >
-> **▶ RESUME POINT:** M7.1 is committed and its regression checks passed on 2026-11-07 (typecheck, drizzle check, m7-admin, m1-import and m6 smoke). M7.1b is committed and verified on 2026-11-07 (typecheck, drizzle check, m7-reallot, m7-admin, m1-import and m6 smoke). **Next: M7.2.** Ask the owner Q1 (where the language persists) and confirm the D-121 threshold default (7.00) before building.
+> **▶ RESUME POINT:** M7.2 is committed. The full regression passed on 2026-11-07: typecheck, drizzle check, and all 9 smoke scripts (`m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`), with bed occupancy consistent after each. **Next: M7.3 notifications. Ask Q2 first.**
 
 ---
 
 ## 0. TL;DR
 
 - Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
-- **Milestones M0–M6 and steps M7.1 + M7.1b are complete and verified** (typecheck clean, every smoke script passes against the live DB).
-- **Next: M7.2** (OTP verification, password reset, language choice). Ask Q1 first. Then M7.3–M7.7 in §5.
+- **Milestones M0–M6 and steps M7.1, M7.1b and M7.2 are complete and verified** (typecheck clean, every smoke script passes against the live DB).
+- **Next: M7.3** (in-app notification bell). Ask Q2 first. Then M7.4–M7.7 in §5.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
-- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-121) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-124) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
 ---
 
@@ -35,7 +35,7 @@
 These rules held through M0–M6. Keep following them.
 
 1. **Ask before deciding.** If you hit an ambiguous product or behaviour choice that `DESIGN.md` doesn't answer, **stop and ask the owner**. Give a short question with 2–4 concrete options and mark your recommendation. Don't guess.
-2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-121**). If it supersedes an older decision, say so in the "Superseded decisions" line.
+2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-124**). If it supersedes an older decision, say so in the "Superseded decisions" line.
 3. **Build in milestone order, one sub-step at a time.** Each sub-step ends with:
    - the server: tRPC router procedures guarded by `roleProcedure(...)` (RBAC is always server-side);
    - the UI: Next.js pages in `apps/web/src/app/...` that use the Neubrutalism classes and `@hostel/ui` primitives;
@@ -69,17 +69,20 @@ Verification run on 2026-11-07: `pnpm typecheck` → 6/6 tasks pass. `drizzle-ki
 | **M6 Marketplace + chat** | ✅ | `/marketplace`, `/new`, `/mine`, `/[id]`, `/chats`, `/chats/[id]`, `/admin`. Same-gender visibility across blocks, 30-day expiry + renew, 1:1 listing chat with polling + unread counts, admin-only takedown | `scripts/m6-smoke.ts` |
 | **M7.1 Admin tools** | ✅ | `admin` router + `/admin`, `/admin/roles` (assign/revoke scoped staff roles, disable/enable accounts), `/admin/audit` (filterable, paginated), `/admin/years` (create + activate; residents keep beds). New column `user.disabled_at` (migration 0004), enforced in `protectedProcedure` and a Better-Auth `session.create` hook. D-113–D-116. Details in `docs/MODULES.md` | `scripts/m7-admin-smoke.ts` |
 | **M7.1b Re-allotment** | ✅ | `reallotment` router + `lib/reallotment.ts`; carry-forward groups (`allotment_group.retain_room_id`, migration 0005), automatic retention at ranklist generation by avg CGPA ≥ threshold with Allocator override, carried-over residents can take offers to move (old bed released, history `moved`), bulk vacate on the Allocator's vacate date. UI: carry-forward choice on `/apply`, console at `/allocator/reallotment`. D-116–D-121 | `scripts/m7-reallot-smoke.ts` |
+| **M7.2 Auth & language** | ✅ | Better-Auth `emailOTP` plugin: required 6-digit email verification for new signups, OTP password reset (10 min, 5 attempts, hashed); `/verify-email`, `/forgot-password`; `user.locale` (migration 0006) + `auth.setLocale` + `hostel_locale` cookie; first-login language card and dashboard switcher; migration 0007 marks pre-existing accounts verified. D-122–D-124 | `scripts/m7-auth-smoke.ts` |
 
 Notes about the current code:
 - `complaint.author_id` exists, but it is set **only for identified maintenance requests** (D-80). Anonymous complaints store `null`. This is intentional; don't "fix" it.
 - `/dashboard` is currently a role list plus role-gated links. It has **no widgets** yet (that's M7.4).
 - `packages/i18n` has only ~30 M0 keys (`en.ts`, `mr.ts`, `hi.ts`). Pages call `translate(defaultLocale, key)` in a few places; **most UI strings are hard-coded English**, and nothing stores the user's locale (that's M7.2/M7.6).
-- The `otp_code` table exists but no OTP / password-reset flow is wired up yet (M7.2).
+- Email OTP uses Better-Auth's `verification` table. The `otp_code` table is unused and reserved for SMS OTP (v2).
+- `packages/i18n` catalogs are typed: `mr.ts` / `hi.ts` are `Record<MessageKey, string>`, so a key missing from either fails typecheck. Client pages use `useLocale()` from `apps/web/src/lib/locale.ts`; server pages read `me.user.locale`, then the `hostel_locale` cookie (see `/dashboard`).
 - `settings` router: registration/fee window, curfew, offer expiry (Admin). Role, account, audit and year management live in the `admin` router (M7.1).
 - **Active allocation = `allocation.end_date IS NULL`**, regardless of `academic_year_id`. That's why residents keep their beds when the active year changes. Most routers rely on this; keep it.
 - **Staff-account gap:** per D-113 the Admin only assigns roles to existing accounts, and signup only accepts student-pattern emails. So a brand-new staff member (e.g. `warden.b@vjti.ac.in`) currently can't get an account except by adding them to `scripts/seed.ts`. Raise this with the owner if it becomes a problem (see Q6).
 - `packages/auth` now depends on `drizzle-orm` (for the disabled-account hook). If a running `pnpm dev` shows "Cannot find module './vendor-chunks/...'" after a dependency change, restart it.
 - **Pre-existing setting-key mismatch (not fixed yet):** `scripts/seed.ts` seeds `allotment.offerExpiryHours`, but `getOfferExpiryHours` reads `offer_expiry_hours`. It's harmless today because both default to 72; fix it when convenient.
+- **Smoke tests must only use genuinely free beds** (`beds.is_occupied = false`, and for whole rooms no active allocation), and their cleanup must only free beds of allocations they created. `m2`/`m3` used to grab C-101-A unconditionally, which is where `pnpm db:seed-residents` puts a resident. That made them fail and wrongly mark the real resident's bed free. This was fixed on 2026-11-07.
 - **Smoke tests that switch the active year** (`m7-admin`, `m7-reallot`) restore it in `finally`. Don't run two of them at the same time.
 - No test framework, lint config or CI. The smoke scripts are the test suite and run against the real DB in `.env`.
 
@@ -90,7 +93,7 @@ Notes about the current code:
 ### In v1 (M7, confirmed by the owner on 2026-11-07)
 1. ~~Admin tools~~ ✅ done in M7.1.
 1b. ~~Yearly re-allotment~~ ✅ done in M7.1b. Original scope: students apply each year for carry-forward (same room) or a new room; new CGPA-based ranklist; approval by ranklist + group average CGPA; Allocator re-allots same room (data retained), moves to another block, or removes.
-2. **Auth completion:** email OTP verification, forgot/reset password via OTP (console transport in dev, D-06/D-12), first-login language choice (D-02).
+2. ~~Auth completion~~ ✅ done in M7.2.
 3. **In-app notification bell** (no native push): notification feed for notices, outpass decisions, overdue returns, chat messages, offers, fee/doc verification, etc.
 4. **Role dashboards** with the widgets in DESIGN §10 (D-92).
 5. **CSV exports** (D-97): Rector/Admin general (occupancy, attendance, in/out history), Mess Manager (mess), Accountant (fees).
@@ -101,7 +104,7 @@ Notes about the current code:
 Expo/native mobile apps (student + scanner) · native push · defaulter lists · partial payments / gateway · marketplace reports · guardian notifications · overnight visitors · captcha/Turnstile · SMS OTP · rotating QR · staff attendance · CR role · automatic year rollover · signup confirmation email. (DESIGN §14 + D-109.)
 
 ### Open questions: ask the owner when you reach the relevant step
-- **Q1 (M7.2):** Where should the chosen language persist? A column on `user` (synced across devices) or a cookie only? Recommend: a `user.locale` column plus a cookie mirror.
+- ~~Q1~~ answered: account + cookie mirror (D-122).
 - **Q2 (M7.3):** Exact list of events that create a notification, and whether students can mute categories. Propose a list and confirm it.
 - ~~Q3~~ answered: graduation auto-disable deferred to v2 (D-115).
 - ~~Q7~~ answered → D-117…D-120. Original questions:
@@ -136,7 +139,9 @@ Done. See `docs/MODULES.md` → "M7.1b year-end re-allotment". The plan below is
 - Touches `packages/api/src/routers/{students,groups,ranklist,offers,allocations}.ts`, `/apply`, `/allocator`.
 - **Smoke:** `scripts/m7-reallot-smoke.ts`. Keep `scripts/m1-import-smoke.ts` and `scripts/m6-smoke.ts` passing.
 
-### M7.2 Auth: OTP verification, password reset, language choice
+### M7.2 Auth: OTP verification, password reset, language choice ✅ (2026-11-07)
+Done. See `docs/MODULES.md` → "M7.2 email verification, password reset & language". The plan below is kept for reference.
+
 - Email OTP using the existing `otp_code` table. The dev transport logs to the console (Resend comes later, Assumption 4). Use Better-Auth's email-OTP plugin if it fits the schema; otherwise use custom procedures. Hash the codes, set expiry and attempt limits.
 - Pages: `/verify-email`, `/forgot-password`, `/reset-password`, and the first-login language picker (ask **Q1**).
 - Seeded staff accounts stay exempt from the college-email pattern.

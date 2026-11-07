@@ -17,7 +17,7 @@ A web app for the VJTI college hostels (Blocks A, E, C, D and PG, and three mess
 | **Marketplace** | Students buy and sell items within the same-gender hostels, and chat one-to-one about a listing. |
 | **Admin tools** | The Administrator assigns staff roles, disables accounts, browses the audit log of staff actions, and manages academic years. |
 
-In progress: password reset, notifications, role dashboards, CSV exports and Marathi/Hindi translations.
+In progress: notifications, role dashboards, CSV exports and Marathi/Hindi translations.
 
 ## Roles
 
@@ -66,6 +66,8 @@ Every seeded staff account uses the password `ChangeMe123!`.
 | messstaff1@vjti.ac.in / messstaff2 / messstaff3 | Mess Staff (Mess-1/2/3) |
 | accounts@vjti.ac.in | Accountant |
 | watchman.girls@vjti.ac.in / watchman.pg / watchman.c / watchman.d | Watchman (Girls / PG / C / D) |
+
+New students verify their email with a 6-digit code after signing up (in local development the code is printed in the terminal running `pnpm dev`). "Forgot password?" on the sign-in page resets a password the same way.
 
 Students sign up with a college email such as `ajgandhi_b23@it.vjti.ac.in`, in the form `name_<b|m|p|d><YY>@<branch>.vjti.ac.in`. Test students added by `pnpm db:seed-residents` also use `ChangeMe123!`.
 

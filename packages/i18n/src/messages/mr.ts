@@ -28,6 +28,24 @@ const mr: Record<MessageKey, string> = {
   beds: "बेड",
   m0Notice:
     "M0 पायाभूत सुविधा सुरू आहे: प्रमाणीकरण, डेटाबेस, RBAC आणि सीड डेटा.",
+  verifyTitle: "तुमचा ईमेल सत्यापित करा",
+  verifySubtitle: "{email} वर पाठवलेला 6 अंकी कोड टाका.",
+  code: "6 अंकी कोड",
+  verify: "सत्यापित करा",
+  resendCode: "नवीन कोड पाठवा",
+  codeSent: "नवीन कोड पाठवला आहे.",
+  verifyNeeded: "पुढे जाण्यासाठी ईमेल सत्यापित करा. आम्ही नवीन कोड पाठवला आहे.",
+  forgotPassword: "पासवर्ड विसरलात?",
+  resetTitle: "पासवर्ड रीसेट करा",
+  resetSubtitle: "आम्ही तुमच्या कॉलेज ईमेलवर 6 अंकी कोड पाठवू. तो 10 मिनिटांत कालबाह्य होतो.",
+  sendCode: "कोड पाठवा",
+  newPassword: "नवीन पासवर्ड",
+  resetPassword: "पासवर्ड रीसेट करा",
+  passwordReset: "पासवर्ड बदलला. आता साइन इन करा.",
+  backToSignIn: "साइन इनकडे परत",
+  chooseLanguage: "तुमची भाषा निवडा",
+  chooseLanguageSubtitle: "ती तुम्ही डॅशबोर्डवरून कधीही बदलू शकता.",
+  saveLanguage: "भाषा जतन करा",
 };
 
 export default mr;
