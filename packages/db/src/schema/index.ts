@@ -10,3 +10,4 @@ export * from "./notices";
 export * from "./complaints";
 export * from "./marketplace";
 export * from "./roles";
+export * from "./notifications";

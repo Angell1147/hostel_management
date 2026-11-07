@@ -25,6 +25,7 @@ import {
 } from "@hostel/db/schema";
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import { audit } from "../lib/helpers";
+import { notifyNotice } from "../lib/notify";
 import { roleList } from "../lib/security";
 import { istMonthOf } from "../lib/mess";
 
@@ -448,6 +449,10 @@ export const noticesRouter = router({
         return row!;
       });
 
+      // Live notices are announced now; scheduled ones when they go live (D-125/D-128).
+      if (!notice.publishAt || notice.publishAt <= new Date()) {
+        await notifyNotice(ctx.db, notice, "new");
+      }
       await audit(ctx.db, ctx.session.user.id, "notice.create", "notice", notice.id, {
         scope: notice.scope,
       });
@@ -501,6 +506,14 @@ export const noticesRouter = router({
         return row!;
       });
 
+      // Edits to an already-announced live notice re-notify readers (D-74).
+      if (
+        existing.notifiedAt &&
+        !existing.archivedAt &&
+        (!notice.publishAt || notice.publishAt <= new Date())
+      ) {
+        await notifyNotice(ctx.db, notice, "edited");
+      }
       await audit(ctx.db, ctx.session.user.id, "notice.update", "notice", existing.id);
       return notice;
     }),

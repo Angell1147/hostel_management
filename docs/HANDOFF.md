@@ -2,19 +2,19 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-11-07** (M7.1, M7.1b and M7.2 done; next is M7.3 notifications).
+> Last updated: **2026-11-07** (M7.1, M7.1b, M7.2 and M7.3 done; next is M7.4 dashboards).
 >
-> **▶ RESUME POINT:** M7.2 is committed. The full regression passed on 2026-11-07: typecheck, drizzle check, and all 9 smoke scripts (`m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`), with bed occupancy consistent after each. **Next: M7.3 notifications. Ask Q2 first.**
+> **▶ RESUME POINT (2026-11-08):** M7.3 notifications is committed. Verified: `pnpm typecheck` passes and `scripts/m7-notifications-smoke.ts` passes. ⚠️ **The full regression across all smoke scripts was NOT re-run after M7.3** (the owner stopped it). Run it first when resuming: `m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`, `m7-notifications`. M7.3 touched many routers (students, ranklist, offers, security, mess, fees, notices, complaints, marketplace). **The owner pushes to git and will say when to continue. Next is M7.4 role dashboards.**
 
 ---
 
 ## 0. TL;DR
 
 - Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
-- **Milestones M0–M6 and steps M7.1, M7.1b and M7.2 are complete and verified** (typecheck clean, every smoke script passes against the live DB).
-- **Next: M7.3** (in-app notification bell). Ask Q2 first. Then M7.4–M7.7 in §5.
+- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2 and M7.3 are complete** (M7.3 still needs the full regression run, see the resume point) (typecheck clean, every smoke script passes against the live DB).
+- **Next: M7.4** (role dashboards). Then M7.5–M7.7 in §5.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
-- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-124) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-128) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
 ---
 
@@ -35,7 +35,7 @@
 These rules held through M0–M6. Keep following them.
 
 1. **Ask before deciding.** If you hit an ambiguous product or behaviour choice that `DESIGN.md` doesn't answer, **stop and ask the owner**. Give a short question with 2–4 concrete options and mark your recommendation. Don't guess.
-2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-124**). If it supersedes an older decision, say so in the "Superseded decisions" line.
+2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-128**). If it supersedes an older decision, say so in the "Superseded decisions" line.
 3. **Build in milestone order, one sub-step at a time.** Each sub-step ends with:
    - the server: tRPC router procedures guarded by `roleProcedure(...)` (RBAC is always server-side);
    - the UI: Next.js pages in `apps/web/src/app/...` that use the Neubrutalism classes and `@hostel/ui` primitives;
@@ -70,6 +70,7 @@ Verification run on 2026-11-07: `pnpm typecheck` → 6/6 tasks pass. `drizzle-ki
 | **M7.1 Admin tools** | ✅ | `admin` router + `/admin`, `/admin/roles` (assign/revoke scoped staff roles, disable/enable accounts), `/admin/audit` (filterable, paginated), `/admin/years` (create + activate; residents keep beds). New column `user.disabled_at` (migration 0004), enforced in `protectedProcedure` and a Better-Auth `session.create` hook. D-113–D-116. Details in `docs/MODULES.md` | `scripts/m7-admin-smoke.ts` |
 | **M7.1b Re-allotment** | ✅ | `reallotment` router + `lib/reallotment.ts`; carry-forward groups (`allotment_group.retain_room_id`, migration 0005), automatic retention at ranklist generation by avg CGPA ≥ threshold with Allocator override, carried-over residents can take offers to move (old bed released, history `moved`), bulk vacate on the Allocator's vacate date. UI: carry-forward choice on `/apply`, console at `/allocator/reallotment`. D-116–D-121 | `scripts/m7-reallot-smoke.ts` |
 | **M7.2 Auth & language** | ✅ | Better-Auth `emailOTP` plugin: required 6-digit email verification for new signups, OTP password reset (10 min, 5 attempts, hashed); `/verify-email`, `/forgot-password`; `user.locale` (migration 0006) + `auth.setLocale` + `hostel_locale` cookie; first-login language card and dashboard switcher; migration 0007 marks pre-existing accounts verified. D-122–D-124 | `scripts/m7-auth-smoke.ts` |
+| **M7.3 Notifications** | ✅ | `notification` table (migration 0008) + `notice.notified_at` (0008, backfilled by 0009); `lib/notify.ts` (`notify`, `usersWithRoles`, `notifyNotice`, `deliverDueNotices`); `notifications` router; hooks in the students, ranklist, offers, reallotment, security, mess, fees, notices, complaints and marketplace routers; floating bell + `/notifications`. D-125–D-128 | `scripts/m7-notifications-smoke.ts` |
 
 Notes about the current code:
 - `complaint.author_id` exists, but it is set **only for identified maintenance requests** (D-80). Anonymous complaints store `null`. This is intentional; don't "fix" it.
@@ -94,7 +95,7 @@ Notes about the current code:
 1. ~~Admin tools~~ ✅ done in M7.1.
 1b. ~~Yearly re-allotment~~ ✅ done in M7.1b. Original scope: students apply each year for carry-forward (same room) or a new room; new CGPA-based ranklist; approval by ranklist + group average CGPA; Allocator re-allots same room (data retained), moves to another block, or removes.
 2. ~~Auth completion~~ ✅ done in M7.2.
-3. **In-app notification bell** (no native push): notification feed for notices, outpass decisions, overdue returns, chat messages, offers, fee/doc verification, etc.
+3. ~~In-app notification bell~~ ✅ done in M7.3.
 4. **Role dashboards** with the widgets in DESIGN §10 (D-92).
 5. **CSV exports** (D-97): Rector/Admin general (occupancy, attendance, in/out history), Mess Manager (mess), Accountant (fees).
 6. **i18n EN/MR/HI everywhere** (D-98). Extract all strings into catalogs. The AI writes the Marathi/Hindi translations and the owner reviews them. Staff default to EN. Add Devanagari font support (Noto Sans Devanagari, NFR-9).
@@ -105,7 +106,7 @@ Expo/native mobile apps (student + scanner) · native push · defaulter lists ·
 
 ### Open questions: ask the owner when you reach the relevant step
 - ~~Q1~~ answered: account + cookie mirror (D-122).
-- **Q2 (M7.3):** Exact list of events that create a notification, and whether students can mute categories. Propose a list and confirm it.
+- ~~Q2~~ answered → D-125…D-128.
 - ~~Q3~~ answered: graduation auto-disable deferred to v2 (D-115).
 - ~~Q7~~ answered → D-117…D-120. Original questions:
   - (a) Does a carry-forward request need the whole current room group to apply together, or can individuals request to stay?
@@ -147,7 +148,9 @@ Done. See `docs/MODULES.md` → "M7.2 email verification, password reset & langu
 - Seeded staff accounts stay exempt from the college-email pattern.
 - **Smoke:** `scripts/m7-auth-smoke.ts`.
 
-### M7.3 In-app notifications (bell)
+### M7.3 In-app notifications (bell) ✅ (2026-11-08)
+Done. See `docs/MODULES.md` → "M7.3 in-app notifications". The plan below is kept for reference.
+
 - New `notification` table (user_id, type, title, body, link, read_at, created_at) plus a helper `notify(db, userIds, payload)` in `packages/api/src/lib/`.
 - Hook it into the existing routers at the agreed events (ask **Q2**). Respect complaint anonymity: never notify in a way that reveals who filed an anonymous complaint.
 - A bell with an unread count in the layout/header (polling like the marketplace chat), and a `/notifications` page.

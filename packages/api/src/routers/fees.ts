@@ -28,6 +28,7 @@ import {
   requireStudentProfile,
   todayISO,
 } from "../lib/helpers";
+import { notify, userIdsForStudents, usersWithRoles } from "../lib/notify";
 
 const STAFF = ["accountant", "rector", "administrator"] as const;
 const MANAGERS = ["accountant", "administrator"] as const;
@@ -689,6 +690,12 @@ export const feesRouter = router({
           amount: input.amount,
         },
       );
+      await notify(ctx.db, await usersWithRoles(ctx.db, ["accountant"]), {
+        category: "approval",
+        title: "Fee payment awaiting verification",
+        body: `${input.payerName} · ₹${input.amount.toFixed(2)} · roll ${profile.rollNumber}`,
+        link: "/fees/manage",
+      });
 
       return payment;
     }),
@@ -826,6 +833,12 @@ export const feesRouter = router({
             reason: input.reason ?? null,
           },
         );
+        await notify(ctx.db, await userIdsForStudents(ctx.db, [row.payment.studentId]), {
+          category: "fees",
+          title: "Fee payment rejected",
+          body: input.reason ?? "Check the amount and proof, then submit again.",
+          link: "/fees",
+        });
 
         return { ok: true, receipt: null };
       }
@@ -889,6 +902,12 @@ export const feesRouter = router({
           receiptNumber: receipt.number,
         },
       );
+      await notify(ctx.db, await userIdsForStudents(ctx.db, [row.payment.studentId]), {
+        category: "fees",
+        title: "Fee payment verified",
+        body: `Receipt ${receipt.number} is ready.`,
+        link: `/fees/receipts/${receipt.id}`,
+      });
 
       return { ok: true, receipt };
     }),
@@ -1062,6 +1081,12 @@ export const feesRouter = router({
           type: document.type,
         },
       );
+      await notify(ctx.db, await userIdsForStudents(ctx.db, [document.studentId]), {
+        category: "documents",
+        title: input.verified ? "Document verified" : "Document needs attention",
+        body: `Your ${document.type.replaceAll("_", " ")} was ${input.verified ? "verified" : "marked unverified"}.`,
+        link: "/documents",
+      });
 
       return updated;
     }),

@@ -33,6 +33,8 @@ import {
   requireOpenWindow,
   requireStudentProfile,
 } from "../lib/helpers";
+import { notify, userIdsForStudents, usersWithRoles } from "../lib/notify";
+import { getActiveAllocation } from "../lib/reallotment";
 
 const optionalScore = z.preprocess(
   (value) =>
@@ -441,6 +443,23 @@ export const studentsRouter = router({
         },
       );
 
+      // Approvals queue (D-126): fee proofs → Accountant, marksheets/admission
+      // letters → Allocator, other documents → Rector of the student's block.
+      const verifiers =
+        input.type === "fee_proof"
+          ? await usersWithRoles(ctx.db, ["accountant"])
+          : input.type === "marksheet" || input.type === "admission_letter"
+            ? await usersWithRoles(ctx.db, ["allocator"])
+            : await usersWithRoles(ctx.db, ["rector"], {
+                hostelId: (await getActiveAllocation(ctx.db, profile.id))?.hostelId,
+              });
+      await notify(ctx.db, verifiers, {
+        category: "approval",
+        title: "Document awaiting verification",
+        body: `${input.type.replaceAll("_", " ")} uploaded by roll ${profile.rollNumber}.`,
+        link: input.type === "fee_proof" ? "/fees/manage" : "/allocator",
+      });
+
       return document;
     }),
 
@@ -525,6 +544,13 @@ export const studentsRouter = router({
           verified: input.verified,
         },
       );
+
+      await notify(ctx.db, await userIdsForStudents(ctx.db, [document.studentId]), {
+        category: "documents",
+        title: input.verified ? "Document verified" : "Document needs attention",
+        body: `Your ${document.type.replaceAll("_", " ")} was ${input.verified ? "verified" : "marked unverified"}.`,
+        link: "/apply",
+      });
 
       return updated;
     }),
@@ -840,6 +866,15 @@ export const studentsRouter = router({
         "application",
         application.id,
       );
+
+      await notify(ctx.db, await userIdsForStudents(ctx.db, [application.studentId]), {
+        category: "allotment",
+        title: input.approved ? "Application verified" : "Application rejected",
+        body: input.approved
+          ? "Your hostel application was verified. Watch for the ranklist."
+          : "Your hostel application was rejected. Check your documents and details.",
+        link: "/apply",
+      });
 
       return updated;
     }),

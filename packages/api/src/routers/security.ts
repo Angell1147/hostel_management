@@ -61,6 +61,7 @@ import {
   watchmanZoneIds,
   zoneForHostel,
 } from "../lib/security";
+import { notify, userIdsForStudents, usersWithRoles } from "../lib/notify";
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
 const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
@@ -466,6 +467,42 @@ export const securityRouter = router({
           hostelId: input.hostelId,
           count: input.records.length,
         });
+
+        // A streak reaching exactly 3 recorded absences flags the Warden once (D-60).
+        const absentIds = input.records
+          .filter((record) => record.status === "absent")
+          .map((record) => record.studentId);
+        const flagged: string[] = [];
+        for (const studentId of absentIds) {
+          const recent = await ctx.db
+            .select({ status: attendanceRecords.status })
+            .from(attendanceRecords)
+            .innerJoin(attendanceNights, eq(attendanceRecords.nightId, attendanceNights.id))
+            .where(
+              and(
+                eq(attendanceRecords.studentId, studentId),
+                eq(attendanceNights.hostelId, input.hostelId),
+                lte(attendanceNights.date, input.date),
+              ),
+            )
+            .orderBy(desc(attendanceNights.date))
+            .limit(4);
+          const streak = recent.findIndex((row) => row.status !== "absent");
+          if ((streak === -1 ? recent.length : streak) === 3) flagged.push(studentId);
+        }
+        if (flagged.length > 0) {
+          const names = await ctx.db
+            .select({ name: user.name, rollNumber: studentProfiles.rollNumber })
+            .from(studentProfiles)
+            .innerJoin(user, eq(studentProfiles.userId, user.id))
+            .where(inArray(studentProfiles.id, flagged));
+          await notify(ctx.db, await usersWithRoles(ctx.db, ["warden"], { hostelId: input.hostelId }), {
+            category: "attendance",
+            title: `${flagged.length} student(s) absent 3 nights in a row`,
+            body: names.map((row) => `${row.name} (${row.rollNumber})`).join(", "),
+            link: "/security",
+          });
+        }
         return night;
       }),
 
@@ -597,6 +634,12 @@ export const securityRouter = router({
           .returning();
 
         await audit(ctx.db, ctx.session.user.id, "outpass.create", "outpass", outpass.id);
+        await notify(ctx.db, await usersWithRoles(ctx.db, ["warden"], { hostelId: hostel.hostelId }), {
+          category: "approval",
+          title: "Outpass awaiting approval",
+          body: `Roll ${profile.rollNumber} → ${input.destination}`,
+          link: "/security",
+        });
         return outpass;
       }),
 
@@ -670,6 +713,12 @@ export const securityRouter = router({
           outpass.id,
           { remark: input.remark ?? null },
         );
+        await notify(ctx.db, await userIdsForStudents(ctx.db, [outpass.studentId]), {
+          category: "outpass",
+          title: input.approve ? "Outpass approved" : "Outpass rejected",
+          body: input.remark ?? (input.approve ? "Show the QR pass at the gate." : null),
+          link: "/outpass",
+        });
         return updated;
       }),
 
@@ -1105,6 +1154,16 @@ export const securityRouter = router({
         await audit(ctx.db, ctx.session.user.id, "staff_leave.create", "staff_leave_request", request.id, {
           level,
         });
+        await notify(
+          ctx.db,
+          await usersWithRoles(ctx.db, level === 2 ? ["administrator"] : ["rector"]),
+          {
+            category: "approval",
+            title: "Staff leave awaiting approval",
+            body: `${ctx.session.user.name}: ${input.fromDate} to ${input.toDate}`,
+            link: "/staff",
+          },
+        );
         return request;
       }),
 
@@ -1181,6 +1240,12 @@ export const securityRouter = router({
           "staff_leave_request",
           request.id,
         );
+        await notify(ctx.db, [request.userId], {
+          category: "approval",
+          title: input.approve ? "Leave approved" : "Leave rejected",
+          body: `${request.fromDate} to ${request.toDate}`,
+          link: "/staff",
+        });
         return updated;
       }),
   }),

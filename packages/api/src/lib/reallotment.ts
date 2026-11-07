@@ -12,6 +12,7 @@ import {
   studentProfiles,
 } from "@hostel/db/schema";
 import { audit, getSetting, numeric, todayISO } from "./helpers";
+import { notify, userIdsForStudents } from "./notify";
 
 // Year-end re-allotment (D-116 … D-120).
 // A resident is "carried over" while their active allocation (end_date IS NULL)
@@ -164,6 +165,12 @@ export async function retainGroup(
       .where(eq(allotmentGroups.id, group.id));
   });
 
+  await notify(db, await userIdsForStudents(db, memberIds), {
+    category: "allotment",
+    title: "Carry-forward approved",
+    body: "Your group keeps its current room for the new academic year.",
+    link: "/apply",
+  });
   await audit(db, actorId, "retention.approve", "allotment_group", group.id, {
     reason,
     roomId: group.retainRoomId,
@@ -182,6 +189,23 @@ export async function denyRetention(
     .update(allotmentGroups)
     .set({ status: "retention_denied" })
     .where(eq(allotmentGroups.id, group.id));
+  const members = await db
+    .select({ studentId: groupMembers.studentId })
+    .from(groupMembers)
+    .where(eq(groupMembers.groupId, group.id));
+  await notify(
+    db,
+    await userIdsForStudents(
+      db,
+      members.map((member) => member.studentId),
+    ),
+    {
+      category: "allotment",
+      title: "Carry-forward not approved",
+      body: "Your group stays in the ranklist for a new room.",
+      link: "/apply",
+    },
+  );
   await audit(db, actorId, "retention.deny", "allotment_group", group.id, {
     reason,
     avgCgpa,

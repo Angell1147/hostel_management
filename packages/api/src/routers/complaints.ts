@@ -28,6 +28,7 @@ import {
 import { protectedProcedure, publicProcedure, roleProcedure, router } from "../trpc";
 import { audit, requireStudentProfile, todayISO } from "../lib/helpers";
 import { getAssignedMess } from "../lib/mess";
+import { notify, usersWithRoles } from "../lib/notify";
 import { roleList } from "../lib/security";
 
 const categorySchema = z.enum([
@@ -195,6 +196,24 @@ export const complaintsRouter = router({
       await audit(ctx.db, null, "complaint.create", "complaint", complaint.id, {
         category: complaint.category,
         identified,
+      });
+
+      // Routing decides notifications only (D-77/D-84). The payload never names the author.
+      const hostelScope = { hostelId: complaint.hostelId };
+      const recipients =
+        complaint.category === "mess"
+          ? [
+              ...(await usersWithRoles(ctx.db, ["mess_manager"], {
+                messId: (await getAssignedMess(ctx.db, ctx.session.user.id))?.id,
+              })),
+              ...(await usersWithRoles(ctx.db, ["rector"], hostelScope)),
+            ]
+          : await usersWithRoles(ctx.db, ["warden", "rector"], hostelScope);
+      await notify(ctx.db, recipients, {
+        category: "complaint",
+        title: identified ? "New maintenance request" : `New ${complaint.category} complaint`,
+        body: complaint.body.slice(0, 140),
+        link: "/complaints",
       });
 
       return {
@@ -380,6 +399,15 @@ export const complaintsRouter = router({
           .where(eq(complaints.id, complaint.id));
       }
       await audit(ctx.db, ctx.session.user.id, "complaint.reply", "complaint", complaint.id);
+      // Only identified maintenance requests have an author to tell (D-80).
+      if (complaint.authorId) {
+        await notify(ctx.db, [complaint.authorId], {
+          category: "complaint",
+          title: "Reply on your maintenance request",
+          body: input.body.slice(0, 140),
+          link: "/complaints",
+        });
+      }
       return reply;
     }),
 

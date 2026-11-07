@@ -39,6 +39,7 @@ import {
   todayISO,
 } from "../lib/helpers";
 import { endAllocation } from "../lib/reallotment";
+import { notify, userIdsForStudents } from "../lib/notify";
 
 const STAFF_ROLES = ["allocator", "warden", "rector", "administrator"] as const;
 
@@ -309,6 +310,13 @@ export const offersRouter = router({
         applicationId: row.application.id,
         roomId: choice.room.id,
         studentIds: memberIds,
+      });
+
+      await notify(ctx.db, await userIdsForStudents(ctx.db, memberIds), {
+        category: "allotment",
+        title: "You have a bed offer",
+        body: `Block ${choice.hostel.code}, room ${choice.room.number}. Respond within ${hours} hours.`,
+        link: "/offers",
       });
 
       return {

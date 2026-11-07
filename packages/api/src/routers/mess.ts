@@ -17,6 +17,7 @@ import {
 } from "@hostel/db/schema";
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import { audit, requireStudentProfile, todayISO } from "../lib/helpers";
+import { notify, usersWithRoles } from "../lib/notify";
 import {
   computeBills,
   detectMeal,
@@ -373,6 +374,25 @@ export const messRouter = router({
           autoApproved,
         })
         .returning();
+
+      // Leave beyond the cap waits for the student's Mess Manager (D-126).
+      if (!autoApproved) {
+        const subscription =
+          (await getSubscription(ctx.db, ctx.session.user.id, month)) ??
+          (await getSubscription(ctx.db, ctx.session.user.id, istMonthOf()));
+        if (subscription) {
+          await notify(
+            ctx.db,
+            await usersWithRoles(ctx.db, ["mess_manager"], { messId: subscription.mess.id }),
+            {
+              category: "approval",
+              title: "Mess leave awaiting approval",
+              body: `${ctx.session.user.name}: ${input.fromDate} to ${input.toDate}`,
+              link: "/mess/manage",
+            },
+          );
+        }
+      }
 
       return {
         leave: leave!,
@@ -816,6 +836,12 @@ export const messRouter = router({
         .returning();
 
       await audit(ctx.db, ctx.session.user.id, `mess.leave.${input.decision}`, "leave_request", leave.id);
+      await notify(ctx.db, [leave.userId], {
+        category: "mess",
+        title: input.decision === "approve" ? "Mess leave approved" : "Mess leave rejected",
+        body: `${leave.fromDate} to ${leave.toDate}`,
+        link: "/mess",
+      });
       return updated;
     }),
 
@@ -889,12 +915,22 @@ export const messRouter = router({
             eq(messBills.status, "draft"),
           ),
         )
-        .returning({ id: messBills.id });
+        .returning({ id: messBills.id, userId: messBills.userId });
 
       await audit(ctx.db, ctx.session.user.id, "mess.bills.issue", "mess", mess.id, {
         month: input.month,
         count: updated.length,
       });
+      await notify(
+        ctx.db,
+        updated.map((bill) => bill.userId),
+        {
+          category: "mess",
+          title: `Mess bill for ${input.month} issued`,
+          body: mess.name,
+          link: "/mess",
+        },
+      );
 
       return { issued: updated.length };
     }),

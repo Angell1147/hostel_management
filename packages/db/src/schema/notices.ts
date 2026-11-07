@@ -29,6 +29,8 @@ export const notices = pgTable(
     authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
     editedAt: timestamp("edited_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    // Set once readers were notified; scheduled notices are notified when they go live.
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("notice_scope_idx").on(table.scope, table.publishAt)],

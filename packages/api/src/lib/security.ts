@@ -9,11 +9,14 @@ import {
   outpassDelegations,
   outpasses,
   roleAssignments,
+  studentProfiles,
+  user,
   watchmanAssignments,
   zoneHostels,
   zones,
 } from "@hostel/db/schema";
 import { getSetting } from "./helpers";
+import { notify, usersWithRoles } from "./notify";
 import { istMinutesOf } from "./mess";
 
 const FALLBACK_SECRET = "dev-security-secret";
@@ -160,10 +163,27 @@ export async function markOverdue(db: Database, hostelIds?: string[]) {
   if (hostelIds?.length) {
     base.push(inArray(outpasses.hostelId, hostelIds));
   }
-  await db
+  const overdue = await db
     .update(outpasses)
     .set({ status: "overdue" })
-    .where(and(...base));
+    .where(and(...base))
+    .returning({ id: outpasses.id, hostelId: outpasses.hostelId, studentId: outpasses.studentId });
+
+  // Overdue returns notify the block's Warden only (D-63).
+  for (const pass of overdue) {
+    const [student] = await db
+      .select({ name: user.name, rollNumber: studentProfiles.rollNumber })
+      .from(studentProfiles)
+      .innerJoin(user, eq(studentProfiles.userId, user.id))
+      .where(eq(studentProfiles.id, pass.studentId))
+      .limit(1);
+    await notify(db, await usersWithRoles(db, ["warden"], { hostelId: pass.hostelId }), {
+      category: "outpass",
+      title: "Student overdue on return",
+      body: student ? `${student.name} (${student.rollNumber}) has not returned.` : null,
+      link: "/security",
+    });
+  }
 }
 
 export async function lastReturnAt(db: Database, studentId: string) {

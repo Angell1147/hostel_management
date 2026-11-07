@@ -11,6 +11,7 @@ import {
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import { audit, getActiveYear, priorityScore } from "../lib/helpers";
 import { evaluateRetention } from "../lib/reallotment";
+import { notify, userIdsForStudents } from "../lib/notify";
 
 export const ranklistRouter = router({
   generate: roleProcedure("allocator", "administrator").mutation(async ({ ctx }) => {
@@ -116,6 +117,25 @@ export const ranklistRouter = router({
     await audit(ctx.db, ctx.session.user.id, "ranklist.publish", "ranklist_entry", year.id, {
       count: updated.length,
     });
+
+    const ranked = await ctx.db
+      .select({ studentId: applications.studentId })
+      .from(ranklistEntries)
+      .innerJoin(applications, eq(ranklistEntries.applicationId, applications.id))
+      .where(eq(ranklistEntries.academicYearId, year.id));
+    await notify(
+      ctx.db,
+      await userIdsForStudents(
+        ctx.db,
+        ranked.map((row) => row.studentId),
+      ),
+      {
+        category: "allotment",
+        title: `Ranklist published for ${year.label}`,
+        body: "Check your rank and wait for a bed offer.",
+        link: "/apply",
+      },
+    );
 
     return { count: updated.length };
   }),

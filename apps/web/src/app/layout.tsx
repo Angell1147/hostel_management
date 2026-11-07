@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Space_Grotesk } from "next/font/google";
+import { NotificationBell } from "@/components/notification-bell";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -21,7 +22,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className={`${spaceGrotesk.variable} min-h-screen`}>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <NotificationBell />
+        </Providers>
       </body>
     </html>
   );

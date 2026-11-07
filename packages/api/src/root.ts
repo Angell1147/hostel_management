@@ -9,6 +9,7 @@ import { hostelsRouter } from "./routers/hostels";
 import { marketplaceRouter } from "./routers/marketplace";
 import { messRouter } from "./routers/mess";
 import { noticesRouter } from "./routers/notices";
+import { notificationsRouter } from "./routers/notifications";
 import { offersRouter } from "./routers/offers";
 import { ranklistRouter } from "./routers/ranklist";
 import { reallotmentRouter } from "./routers/reallotment";
@@ -37,6 +38,7 @@ export const appRouter = router({
   marketplace: marketplaceRouter,
   admin: adminRouter,
   reallotment: reallotmentRouter,
+  notifications: notificationsRouter,
 });
 
 export type AppRouter = typeof appRouter;

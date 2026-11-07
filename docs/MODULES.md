@@ -198,3 +198,26 @@ Run the auth smoke test (it captures codes from the console transport):
 ```bash
 pnpm exec tsx scripts/m7-auth-smoke.ts
 ```
+
+## M7.3 in-app notifications
+
+| Route / UI             | Who             | What                                                                                      |
+| ---------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| Floating bell (bottom-right) | Signed-in users | Unread count, polled every 30 s; hidden on public pages                                 |
+| `/notifications`       | Signed-in users | Paginated feed, unread filter, click to open the linked page (marks read), mark all read |
+
+Storage: table `notification` (user, category, title, body, link, read_at). Helper `notify(db, userIds, payload)` in `packages/api/src/lib/notify.ts` dedupes recipients, skips disabled accounts (via `usersWithRoles`) and never fails the triggering action (errors are logged).
+
+Events (D-125/D-126):
+- **Students:** application verified/rejected, ranklist published, bed offer issued, carry-forward approved/denied, outpass approved/rejected, mess leave approved/rejected, mess bill issued, fee payment verified (links to the receipt) or rejected, document verified/unverified, new or edited notice in scope, reply on their maintenance request, new marketplace chat message (at most one unread per thread).
+- **Staff:** outpass awaiting approval and overdue returns (Warden of the block, D-63); new complaints routed per D-77 (mess → the student's Mess Manager + Rector; others → Warden + Rector of the block) with **no author details**; staff leave awaiting approval (level 1 → Rectors, level 2 → Administrators) and the decision back to the requester; mess leave beyond the cap → Mess Manager; fee payment → Accountant; uploaded document → its verifier (fee proof → Accountant, marksheet/admission letter → Allocator, others → Rector); 3 consecutive recorded absences → Warden, once per streak (D-60).
+
+Notices: live notices notify their audience (college = everyone; block = residents + Warden/Rector; mess = this month's subscribers + mess staff) on creation, and again on edit (D-74). Scheduled notices are announced the first time anyone's bell loads after `publish_at` (`notice.notified_at` claims them, so they're announced once). Migration 0009 marked pre-existing notices as notified.
+
+No muting (D-127). Notifications older than 90 days are purged when the user's feed loads (D-128).
+
+Run the notifications smoke test (it waits ~1 minute for the complaint cooldown):
+
+```bash
+pnpm exec tsx scripts/m7-notifications-smoke.ts
+```

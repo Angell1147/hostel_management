@@ -47,7 +47,7 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 
 ---
 
-## 3. Decision Log (D-01 … D-124)
+## 3. Decision Log (D-01 … D-128)
 
 ### Identity, accounts, roles
 
@@ -213,6 +213,10 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 | D-122 | UI language (EN/MR/HI) is saved **on the user account** and mirrored in a cookie so pages render in the right language immediately |
 | D-123 | **Email verification by 6-digit OTP is required for new signups**; unverified accounts can't sign in. Seeded and CSV-imported accounts count as verified. Dev transport prints codes to the server console |
 | D-124 | Forgot password = **6-digit code by email** entered with the new password on the same page; code expires in 10 minutes, max 5 attempts |
+| D-125 | In-app notifications (bell, no native push) for **students**: application verified/rejected, ranklist published, bed offer issued, carry-forward kept/denied; outpass approved/rejected; mess leave approved/rejected; mess bill issued; fee payment verified/rejected; document verified/rejected; new notice in scope (re-notify on edit, D-74); staff reply on their maintenance request; new marketplace chat message |
+| D-126 | Notifications for **staff**: new outpass to approve and overdue returns (Warden, D-63); new complaints routed per D-77 (mess → Mess Manager + Rector, others → Warden + Rector) with no author information ever; approvals queue (staff leave awaiting my level, mess leave → Mess Manager, fee payment → Accountant, document → its verifier); 3+ consecutive absences → Warden (D-60) |
+| D-127 | No per-category muting in v1; users can mark one or all as read |
+| D-128 | Notifications are kept **90 days**; older ones are purged lazily when the bell loads (no background job) |
 
 **Superseded decisions:** SRS D7 (day-based mess billing) → D-57/D-68 · D-10 (Rector moderates marketplace) → D-88/D-103 · D-35 (four meals) → D-68 (three meals) · D-41 (day-presence billing) → D-57/D-68 · D-50 (defaulter list) → D-55 (v2) · D-99 (styling only after functionality) → D-108.
 

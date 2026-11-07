@@ -15,9 +15,10 @@ A web app for the VJTI college hostels (Blocks A, E, C, D and PG, and three mess
 | **Notices** | College, hostel and mess notice boards with scheduling, pinning, attachments and read receipts. |
 | **Complaints & feedback** | Anonymous complaint box with private tracking codes, identified maintenance requests, and mess/hostel feedback ratings. |
 | **Marketplace** | Students buy and sell items within the same-gender hostels, and chat one-to-one about a listing. |
+| **Notifications** | A bell on every page shows updates such as offers, outpass decisions, bills, receipts, new notices, replies and approvals waiting for staff. |
 | **Admin tools** | The Administrator assigns staff roles, disables accounts, browses the audit log of staff actions, and manages academic years. |
 
-In progress: notifications, role dashboards, CSV exports and Marathi/Hindi translations.
+In progress: role dashboards, CSV exports and Marathi/Hindi translations.
 
 ## Roles
 

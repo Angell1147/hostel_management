@@ -23,11 +23,13 @@ import {
   hostels,
   listingImages,
   listings,
+  notifications,
   studentProfiles,
   user,
 } from "@hostel/db/schema";
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import { audit, hostelTypeForGender, requireStudentProfile, todayISO } from "../lib/helpers";
+import { notify } from "../lib/notify";
 
 const categorySchema = z.enum(["furniture", "electronics", "books", "other"]);
 const ownerStatusSchema = z.enum(["available", "reserved", "sold"]);
@@ -671,6 +673,29 @@ export const marketplaceRouter = router({
           imageUrl,
         })
         .returning();
+
+      // One unread notification per thread at a time, so a busy chat doesn't flood the bell.
+      const recipient = thread.buyerId === ctx.session.user.id ? thread.sellerId : thread.buyerId;
+      const link = `/marketplace/chats/${thread.id}`;
+      const [pending] = await ctx.db
+        .select({ id: notifications.id })
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.userId, recipient),
+            eq(notifications.link, link),
+            isNull(notifications.readAt),
+          ),
+        )
+        .limit(1);
+      if (!pending) {
+        await notify(ctx.db, [recipient], {
+          category: "marketplace",
+          title: `New message about “${thread.listingTitle}”`,
+          body: body ? body.slice(0, 140) : "Sent a photo",
+          link,
+        });
+      }
       return row!;
     }),
 
