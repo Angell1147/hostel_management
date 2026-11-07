@@ -1,0 +1,173 @@
+# HANDOFF — Hostel Management System
+
+> **Read this first if you are an AI model (or a new developer) picking up this project.**
+> It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
+> Last updated: **2026-11-07** (end of M6 + resident-import follow-up; M7 not started).
+
+---
+
+## 0. TL;DR
+
+- Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
+- **Milestones M0–M6 are complete and verified** (typecheck clean, every milestone smoke script passes against the live DB).
+- **Next: M7**, broken into sub-steps M7.1–M7.7 in §5. Start with **M7.1**.
+- **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-112) > `README.md` > `SRS.md` (v1.0, frozen, never edit).
+
+---
+
+## 1. Documents you must read before coding
+
+| File | Why |
+| --- | --- |
+| `docs/DESIGN.md` | **Authoritative.** SRS deviations (§1), roles (§2), decision log D-xx (§3), module designs (§4–§11), data model (§12), milestones (§13), v2 list (§14). When it conflicts with the SRS, DESIGN wins. |
+| `README.md` | Setup, seeded accounts, design-system class table, and one section per implemented milestone (routes, who, what, rules, smoke command). |
+| `SRS.md` | Original spec v1.0. Kept as the submitted artifact (D-105). **Do not edit** `SRS.md`, `SRS.tex` or `SRS.pdf`. |
+| This file | Status + plan + working rules. |
+
+---
+
+## 2. How the owner wants work done (working rules)
+
+These rules held through M0–M6. Keep following them.
+
+1. **Ask before deciding.** If you hit an ambiguous product or behaviour choice that `DESIGN.md` doesn't answer, **stop and ask the owner**. Give a short question with 2–4 concrete options and mark your recommendation. Don't guess.
+2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-112**). If it supersedes an older decision, say so in the "Superseded decisions" line. Update the `D-01 … D-xxx` range in `README.md` too.
+3. **Build in milestone order, one sub-step at a time.** Each sub-step ends with:
+   - the server: tRPC router procedures guarded by `roleProcedure(...)` (RBAC is always server-side);
+   - the UI: Next.js pages in `apps/web/src/app/...` that use the Neubrutalism classes and `@hostel/ui` primitives;
+   - a **smoke script** `scripts/m7-<topic>-smoke.ts` that drives the routers via `createCaller` with fake sessions, asserts the rules, and **cleans up all temporary data it created** (copy the pattern in `scripts/m6-smoke.ts`);
+   - a **README section** in the same format as the M1–M6 sections (route table + rules + smoke command);
+   - `pnpm typecheck` passing and the smoke script passing;
+   - **a git commit** (see rule 8).
+4. **Schema changes:** edit `packages/db/src/schema/*.ts`, then `pnpm db:generate` (creates `packages/db/drizzle/000N_*.sql`) and `pnpm db:migrate`. Never hand-edit generated migrations. Afterwards `cd packages/db && npx drizzle-kit check` must say "Everything's fine".
+5. **Audit-log every staff action** with the `audit()` helper in `packages/api/src/lib/helpers.ts` (D-95).
+6. **Design system is mandatory** (D-108). Use only the `nb-*` classes in `apps/web/src/app/globals.css` and the `@hostel/ui` primitives (`Button`, `Card`, `Input`, `Label`). No ad-hoc colours, rounded corners or blurred shadows. Text is black on every fill; white text only on black. Keep visible focus rings and `prefers-reduced-motion` support.
+7. **Match the surrounding code:** same naming, same comment density, same patterns (e.g. `formatMoney` / `formatDate` helpers, `trpc.auth.me.useQuery` for role gating in pages, `"use client"` pages calling tRPC hooks).
+8. **Git:** commit after each verified sub-step/milestone with a clear message (`M7.1: admin roles, audit log, academic year`). Work on `main` unless the owner says otherwise. Never commit `.env` / `.env.local` (already gitignored). Don't push; the owner pushes. **Don't add AI attribution**: no `Co-Authored-By` trailers or "Generated with" lines in commits or PRs. The owner is the only author.
+9. **No file storage service.** Attachments, photos and documents are **pasted external URLs** everywhere so far (notices, complaints, marketplace, fee proofs). Keep it that way unless the owner changes it (see open question Q4).
+10. **Report honestly.** If a test fails or a step was skipped, say so with the output.
+
+---
+
+## 3. What is DONE (verified 2026-11-07)
+
+Verification run on 2026-11-07: `pnpm typecheck` → 6/6 tasks pass. `drizzle-kit check` → fine. `scripts/m6-smoke.ts` → passed. `scripts/m1-import-smoke.ts` → passed.
+
+| Milestone | Status | What exists | Smoke |
+| --- | --- | --- | --- |
+| **M0 Foundation** | ✅ | Monorepo, Drizzle schema v1 (all tables in DESIGN §12, incl. `otp_code`, `audit_log`), Better-Auth email+password with college-email validation (`packages/auth/src/college-email.ts`), auto Student role on signup, tRPC + `roleProcedure` RBAC, `packages/ui`, Neubrutalism design system, seed (`scripts/seed.ts`: hostels A/E/C/D/PG, rooms, beds, 3 messes, zones, reservation categories, sample fee structures, 15 staff accounts) | — |
+| **M1 Allotment** | ✅ | `/apply` (profile, guardian, documents, CGPA/CET/diploma %, groups 1–4, ranked hostel preferences), `/allocator` (verification queue, ranklist, offers w/ 72 h expiry, waitlist, retention), `/offers` (student accept/decline), `/structure` (hostel/floor/room/bed CRUD), allocation + room history | — |
+| **M1+ Resident import** (added after M6) | ✅ | `/allocator/import` CSV import of current residents straight into beds; `pnpm db:seed-residents` imports 5 temp residents across all blocks | `scripts/m1-import-smoke.ts` |
+| **M2 Mess** | ✅ | `/mess` (phone QR card, subscription, menu, leaves, bills), `/mess/manage` (rates + 20/40/40 split, windows, weekly menu, leave approvals, billing), `/mess/scan` (camera + manual, duplicate override audit-logged, offline queue w/ idempotent scan IDs). Meal-based skip-cap billing (D-57/D-68) | `scripts/m2-smoke.ts` |
+| **M3 Fees & documents** | ✅ | `/fees`, `/fees/manage`, `/fees/receipts/[id]` (sequential per hostel/year), `/documents`. SB Collect proof → Accountant verifies; no partial payments; defaulters deferred (D-55) | `scripts/m3-smoke.ts` |
+| **M4 Security** | ✅ | `/security` (Warden nightly attendance, 3+ absence flags, outpass approval + delegation, overdue list, staff leave approvals), `/outpass` (student, signed QR pass), `/gate` (watchman zone-scoped OUT/RETURN scans + visitor log), `/staff` (staff leave). Zones A+E / C / D / PG (D-67) | `scripts/m4-smoke.ts` |
+| **M5 Notices / complaints / feedback** | ✅ | `/notices`, `/notices/manage` (scoped, scheduled, pinned, editable w/ audit, archive, read receipts, curfew-change notice), `/complaints` (anonymous w/ tracking codes stored in browser; maintenance requests identified with room; D-107 rate limits), `/feedback` | `scripts/m5-smoke.ts` |
+| **M6 Marketplace + chat** | ✅ | `/marketplace`, `/new`, `/mine`, `/[id]`, `/chats`, `/chats/[id]`, `/admin`. Same-gender visibility across blocks, 30-day expiry + renew, 1:1 listing chat with polling + unread counts, admin-only takedown | `scripts/m6-smoke.ts` |
+
+Notes about the current code:
+- `complaint.author_id` exists, but it is set **only for identified maintenance requests** (D-80). Anonymous complaints store `null`. This is intentional; don't "fix" it.
+- `/dashboard` is currently a role list plus role-gated links. It has **no widgets** yet (that's M7.4).
+- `packages/i18n` has only ~30 M0 keys (`en.ts`, `mr.ts`, `hi.ts`). Pages call `translate(defaultLocale, key)` in a few places; **most UI strings are hard-coded English**, and nothing stores the user's locale (that's M7.2/M7.6).
+- The `otp_code` table exists but no OTP / password-reset flow is wired up yet (M7.2).
+- `settings` router: registration/fee window, curfew, offer expiry (Admin). There is **no** role-assignment, audit-log or academic-year UI/procedures yet (M7.1).
+- No test framework, lint config or CI. The smoke scripts are the test suite and run against the real DB in `.env`.
+
+---
+
+## 4. What is PENDING
+
+### In v1 (M7, confirmed by the owner on 2026-11-07)
+1. **Admin tools:** role assignment UI, audit-log viewer, academic-year management (DESIGN §11, D-94/D-95/D-96).
+2. **Auth completion:** email OTP verification, forgot/reset password via OTP (console transport in dev, D-06/D-12), first-login language choice (D-02).
+3. **In-app notification bell** (no native push): notification feed for notices, outpass decisions, overdue returns, chat messages, offers, fee/doc verification, etc.
+4. **Role dashboards** with the widgets in DESIGN §10 (D-92).
+5. **CSV exports** (D-97): Rector/Admin general (occupancy, attendance, in/out history), Mess Manager (mess), Accountant (fees).
+6. **i18n EN/MR/HI everywhere** (D-98). Extract all strings into catalogs. The AI writes the Marathi/Hindi translations and the owner reviews them. Staff default to EN. Add Devanagari font support (Noto Sans Devanagari, NFR-9).
+7. **Polish:** loading/empty/error states, mobile responsiveness pass, accessibility pass (keyboard, contrast ≥ 4.5:1), `pnpm build` passing.
+
+### Deferred to v2 (don't build)
+Expo/native mobile apps (student + scanner) · native push · defaulter lists · partial payments / gateway · marketplace reports · guardian notifications · overnight visitors · captcha/Turnstile · SMS OTP · rotating QR · staff attendance · CR role · automatic year rollover · signup confirmation email. (DESIGN §14 + D-109.)
+
+### Open questions: ask the owner when you reach the relevant step
+- **Q1 (M7.2):** Where should the chosen language persist? A column on `user` (synced across devices) or a cookie only? Recommend: a `user.locale` column plus a cookie mirror.
+- **Q2 (M7.3):** Exact list of events that create a notification, and whether students can mute categories. Propose a list and confirm it.
+- **Q3 (M7.1/M7.7):** D-04 auto-disable after graduation with a ~60-day read-only window. Build it in v1 or defer it?
+- **Q4 (any):** D-76/D-82 say "3 files × 5 MB" attachments, but every module was built with **pasted URLs** (no storage). Keep URLs for v1, or add Supabase Storage uploads?
+- **Q5 (M7.5):** Confirm the column sets for each CSV export.
+
+---
+
+## 5. Plan of action (M7)
+
+Do these in order. Each step has its own acceptance criteria, and you commit after each one.
+
+### M7.1 Admin: roles, audit log, academic year
+- **Server:** new `admin` router (or extend `settings`).
+  - `roles.list/assign/revoke`: scope by hostel/mess/zone as the role requires (see `role_assignment` columns). Audit-log every change. Only the Administrator can do this. Prevent removing the last Administrator.
+  - `audit.list`: paginated, filters by actor/entity/action/date. Administrator only (DESIGN §11).
+  - `academicYear.list/create/activate/archive`: manual only, no auto-rollover (D-96). One active year at a time (Assumption 1).
+- **UI:** `/admin`, `/admin/roles`, `/admin/audit`, `/admin/years`. Link them from `/dashboard` for Administrators.
+- **Smoke:** `scripts/m7-admin-smoke.ts`.
+- Ask **Q3** here.
+
+### M7.2 Auth: OTP verification, password reset, language choice
+- Email OTP using the existing `otp_code` table. The dev transport logs to the console (Resend comes later, Assumption 4). Use Better-Auth's email-OTP plugin if it fits the schema; otherwise use custom procedures. Hash the codes, set expiry and attempt limits.
+- Pages: `/verify-email`, `/forgot-password`, `/reset-password`, and the first-login language picker (ask **Q1**).
+- Seeded staff accounts stay exempt from the college-email pattern.
+- **Smoke:** `scripts/m7-auth-smoke.ts`.
+
+### M7.3 In-app notifications (bell)
+- New `notification` table (user_id, type, title, body, link, read_at, created_at) plus a helper `notify(db, userIds, payload)` in `packages/api/src/lib/`.
+- Hook it into the existing routers at the agreed events (ask **Q2**). Respect complaint anonymity: never notify in a way that reveals who filed an anonymous complaint.
+- A bell with an unread count in the layout/header (polling like the marketplace chat), and a `/notifications` page.
+- **Smoke:** `scripts/m7-notifications-smoke.ts`.
+
+### M7.4 Role dashboards
+- Replace the `/dashboard` link list with the per-role widgets from DESIGN §10. A user with several roles sees several sections.
+  - Student: mess card button (no QR on home), next meal, notices, outpass status, today's in-time, complaints, marketplace updates, pending mess leaves, pending fee.
+  - Warden / Rector / Mess Manager / Watchman / Allocator / Accountant / Admin: as listed in DESIGN §10.
+- Add aggregate procedures (e.g. `dashboard.student`, `dashboard.staff`), all scoped server-side.
+- **Smoke:** `scripts/m7-dashboard-smoke.ts`.
+
+### M7.5 CSV exports
+- Export procedures/route handlers per D-97 with role scoping. Ask **Q5** for the columns. Add download buttons on the relevant manage pages.
+- **Smoke:** `scripts/m7-exports-smoke.ts` (check headers + row scoping).
+
+### M7.6 i18n everywhere
+- Move every static UI string in `apps/web` into `packages/i18n/src/messages/en.ts`. Keep `MessageKey` typed, and type `mr.ts` / `hi.ts` against it so a missing key fails typecheck.
+- Fill in the Marathi and Hindi translations (AI-translated). Then **give the owner a review list** of the new keys with EN/MR/HI side by side, e.g. `docs/i18n-review.md`.
+- Locale provider/hook that reads the persisted locale (from M7.2) and a language switcher. Staff default to EN. User-entered data stays as typed. Receipts print in English (FR-11.2).
+- Add Noto Sans Devanagari via `next/font`.
+
+### M7.7 Polish and release check
+- Loading/empty/error states on every page, a phone-width pass (especially `/mess/scan`, `/gate`, `/outpass`), a keyboard/contrast pass.
+- `pnpm build` passes. All smoke scripts (M1–M7) pass in sequence after a fresh `pnpm db:seed`.
+- Update `README.md` (milestone line → M7 ✅) and this file.
+
+---
+
+## 6. Quick reference
+
+```bash
+pnpm install
+pnpm dev                     # http://localhost:3000
+pnpm typecheck               # must pass before every commit
+pnpm build
+pnpm db:generate && pnpm db:migrate
+pnpm db:seed                 # structure, messes, zones, staff (password ChangeMe123!)
+pnpm db:seed-residents       # 5 temp residents
+pnpm exec tsx scripts/m<N>-smoke.ts
+```
+
+- Env: `.env` (root) and `apps/web/.env.local`, both copied from `.env.example`. `DATABASE_URL` = Supabase transaction pooler (6543), `DIRECT_URL` = session pooler (5432).
+- Key code locations:
+  - RBAC: `packages/api/src/trpc.ts` (`protectedProcedure`, `roleProcedure(...roles)`)
+  - Shared helpers: `packages/api/src/lib/helpers.ts` (`audit`, `getActiveYear`, `getSetting`, windows, `todayISO`)
+  - Router registry: `packages/api/src/root.ts`
+  - Schema: `packages/db/src/schema/*.ts` (enums in `enums.ts`)
+  - Web tRPC client: `apps/web/src/lib/trpc.ts`; role helpers: `apps/web/src/lib/roles.ts`
+  - Design tokens/classes: `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`
+  - i18n: `packages/i18n/src/index.ts` (`translate(locale, key, vars)`)
+- Roles enum: `student, allocator, warden, rector, mess_manager, mess_staff, accountant, watchman, administrator`.
+- Seeded logins: see the table in `README.md`.

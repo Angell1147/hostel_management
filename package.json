@@ -1,0 +1,33 @@
+{
+  "name": "hostel-management",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck && tsc --noEmit -p tsconfig.seed.json",
+    "db:generate": "pnpm --filter @hostel/db db:generate",
+    "db:migrate": "pnpm --filter @hostel/db db:migrate",
+    "db:push": "pnpm --filter @hostel/db db:push",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:seed-residents": "tsx scripts/seed-test-residents.ts",
+    "db:studio": "pnpm --filter @hostel/db db:studio",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@hostel/api": "workspace:^",
+    "@hostel/auth": "workspace:*",
+    "@hostel/db": "workspace:*",
+    "@types/node": "^22.10.2",
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.45.4",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "turbo": "^2.11.10",
+    "typescript": "^5.7.2"
+  }
+}

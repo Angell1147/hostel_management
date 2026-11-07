@@ -1,0 +1,305 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Neubrutalism design system — single source of truth for the app.
+   Tokens + component classes live here; every screen uses these classes.
+   ========================================================================== */
+
+@layer base {
+  :root {
+    --nb-yellow: #ffeb3b;
+    --nb-red: #ff5252;
+    --nb-blue: #2196f3;
+    --nb-black: #000000;
+    --nb-green: #4caf50;
+    --nb-orange: #ff9800;
+    --nb-paper: #fffbeb;
+
+    /* Semantic tokens (kept so Tailwind utilities like bg-background work). */
+    --background: 48 100% 96%;
+    --foreground: 0 0% 0%;
+    --card: 54 100% 62%;
+    --card-foreground: 0 0% 0%;
+    --primary: 0 0% 0%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 54 100% 62%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 5% 26%;
+    --accent: 207 90% 54%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 100% 66%;
+    --destructive-foreground: 0 0% 0%;
+    --border: 0 0% 0%;
+    --input: 0 0% 0%;
+    --ring: 0 0% 0%;
+    --radius: 0rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply bg-background;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family:
+      var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: var(--nb-yellow);
+    color: var(--nb-black);
+  }
+}
+
+@layer components {
+  /* Surfaces ------------------------------------------------------------- */
+  .nb-card {
+    @apply border-4 border-nb-black bg-nb-yellow p-6 text-nb-black;
+    border-radius: 0;
+    box-shadow: 8px 8px 0 var(--nb-black);
+  }
+
+  .nb-card--paper {
+    @apply bg-nb-paper;
+  }
+
+  .nb-card--white {
+    @apply bg-white;
+  }
+
+  .nb-tag {
+    @apply inline-block border-2 border-nb-black bg-nb-black px-3 py-1 text-xs font-bold uppercase tracking-wider text-white;
+  }
+
+  .nb-tag--yellow {
+    @apply bg-nb-yellow text-nb-black;
+  }
+
+  .nb-tag--green {
+    @apply bg-nb-green text-nb-black;
+  }
+
+  .nb-tag--orange {
+    @apply bg-nb-orange text-nb-black;
+  }
+
+  .nb-tag--red {
+    @apply bg-nb-red text-nb-black;
+  }
+
+  .nb-highlight {
+    @apply px-2;
+    background: var(--nb-yellow);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Buttons -------------------------------------------------------------- */
+  .nb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border: 4px solid var(--nb-black);
+    border-radius: 0;
+    background: var(--nb-black);
+    color: #ffffff;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--nb-blue);
+    transition:
+      transform 100ms ease,
+      box-shadow 100ms ease;
+  }
+
+  .nb-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--nb-blue);
+  }
+
+  .nb-btn:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 var(--nb-blue);
+  }
+
+  .nb-btn:focus-visible {
+    outline: 4px solid var(--nb-black);
+    outline-offset: 4px;
+  }
+
+  .nb-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    transform: none;
+    box-shadow: 4px 4px 0 var(--nb-black);
+  }
+
+  .nb-btn--primary {
+    background: var(--nb-black);
+    color: #ffffff;
+  }
+
+  .nb-btn--secondary {
+    background: #ffffff;
+    color: var(--nb-black);
+  }
+
+  .nb-btn--yellow {
+    background: var(--nb-yellow);
+    color: var(--nb-black);
+  }
+
+  .nb-btn--red {
+    background: var(--nb-red);
+    color: var(--nb-black);
+  }
+
+  .nb-btn--green {
+    background: var(--nb-green);
+    color: var(--nb-black);
+  }
+
+  .nb-btn--blue {
+    background: var(--nb-blue);
+    color: var(--nb-black);
+  }
+
+  .nb-btn--ghost {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .nb-btn--ghost:hover {
+    transform: none;
+    box-shadow: none;
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  .nb-btn--link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nb-black);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    box-shadow: none;
+  }
+
+  .nb-btn--link:hover {
+    transform: none;
+    box-shadow: none;
+    background: var(--nb-yellow);
+  }
+
+  .nb-btn--sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+  }
+
+  .nb-btn--lg {
+    padding: 1rem 2rem;
+    font-size: 1rem;
+  }
+
+  .nb-btn--icon {
+    padding: 0.625rem;
+  }
+
+  /* Inputs --------------------------------------------------------------- */
+  .nb-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 4px solid var(--nb-black);
+    border-radius: 0;
+    background: #ffffff;
+    color: var(--nb-black);
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, "Cascadia Code", monospace;
+    font-size: 0.9375rem;
+  }
+
+  .nb-input::placeholder {
+    color: #52525b;
+  }
+
+  .nb-input:focus-visible {
+    outline: 4px solid var(--nb-black);
+    outline-offset: 4px;
+  }
+
+  .nb-input:disabled {
+    cursor: not-allowed;
+    background: #f4f4f5;
+    opacity: 0.7;
+  }
+
+  .nb-label {
+    display: inline-block;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Lists, alerts, links -------------------------------------------------- */
+  .nb-row {
+    @apply flex items-center justify-between gap-3 border-2 border-nb-black bg-white px-3 py-2 text-nb-black;
+  }
+
+  .nb-alert {
+    @apply border-2 border-nb-black bg-nb-red px-3 py-2 text-sm font-bold text-nb-black;
+  }
+
+  .nb-alert--success {
+    @apply bg-nb-green;
+  }
+
+  .nb-link {
+    color: var(--nb-black);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .nb-link:hover {
+    background: var(--nb-yellow);
+  }
+
+  .nb-link:focus-visible {
+    outline: 4px solid var(--nb-black);
+    outline-offset: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-btn {
+    transition: none;
+  }
+
+  .nb-btn:hover,
+  .nb-btn:active {
+    transform: none;
+  }
+}

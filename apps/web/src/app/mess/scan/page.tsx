@@ -1,0 +1,534 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import type { Html5Qrcode } from "html5-qrcode";
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
+import { trpc } from "@/lib/trpc";
+
+const QUEUE_KEY = "hostel.messScanQueue";
+const MEALS = ["breakfast", "lunch", "dinner"] as const;
+type Meal = (typeof MEALS)[number];
+
+type QueuedScan = {
+  scanId: string;
+  cardToken: string;
+  meal?: Meal;
+  scannedAt: string;
+  override: boolean;
+  messId?: string;
+};
+
+type ScanResult = {
+  scanId: string;
+  status: string;
+  counted: boolean;
+  meal: Meal;
+  scannedAt: string | Date;
+  message: string;
+  previousScanAt?: string | Date | null;
+  replayed?: boolean;
+  mess: { name: string; code: string } | null;
+  user: {
+    name: string;
+    rollNumber?: string | null;
+    photoUrl?: string | null;
+    phone?: string | null;
+  };
+};
+
+function readQueue(): QueuedScan[] {
+  try {
+    const raw = window.localStorage.getItem(QUEUE_KEY);
+    return raw ? (JSON.parse(raw) as QueuedScan[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeQueue(queue: QueuedScan[]) {
+  window.localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+}
+
+export default function MessScanPage() {
+  const me = trpc.auth.me.useQuery(undefined, { retry: false });
+  const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
+  const isAdmin = roles.includes("administrator");
+  const canScan =
+    roles.includes("mess_staff") || roles.includes("mess_manager") || roles.includes("administrator");
+
+  const messes = trpc.mess.list.useQuery(undefined, { enabled: canScan });
+  const [selectedMess, setSelectedMess] = useState("");
+  const messId = isAdmin ? selectedMess : undefined;
+  const enabled = canScan && (!isAdmin || Boolean(messId));
+
+  const utils = trpc.useUtils();
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [meal, setMeal] = useState<"auto" | Meal>("auto");
+  const [override, setOverride] = useState(false);
+  const [manualToken, setManualToken] = useState("");
+  const [query, setQuery] = useState("");
+  const [lookupQuery, setLookupQuery] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [pending, setPending] = useState(0);
+  const [online, setOnline] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+
+  const lookup = trpc.mess.lookup.useQuery(
+    { messId, query: lookupQuery },
+    { enabled: enabled && lookupQuery.trim().length >= 2, retry: false },
+  );
+
+  const scan = trpc.mess.scan.useMutation({
+    onSuccess: (data) => {
+      setScanResult(data as ScanResult);
+      setScanError(null);
+      setManualToken("");
+      utils.mess.managerOverview.invalidate();
+      utils.mess.mine.invalidate();
+    },
+    onError: (error) => {
+      if (!error.data) {
+        setNotice("Network unavailable. Scan queued on this device.");
+      } else {
+        setScanError(error.message);
+        setScanResult(null);
+      }
+    },
+  });
+
+  const manualMark = trpc.mess.manualMark.useMutation({
+    onSuccess: (data) => {
+      setScanResult(data as ScanResult);
+      setScanError(null);
+      setQuery("");
+      setLookupQuery("");
+      utils.mess.managerOverview.invalidate();
+    },
+    onError: (error) => {
+      setScanError(error.message);
+      setScanResult(null);
+    },
+  });
+
+  async function flushQueue() {
+    const queue = readQueue();
+    if (queue.length === 0) {
+      setPending(0);
+      return;
+    }
+
+    const remaining: QueuedScan[] = [];
+    let synced = 0;
+
+    for (const item of queue) {
+      try {
+        await utils.client.mess.scan.mutate(item);
+        synced++;
+      } catch {
+        remaining.push(item);
+      }
+    }
+
+    writeQueue(remaining);
+    setPending(remaining.length);
+    if (synced > 0) {
+      setNotice(`Synced ${synced} queued scan${synced === 1 ? "" : "s"}.`);
+      utils.mess.managerOverview.invalidate();
+    }
+  }
+
+  useEffect(() => {
+    setPending(readQueue().length);
+    setOnline(window.navigator.onLine);
+
+    const handleOnline = () => {
+      setOnline(true);
+      void flushQueue();
+    };
+    const handleOffline = () => setOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    void flushQueue();
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      void scannerRef.current?.stop().catch(() => undefined);
+    };
+  }, []);
+
+  function submitToken(cardToken: string) {
+    if (!cardToken.trim()) return;
+
+    const payload: QueuedScan = {
+      scanId: crypto.randomUUID(),
+      cardToken: cardToken.trim(),
+      meal: meal === "auto" ? undefined : meal,
+      scannedAt: new Date().toISOString(),
+      override,
+      messId,
+    };
+
+    scan.mutate(payload, {
+      onError: (error) => {
+        if (!error.data) {
+          const queue = readQueue();
+          queue.push(payload);
+          writeQueue(queue);
+          setPending(queue.length);
+          setNotice("Network unavailable. Scan queued on this device.");
+        }
+      },
+    });
+  }
+
+  async function startCamera() {
+    setCameraError(null);
+    try {
+      const { Html5Qrcode } = await import("html5-qrcode");
+      const scanner = new Html5Qrcode("mess-qr-reader");
+      scannerRef.current = scanner;
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => {
+          void scanner.stop().catch(() => undefined);
+          setScanning(false);
+          submitToken(decodedText);
+        },
+        () => undefined,
+      );
+      setScanning(true);
+    } catch (error) {
+      setCameraError(error instanceof Error ? error.message : "Camera could not start");
+      setScanning(false);
+    }
+  }
+
+  async function stopCamera() {
+    await scannerRef.current?.stop().catch(() => undefined);
+    setScanning(false);
+  }
+
+  if (me.isLoading) {
+    return <main className="mx-auto max-w-4xl px-6 py-12">Checking access...</main>;
+  }
+
+  if (me.error) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
+        <Card>
+          <CardHeader>
+            <CardTitle>Sign in required</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p>Sign in with a Mess Staff, Mess Manager or Administrator account.</p>
+            <Link className="nb-btn nb-btn--primary" href="/login">
+              Go to sign in
+            </Link>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!canScan) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
+        <Card>
+          <CardHeader>
+            <CardTitle>Mess staff access required</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p>Scanning is limited to Mess Staff, Mess Managers and Administrators.</p>
+            <Link className="nb-btn nb-btn--secondary" href="/dashboard">
+              Back to dashboard
+            </Link>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  const error = scanError ?? scan.error?.message ?? manualMark.error?.message ?? lookup.error?.message;
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+      <header className="space-y-2">
+        <p className="nb-tag nb-tag--yellow">M2 - Mess</p>
+        <h1 className="text-3xl font-bold tracking-tight">Mess scanner</h1>
+        <p className="text-sm font-medium text-muted-foreground">
+          Scan a student&apos;s phone QR at the counter. Offline scans queue here and sync when the
+          network returns.
+        </p>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <Link className="nb-link" href="/dashboard">
+            Back to dashboard
+          </Link>
+          <span className={online ? "nb-tag nb-tag--green" : "nb-tag nb-tag--orange"}>
+            {online ? "online" : "offline"}
+          </span>
+          <span className="nb-tag">{pending} queued</span>
+        </div>
+      </header>
+
+      {isAdmin ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Select mess</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm">
+            <select
+              className="nb-input max-w-md"
+              value={selectedMess}
+              onChange={(event) => setSelectedMess(event.target.value)}
+            >
+              <option value="">Choose a mess</option>
+              {(messes.data ?? []).map((mess) => (
+                <option key={mess.id} value={mess.id}>
+                  {mess.name}
+                </option>
+              ))}
+            </select>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {notice ? (
+        <p className="nb-alert nb-alert--success" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="nb-alert" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {cameraError ? (
+        <p className="nb-alert" role="alert">
+          {cameraError}
+        </p>
+      ) : null}
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Scan phone QR</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div
+              id="mess-qr-reader"
+              className="min-h-64 w-full border-4 border-nb-black bg-nb-paper"
+            />
+            <div className="flex flex-wrap gap-2">
+              {!scanning ? (
+                <Button type="button" onClick={() => void startCamera()} disabled={isAdmin && !messId}>
+                  Start camera
+                </Button>
+              ) : (
+                <Button type="button" variant="secondary" onClick={() => void stopCamera()}>
+                  Stop camera
+                </Button>
+              )}
+            </div>
+            <div className="space-y-1 border-t-2 border-nb-black pt-3">
+              <Label htmlFor="manual-token">Paste card code</Label>
+              <Input
+                id="manual-token"
+                placeholder="student-id.signature"
+                value={manualToken}
+                onChange={(event) => setManualToken(event.target.value)}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={scan.isPending || !manualToken.trim() || (isAdmin && !messId)}
+                onClick={() => submitToken(manualToken)}
+              >
+                {scan.isPending ? "Checking..." : "Submit code"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Scan options</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="space-y-1">
+              <Label htmlFor="scan-meal">Meal</Label>
+              <select
+                id="scan-meal"
+                className="nb-input"
+                value={meal}
+                onChange={(event) => setMeal(event.target.value as "auto" | Meal)}
+              >
+                <option value="auto">Auto from time</option>
+                {MEALS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <label className="flex items-center gap-2 font-bold">
+              <input
+                type="checkbox"
+                checked={override}
+                onChange={(event) => setOverride(event.target.checked)}
+              />
+              Override duplicate warning (audit-logged)
+            </label>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending === 0}
+              onClick={() => void flushQueue()}
+            >
+              Sync queued scans
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Offline scans keep their original scan time and idempotent scan ID. Duplicate scans
+              never count a second meal.
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      {scanResult ? (
+        <Card className={scanResult.counted ? "nb-card--paper" : ""}>
+          <CardHeader>
+            <CardTitle>
+              {scanResult.status === "ok" || scanResult.status === "manual"
+                ? "✓ Meal recorded"
+                : scanResult.status === "duplicate"
+                  ? "Duplicate scan"
+                  : "Scan rejected"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div className="flex flex-wrap items-center gap-3">
+              {scanResult.user.photoUrl ? (
+                <img
+                  src={scanResult.user.photoUrl}
+                  alt={scanResult.user.name}
+                  className="h-20 w-20 border-4 border-nb-black object-cover"
+                />
+              ) : (
+                <div className="grid h-20 w-20 place-items-center border-4 border-nb-black bg-nb-paper text-xs">
+                  no photo
+                </div>
+              )}
+              <div>
+                <p className="text-xl font-bold">{scanResult.user.name}</p>
+                <p className="text-muted-foreground">
+                  {scanResult.user.rollNumber ?? "no roll"}
+                  {scanResult.user.phone ? ` · ${scanResult.user.phone}` : ""}
+                </p>
+              </div>
+              <span
+                className={
+                  scanResult.counted
+                    ? "nb-tag nb-tag--green"
+                    : scanResult.status === "duplicate"
+                      ? "nb-tag nb-tag--orange"
+                      : "nb-tag nb-tag--red"
+                }
+              >
+                {scanResult.status}
+              </span>
+            </div>
+            <p className="font-bold">{scanResult.message}</p>
+            <p className="capitalize text-muted-foreground">
+              {scanResult.meal} · {new Date(scanResult.scannedAt).toLocaleString()}
+              {scanResult.mess ? ` · ${scanResult.mess.name}` : ""}
+            </p>
+            {scanResult.previousScanAt ? (
+              <p className="text-muted-foreground">
+                Previous scan: {new Date(scanResult.previousScanAt).toLocaleString()}
+              </p>
+            ) : null}
+            {scanResult.replayed ? (
+              <p className="nb-tag">replayed from offline queue</p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Manual lookup</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <div className="flex flex-wrap gap-2">
+            <Input
+              placeholder="Name, roll number or phone"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="max-w-sm"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={query.trim().length < 2}
+              onClick={() => setLookupQuery(query.trim())}
+            >
+              Search
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Manual marks are for missed scans. Each mark is audit-logged and counts once.
+          </p>
+
+          {lookup.isFetching ? <p>Searching...</p> : null}
+          {(lookup.data ?? []).length === 0 && lookupQuery ? (
+            <p className="text-muted-foreground">No subscribed student found.</p>
+          ) : (
+            (lookup.data ?? []).map((row) => (
+              <div key={row.studentId} className="space-y-2 border-2 border-nb-black p-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold">
+                    {row.name} {row.rollNumber ? `(${row.rollNumber})` : ""}
+                  </span>
+                  <span className="nb-tag">{row.mess.name}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {MEALS.map((item) => (
+                    <Button
+                      key={item}
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={manualMark.isPending}
+                      onClick={() =>
+                        manualMark.mutate({
+                          messId,
+                          studentId: row.studentId,
+                          meal: item,
+                        })
+                      }
+                    >
+                      Mark {item}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

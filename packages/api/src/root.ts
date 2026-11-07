@@ -1,0 +1,38 @@
+import { allocationsRouter } from "./routers/allocations";
+import { authRouter } from "./routers/auth";
+import { complaintsRouter } from "./routers/complaints";
+import { feesRouter } from "./routers/fees";
+import { groupsRouter } from "./routers/groups";
+import { healthRouter } from "./routers/health";
+import { hostelsRouter } from "./routers/hostels";
+import { marketplaceRouter } from "./routers/marketplace";
+import { messRouter } from "./routers/mess";
+import { noticesRouter } from "./routers/notices";
+import { offersRouter } from "./routers/offers";
+import { ranklistRouter } from "./routers/ranklist";
+import { securityRouter } from "./routers/security";
+import { settingsRouter } from "./routers/settings";
+import { structureRouter } from "./routers/structure";
+import { studentsRouter } from "./routers/students";
+import { router } from "./trpc";
+
+export const appRouter = router({
+  health: healthRouter,
+  auth: authRouter,
+  hostels: hostelsRouter,
+  mess: messRouter,
+  fees: feesRouter,
+  students: studentsRouter,
+  groups: groupsRouter,
+  ranklist: ranklistRouter,
+  offers: offersRouter,
+  structure: structureRouter,
+  allocations: allocationsRouter,
+  settings: settingsRouter,
+  security: securityRouter,
+  notices: noticesRouter,
+  complaints: complaintsRouter,
+  marketplace: marketplaceRouter,
+});
+
+export type AppRouter = typeof appRouter;

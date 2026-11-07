@@ -1,0 +1,3 @@
+ALTER TABLE "student_profile" ADD COLUMN "reservation_category_id" uuid;--> statement-breakpoint
+ALTER TABLE "fee_payment" ADD COLUMN "payer_name" text;--> statement-breakpoint
+ALTER TABLE "student_profile" ADD CONSTRAINT "student_profile_reservation_category_id_reservation_category_id_fk" FOREIGN KEY ("reservation_category_id") REFERENCES "public"."reservation_category"("id") ON DELETE set null ON UPDATE no action;

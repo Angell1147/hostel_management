@@ -1,0 +1,169 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+} from "@hostel/ui";
+import { defaultLocale, translate } from "@hostel/i18n";
+import { authClient } from "@/lib/auth-client";
+
+type Mode = "signin" | "signup";
+type MessageKey = Parameters<typeof translate>[1];
+
+const t = (key: MessageKey) => translate(defaultLocale, key);
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    try {
+      if (mode === "signup") {
+        const { error: signUpError } = await authClient.signUp.email({
+          name,
+          email: cleanEmail,
+          password,
+        });
+        if (signUpError) {
+          throw new Error(
+            signUpError.message ?? "Could not create the account",
+          );
+        }
+        router.push("/dashboard");
+        router.refresh();
+      } else {
+        const { error: signInError } = await authClient.signIn.email({
+          email: cleanEmail,
+          password,
+        });
+        if (signInError) {
+          throw new Error(signInError.message ?? "Could not sign in");
+        }
+        router.push("/dashboard");
+        router.refresh();
+      }
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Something went wrong",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
+      <Card>
+        <CardHeader className="space-y-1">
+          <CardTitle className="text-2xl">
+            {mode === "signin" ? t("signIn") : t("signUp")}
+          </CardTitle>
+          <CardDescription>
+            {mode === "signin" ? t("signInSubtitle") : t("signUpSubtitle")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={onSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <div className="space-y-2">
+                <Label htmlFor="name">{t("name")}</Label>
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  autoComplete="name"
+                  required
+                />
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="email">{t("email")}</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">{t("password")}</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete={
+                  mode === "signin" ? "current-password" : "new-password"
+                }
+                minLength={8}
+                required
+              />
+            </div>
+
+            {error && (
+              <p className="nb-alert" role="alert">
+                {error}
+              </p>
+            )}
+            {notice && (
+              <p className="nb-alert nb-alert--success" role="status">
+                {notice}
+              </p>
+            )}
+
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? t("loading") : t("submit")}
+            </Button>
+          </form>
+
+          <div className="mt-6 flex items-center justify-between text-sm text-muted-foreground">
+            <span>{mode === "signin" ? t("noAccount") : t("haveAccount")}</span>
+            <button
+              type="button"
+              className="nb-link"
+              onClick={() => {
+                setMode(mode === "signin" ? "signup" : "signin");
+                setError(null);
+                setNotice(null);
+              }}
+            >
+              {mode === "signin" ? t("signUp") : t("signIn")}
+            </button>
+          </div>
+
+          <p className="mt-6 text-center text-sm">
+            <Link href="/" className="nb-link">
+              {t("appName")}
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

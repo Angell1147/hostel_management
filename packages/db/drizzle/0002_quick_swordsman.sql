@@ -1,0 +1,1 @@
+ALTER TABLE "outpass" ADD COLUMN "decision_remark" text;
