@@ -221,3 +221,30 @@ Run the notifications smoke test (it waits ~1 minute for the complaint cooldown)
 ```bash
 pnpm exec tsx scripts/m7-notifications-smoke.ts
 ```
+
+## M7.4 role dashboards
+
+| Route / UI          | Who                      | What                                                                                              |
+| ------------------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| `/dashboard`        | Signed-in users          | One tab per role on the account (D-130); students without a role still get the Student tab       |
+| `/dashboard`        | Multi-role users         | All held roles appear as tabs; the last active tab is remembered in the `hostel_dashboard_tab` cookie |
+| `/dashboard`        | Mess manager / staff / watchman | A large scanner button comes first on the tab (mess scanner or gate scanner, D-132)        |
+| `/dashboard`        | Every tab                | A tools list links to role pages that have no widget of their own (D-129)                         |
+
+Widgets by tab (all inside the Neubrutalism `nb-card`/`nb-stat` classes):
+
+- **Student:** mess subscription, next meal and pending mess leaves; notices (unread + latest) and curfew time; outpass status (active, pending, last return); open maintenance requests; marketplace unread messages and active listings; fee window/amount/status. No QR code on the dashboard — the mess card lives on `/mess`.
+- **Warden:** today's attendance, 3-night absence flags, outpasses pending/out/overdue, routed (non-mess) complaints, staff on leave, notices. **Rector:** the same plus all routed complaints and pending level-1 staff leave.
+- **Mess Manager:** subscribers, scans today, pending leaves, people on leave today, today's menu, mess complaints. **Mess Staff:** current meal, today's scans, slots.
+- **Watchman:** gate OUT/IN today, recent gate activity, students out/overdue, visitors currently inside and today's count, zone list.
+- **Allocator:** ranklist status, applications to verify, pending offers (expiring soon flag), occupancy.
+- **Accountant:** verification queue + oldest submission, fee proofs to verify, receipts this year + latest, fee window.
+- **Admin:** college-wide counts (applications, offers, fee queue, open complaints, outpasses, staff leave, disabled accounts), occupancy, latest audit entries (D-131).
+
+Server: `packages/api/src/routers/dashboard.ts` exposes `dashboard.student`, `warden`, `rector`, `messManager`, `messStaff`, `watchman`, `allocator`, `accountant`, `admin`. Each is guarded by `protectedProcedure` or `roleProcedure(...)` and scopes data to the caller's hostel/mess/zone/global scope (D-133). Only the active tab's procedure is called. The student and admin procedures batch their queries in groups of at most five to stay within the shared Postgres pool.
+
+Run the dashboard smoke test (it creates and cleans up temporary complaints and checks role scoping):
+
+```bash
+pnpm exec tsx scripts/m7-dashboard-smoke.ts
+```

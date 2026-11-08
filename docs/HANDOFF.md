@@ -2,19 +2,19 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-11-07** (M7.1, M7.1b, M7.2 and M7.3 done; next is M7.4 dashboards).
+> Last updated: **2026-11-08** (M7.1, M7.1b, M7.2, M7.3 and M7.4 done; next is M7.5 CSV exports).
 >
-> **▶ RESUME POINT (2026-11-08):** M7.3 notifications is committed and the **full regression passed after M7.3**: `pnpm typecheck`, `drizzle-kit check` and all 10 smoke scripts (`m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`, `m7-notifications`, run one at a time). `m7-admin-smoke.ts` now clears audit rows for its fixed test users before and after each run (an interrupted run had left stale `role.assign` rows that broke its count). **Next is M7.4 role dashboards (DESIGN §10 widgets): ask the owner before deciding widgets.**
+> **▶ RESUME POINT (2026-11-08):** M7.4 role dashboards is complete and the **full regression passed**: `pnpm typecheck`, `drizzle-kit check` and all 11 smoke scripts (`m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`, `m7-notifications`, `m7-dashboard`, run one at a time). **Next is M7.5 CSV exports (D-97); confirm the column sets with the owner first (Q5).**
 
 ---
 
 ## 0. TL;DR
 
 - Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
-- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2 and M7.3 are complete** (typecheck clean, every smoke script passes against the live DB).
-- **Next: M7.4** (role dashboards). Then M7.5–M7.7 in §5.
+- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2, M7.3 and M7.4 are complete** (typecheck clean, every smoke script passes against the live DB).
+- **Next: M7.5** (CSV exports). Then M7.6–M7.7 in §5.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
-- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-128) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-133) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
 ---
 
@@ -35,7 +35,7 @@
 These rules held through M0–M6. Keep following them.
 
 1. **Ask before deciding.** If you hit an ambiguous product or behaviour choice that `DESIGN.md` doesn't answer, **stop and ask the owner**. Give a short question with 2–4 concrete options and mark your recommendation. Don't guess.
-2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-128**). If it supersedes an older decision, say so in the "Superseded decisions" line.
+2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-133**). If it supersedes an older decision, say so in the "Superseded decisions" line.
 3. **Build in milestone order, one sub-step at a time.** Each sub-step ends with:
    - the server: tRPC router procedures guarded by `roleProcedure(...)` (RBAC is always server-side);
    - the UI: Next.js pages in `apps/web/src/app/...` that use the Neubrutalism classes and `@hostel/ui` primitives;
@@ -53,9 +53,9 @@ These rules held through M0–M6. Keep following them.
 
 ---
 
-## 3. What is DONE (verified 2026-11-07)
+## 3. What is DONE (verified 2026-11-08)
 
-Verification run on 2026-11-07: `pnpm typecheck` → 6/6 tasks pass. `drizzle-kit check` → fine. `scripts/m6-smoke.ts` → passed. `scripts/m1-import-smoke.ts` → passed.
+Verification run on 2026-11-08: `pnpm typecheck` pass. `drizzle-kit check` → fine. All 11 smoke scripts pass in sequence (M1–M7).
 
 | Milestone | Status | What exists | Smoke |
 | --- | --- | --- | --- |
@@ -71,10 +71,12 @@ Verification run on 2026-11-07: `pnpm typecheck` → 6/6 tasks pass. `drizzle-ki
 | **M7.1b Re-allotment** | ✅ | `reallotment` router + `lib/reallotment.ts`; carry-forward groups (`allotment_group.retain_room_id`, migration 0005), automatic retention at ranklist generation by avg CGPA ≥ threshold with Allocator override, carried-over residents can take offers to move (old bed released, history `moved`), bulk vacate on the Allocator's vacate date. UI: carry-forward choice on `/apply`, console at `/allocator/reallotment`. D-116–D-121 | `scripts/m7-reallot-smoke.ts` |
 | **M7.2 Auth & language** | ✅ | Better-Auth `emailOTP` plugin: required 6-digit email verification for new signups, OTP password reset (10 min, 5 attempts, hashed); `/verify-email`, `/forgot-password`; `user.locale` (migration 0006) + `auth.setLocale` + `hostel_locale` cookie; first-login language card and dashboard switcher; migration 0007 marks pre-existing accounts verified. D-122–D-124 | `scripts/m7-auth-smoke.ts` |
 | **M7.3 Notifications** | ✅ | `notification` table (migration 0008) + `notice.notified_at` (0008, backfilled by 0009); `lib/notify.ts` (`notify`, `usersWithRoles`, `notifyNotice`, `deliverDueNotices`); `notifications` router; hooks in the students, ranklist, offers, reallotment, security, mess, fees, notices, complaints and marketplace routers; floating bell + `/notifications`. D-125–D-128 | `scripts/m7-notifications-smoke.ts` |
+| **M7.4 Role dashboards** | ✅ | `dashboard` router (`student`, `warden`, `rector`, `messManager`, `messStaff`, `watchman`, `allocator`, `accountant`, `admin`); `/dashboard` renders one tab per held role (last tab in `hostel_dashboard_tab` cookie), scanner button first for mess/gate roles, tools list for pages without widgets. Widgets follow DESIGN §10. D-129–D-133 | `scripts/m7-dashboard-smoke.ts` |
 
 Notes about the current code:
 - `complaint.author_id` exists, but it is set **only for identified maintenance requests** (D-80). Anonymous complaints store `null`. This is intentional; don't "fix" it.
-- `/dashboard` is currently a role list plus role-gated links. It has **no widgets** yet (that's M7.4).
+- `/dashboard` is now the per-role dashboard (M7.4). It loads only the active tab's data; the tab list and tools live in `apps/web/src/app/dashboard/tabs.ts`, widgets in `panels.tsx`.
+- **Dashboard procedures batch their queries** (student and admin in groups of ≤5, admin also awaits `markOverdue` before the batches). The shared postgres-js pool defaults to 5 connections; a single `Promise.all` of 9+ nested queries used to stall the pool and hit the 120 s statement timeout. Keep future dashboard aggregates small and batched.
 - `packages/i18n` has only ~30 M0 keys (`en.ts`, `mr.ts`, `hi.ts`). Pages call `translate(defaultLocale, key)` in a few places; **most UI strings are hard-coded English**, and nothing stores the user's locale (that's M7.2/M7.6).
 - Email OTP uses Better-Auth's `verification` table. The `otp_code` table is unused and reserved for SMS OTP (v2).
 - `packages/i18n` catalogs are typed: `mr.ts` / `hi.ts` are `Record<MessageKey, string>`, so a key missing from either fails typecheck. Client pages use `useLocale()` from `apps/web/src/lib/locale.ts`; server pages read `me.user.locale`, then the `hostel_locale` cookie (see `/dashboard`).
@@ -96,7 +98,7 @@ Notes about the current code:
 1b. ~~Yearly re-allotment~~ ✅ done in M7.1b. Original scope: students apply each year for carry-forward (same room) or a new room; new CGPA-based ranklist; approval by ranklist + group average CGPA; Allocator re-allots same room (data retained), moves to another block, or removes.
 2. ~~Auth completion~~ ✅ done in M7.2.
 3. ~~In-app notification bell~~ ✅ done in M7.3.
-4. **Role dashboards** with the widgets in DESIGN §10 (D-92).
+4. ~~Role dashboards~~ ✅ done in M7.4.
 5. **CSV exports** (D-97): Rector/Admin general (occupancy, attendance, in/out history), Mess Manager (mess), Accountant (fees).
 6. **i18n EN/MR/HI everywhere** (D-98). Extract all strings into catalogs. The AI writes the Marathi/Hindi translations and the owner reviews them. Staff default to EN. Add Devanagari font support (Noto Sans Devanagari, NFR-9).
 7. **Polish:** loading/empty/error states, mobile responsiveness pass, accessibility pass (keyboard, contrast ≥ 4.5:1), `pnpm build` passing.
@@ -156,7 +158,8 @@ Done. See `docs/MODULES.md` → "M7.3 in-app notifications". The plan below is k
 - A bell with an unread count in the layout/header (polling like the marketplace chat), and a `/notifications` page.
 - **Smoke:** `scripts/m7-notifications-smoke.ts`.
 
-### M7.4 Role dashboards
+### M7.4 Role dashboards ✅ (2026-11-08)
+Done. See `docs/MODULES.md` → "M7.4 role dashboards". The plan below is kept for reference.
 - Replace the `/dashboard` link list with the per-role widgets from DESIGN §10. A user with several roles sees several sections.
   - Student: mess card button (no QR on home), next meal, notices, outpass status, today's in-time, complaints, marketplace updates, pending mess leaves, pending fee.
   - Warden / Rector / Mess Manager / Watchman / Allocator / Accountant / Admin: as listed in DESIGN §10.

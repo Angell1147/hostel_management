@@ -2,6 +2,7 @@ import { adminRouter } from "./routers/admin";
 import { allocationsRouter } from "./routers/allocations";
 import { authRouter } from "./routers/auth";
 import { complaintsRouter } from "./routers/complaints";
+import { dashboardRouter } from "./routers/dashboard";
 import { feesRouter } from "./routers/fees";
 import { groupsRouter } from "./routers/groups";
 import { healthRouter } from "./routers/health";
@@ -39,6 +40,7 @@ export const appRouter = router({
   admin: adminRouter,
   reallotment: reallotmentRouter,
   notifications: notificationsRouter,
+  dashboard: dashboardRouter,
 });
 
 export type AppRouter = typeof appRouter;

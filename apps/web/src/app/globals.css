@@ -275,6 +275,48 @@
     @apply bg-nb-green;
   }
 
+  /* Dashboard tabs + stat tiles (M7.4) ---------------------------------- */
+  .nb-tabs {
+    @apply flex flex-wrap gap-2 border-b-4 border-nb-black pb-3;
+  }
+
+  .nb-tab {
+    @apply border-2 border-nb-black bg-white px-3 py-1.5 text-sm font-bold text-nb-black;
+  }
+
+  .nb-tab:hover {
+    background: var(--nb-yellow);
+  }
+
+  .nb-tab:focus-visible {
+    outline: 4px solid var(--nb-black);
+    outline-offset: 2px;
+  }
+
+  .nb-tab--active {
+    @apply bg-nb-black text-white;
+  }
+
+  .nb-tab--active:hover {
+    @apply bg-nb-black;
+  }
+
+  .nb-stat {
+    @apply flex flex-col gap-1 border-2 border-nb-black bg-white px-3 py-2 text-nb-black;
+  }
+
+  .nb-stat__value {
+    @apply text-2xl font-bold leading-none;
+  }
+
+  .nb-stat__label {
+    @apply text-xs font-bold uppercase tracking-wider text-muted-foreground;
+  }
+
+  .nb-stat--alert {
+    @apply bg-nb-orange;
+  }
+
   .nb-link {
     color: var(--nb-black);
     font-weight: 700;

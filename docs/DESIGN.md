@@ -47,7 +47,7 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 
 ---
 
-## 3. Decision Log (D-01 … D-128)
+## 3. Decision Log (D-01 … D-133)
 
 ### Identity, accounts, roles
 
@@ -217,6 +217,11 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 | D-126 | Notifications for **staff**: new outpass to approve and overdue returns (Warden, D-63); new complaints routed per D-77 (mess → Mess Manager + Rector, others → Warden + Rector) with no author information ever; approvals queue (staff leave awaiting my level, mess leave → Mess Manager, fee payment → Accountant, document → its verifier); 3+ consecutive absences → Warden (D-60) |
 | D-127 | No per-category muting in v1; users can mark one or all as read |
 | D-128 | Notifications are kept **90 days**; older ones are purged lazily when the bell loads (no background job) |
+| D-129 | The role dashboard keeps a **tools list per tab** for pages that have no widget of their own (e.g. structure manager, resident import, marketplace takedown) |
+| D-130 | **One tab per role the user holds**; a multi-role user gets several tabs, and the last active tab is remembered in the `hostel_dashboard_tab` cookie |
+| D-131 | The **Admin tab shows a college-wide summary** (applications to verify, pending offers, fee queue, open complaints, outpasses, pending staff leave, disabled accounts, occupancy, recent audit entries) |
+| D-132 | The **scanner button appears first** on the Mess Manager, Mess Staff and Watchman tabs (mess scanner / gate scanner) |
+| D-133 | Only the **active tab's data is loaded** on `/dashboard`, and every dashboard procedure is **role-scoped server-side** (a user can only read the summaries for roles they hold) |
 
 **Superseded decisions:** SRS D7 (day-based mess billing) → D-57/D-68 · D-10 (Rector moderates marketplace) → D-88/D-103 · D-35 (four meals) → D-68 (three meals) · D-41 (day-presence billing) → D-57/D-68 · D-50 (defaulter list) → D-55 (v2) · D-99 (styling only after functionality) → D-108.
 
