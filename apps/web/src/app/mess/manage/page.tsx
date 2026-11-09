@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { ExportLinks } from "@/components/export-links";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const MEALS = ["breakfast", "lunch", "dinner"] as const;
@@ -267,6 +268,32 @@ export default function MessManagePage() {
 
       {isAdmin && !messId ? (
         <p className="text-sm text-muted-foreground">Choose a mess to load its console.</p>
+      ) : null}
+
+      {!isAdmin || messId ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>CSV exports</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Download {billMonth} data for {messId ? "this mess" : "your mess"}.
+            </p>
+            <ExportLinks
+              links={[
+                { type: "mess", dataset: "scans", label: "Meal scans CSV", month: billMonth, messId },
+                {
+                  type: "mess",
+                  dataset: "subscriptions",
+                  label: "Subscriptions CSV",
+                  month: billMonth,
+                  messId,
+                },
+                { type: "mess", dataset: "bills", label: "Bills CSV", month: billMonth, messId },
+              ]}
+            />
+          </CardContent>
+        </Card>
       ) : null}
 
       {overview.data ? (

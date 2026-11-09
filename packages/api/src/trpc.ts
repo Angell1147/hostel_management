@@ -11,6 +11,8 @@ export type Context = {
   db: Database;
   session: Session | null;
   headers: Headers;
+  // Set by roleProcedure after the RBAC check.
+  roles?: Role[];
 };
 
 const t = initTRPC.context<Context>().create({

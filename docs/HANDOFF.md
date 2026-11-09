@@ -2,19 +2,19 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-11-08** (M7.1, M7.1b, M7.2, M7.3 and M7.4 done; next is M7.5 CSV exports).
+> Last updated: **2026-11-09** (M7.1, M7.1b, M7.2, M7.3, M7.4 and M7.5 done; next is M7.6 i18n).
 >
-> **▶ RESUME POINT (2026-11-08):** M7.4 role dashboards is complete and the **full regression passed**: `pnpm typecheck`, `drizzle-kit check` and all 11 smoke scripts (`m1-import`, `m2`–`m6`, `m7-admin`, `m7-reallot`, `m7-auth`, `m7-notifications`, `m7-dashboard`, run one at a time). **Next is M7.5 CSV exports (D-97); confirm the column sets with the owner first (Q5).**
+> **▶ RESUME POINT (2026-11-09):** M7.5 CSV exports is complete (D-97/D-134): `exports` router (general / mess / fees), `/api/exports` download route, buttons on `/security`, `/mess/manage`, `/fees/manage` and `/admin`, plus `scripts/m7-exports-smoke.ts`. The new smoke test passes; `pnpm typecheck` is clean. **Next is M7.6 i18n (extract strings, fill MR/HI, Devanagari font).**
 
 ---
 
 ## 0. TL;DR
 
 - Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
-- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2, M7.3 and M7.4 are complete** (typecheck clean, every smoke script passes against the live DB).
-- **Next: M7.5** (CSV exports). Then M7.6–M7.7 in §5.
+- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2, M7.3, M7.4 and M7.5 are complete** (typecheck clean, every smoke script passes against the live DB).
+- **Next: M7.6** (i18n), then M7.7 (polish/release check) in §5.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
-- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-133) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-134) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
 ---
 
@@ -53,9 +53,9 @@ These rules held through M0–M6. Keep following them.
 
 ---
 
-## 3. What is DONE (verified 2026-11-08)
+## 3. What is DONE (verified 2026-11-09)
 
-Verification run on 2026-11-08: `pnpm typecheck` pass. `drizzle-kit check` → fine. All 11 smoke scripts pass in sequence (M1–M7).
+Verification run on 2026-11-09: `pnpm typecheck` pass. `drizzle-kit check` → fine. All 12 smoke scripts pass in sequence (M1–M7.5).
 
 | Milestone | Status | What exists | Smoke |
 | --- | --- | --- | --- |
@@ -72,6 +72,7 @@ Verification run on 2026-11-08: `pnpm typecheck` pass. `drizzle-kit check` → f
 | **M7.2 Auth & language** | ✅ | Better-Auth `emailOTP` plugin: required 6-digit email verification for new signups, OTP password reset (10 min, 5 attempts, hashed); `/verify-email`, `/forgot-password`; `user.locale` (migration 0006) + `auth.setLocale` + `hostel_locale` cookie; first-login language card and dashboard switcher; migration 0007 marks pre-existing accounts verified. D-122–D-124 | `scripts/m7-auth-smoke.ts` |
 | **M7.3 Notifications** | ✅ | `notification` table (migration 0008) + `notice.notified_at` (0008, backfilled by 0009); `lib/notify.ts` (`notify`, `usersWithRoles`, `notifyNotice`, `deliverDueNotices`); `notifications` router; hooks in the students, ranklist, offers, reallotment, security, mess, fees, notices, complaints and marketplace routers; floating bell + `/notifications`. D-125–D-128 | `scripts/m7-notifications-smoke.ts` |
 | **M7.4 Role dashboards** | ✅ | `dashboard` router (`student`, `warden`, `rector`, `messManager`, `messStaff`, `watchman`, `allocator`, `accountant`, `admin`); `/dashboard` renders one tab per held role (last tab in `hostel_dashboard_tab` cookie), scanner button first for mess/gate roles, tools list for pages without widgets. Widgets follow DESIGN §10. D-129–D-133 | `scripts/m7-dashboard-smoke.ts` |
+| **M7.5 CSV exports** | ✅ | `exports` router (`general`: occupancy/attendance/movements; `mess`: scans/subscriptions/bills; `fees`: payments/receipts), `/api/exports` authenticated CSV download route, `lib/csv.ts` (BOM, CRLF, quoting, formula guard) and `ExportLinks` buttons on `/security`, `/mess/manage`, `/fees/manage`, `/admin`. D-97/D-134 | `scripts/m7-exports-smoke.ts` |
 
 Notes about the current code:
 - `complaint.author_id` exists, but it is set **only for identified maintenance requests** (D-80). Anonymous complaints store `null`. This is intentional; don't "fix" it.
@@ -99,7 +100,7 @@ Notes about the current code:
 2. ~~Auth completion~~ ✅ done in M7.2.
 3. ~~In-app notification bell~~ ✅ done in M7.3.
 4. ~~Role dashboards~~ ✅ done in M7.4.
-5. **CSV exports** (D-97): Rector/Admin general (occupancy, attendance, in/out history), Mess Manager (mess), Accountant (fees).
+5. ~~CSV exports~~ ✅ done in M7.5 (D-97/D-134).
 6. **i18n EN/MR/HI everywhere** (D-98). Extract all strings into catalogs. The AI writes the Marathi/Hindi translations and the owner reviews them. Staff default to EN. Add Devanagari font support (Noto Sans Devanagari, NFR-9).
 7. **Polish:** loading/empty/error states, mobile responsiveness pass, accessibility pass (keyboard, contrast ≥ 4.5:1), `pnpm build` passing.
 
@@ -117,7 +118,7 @@ Expo/native mobile apps (student + scanner) · native push · defaulter lists ·
   - (d) Do final-year students who graduate get vacated by the Allocator manually?
   - (e) Does "move to another block" go through the normal offer/accept flow?
 - **Q4 (any):** D-76/D-82 say "3 files × 5 MB" attachments, but every module was built with **pasted URLs** (no storage). Keep URLs for v1, or add Supabase Storage uploads?
-- **Q5 (M7.5):** Confirm the column sets for each CSV export.
+- ~~Q5~~ answered → D-134 (column sets).
 - **Q6 (any):** Should the Admin be able to create staff accounts after all (see the staff-account gap in §3)?
 
 ---
@@ -166,9 +167,10 @@ Done. See `docs/MODULES.md` → "M7.4 role dashboards". The plan below is kept f
 - Add aggregate procedures (e.g. `dashboard.student`, `dashboard.staff`), all scoped server-side.
 - **Smoke:** `scripts/m7-dashboard-smoke.ts`.
 
-### M7.5 CSV exports
-- Export procedures/route handlers per D-97 with role scoping. Ask **Q5** for the columns. Add download buttons on the relevant manage pages.
-- **Smoke:** `scripts/m7-exports-smoke.ts` (check headers + row scoping).
+### M7.5 CSV exports ✅ (2026-11-09)
+Done. See `docs/MODULES.md` → "M7.5 CSV exports". The plan below is kept for reference.
+- Export procedures/route handlers per D-97 with role scoping (D-134 lists the columns). Download buttons on the relevant manage pages.
+- **Smoke:** `scripts/m7-exports-smoke.ts` (checks RBAC, headers and row scoping).
 
 ### M7.6 i18n everywhere
 - Move every static UI string in `apps/web` into `packages/i18n/src/messages/en.ts`. Keep `MessageKey` typed, and type `mr.ts` / `hi.ts` against it so a missing key fails typecheck.
@@ -194,6 +196,7 @@ pnpm db:generate && pnpm db:migrate
 pnpm db:seed                 # structure, messes, zones, staff (password ChangeMe123!)
 pnpm db:seed-residents       # 5 temp residents
 pnpm exec tsx scripts/m<N>-smoke.ts
+pnpm exec tsx scripts/m7-exports-smoke.ts
 ```
 
 - Env: `.env` (root) and `apps/web/.env.local`, both copied from `.env.example`. `DATABASE_URL` = Supabase transaction pooler (6543), `DIRECT_URL` = session pooler (5432).

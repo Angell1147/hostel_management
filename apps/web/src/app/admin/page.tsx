@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { AdminGate, AdminHeader } from "@/components/admin-gate";
 
-const TOOLS = [
+const TOOLS: Array<{ href: string; title: string; detail: string; action?: string }> = [
   {
     href: "/admin/roles",
     title: "Roles & accounts",
@@ -30,6 +30,24 @@ const TOOLS = [
     title: "Curfew",
     detail: "Change curfew times and optionally publish a notice (Notice manager).",
   },
+  {
+    href: "/api/exports?type=general&dataset=occupancy",
+    title: "Export occupancy",
+    detail: "Every bed across all blocks with its current resident (CSV).",
+    action: "Download",
+  },
+  {
+    href: "/api/exports?type=general&dataset=attendance",
+    title: "Export attendance",
+    detail: "Nightly attendance records for every block (CSV).",
+    action: "Download",
+  },
+  {
+    href: "/api/exports?type=general&dataset=movements",
+    title: "Export in/out history",
+    detail: "Gate OUT/IN scans with the outpass destination and status (CSV).",
+    action: "Download",
+  },
 ];
 
 export default function AdminHomePage() {
@@ -49,7 +67,7 @@ export default function AdminHomePage() {
               <CardContent className="space-y-4 text-sm">
                 <p className="text-muted-foreground">{tool.detail}</p>
                 <Link className="nb-btn nb-btn--primary nb-btn--sm" href={tool.href}>
-                  Open
+                  {tool.action ?? "Open"}
                 </Link>
               </CardContent>
             </Card>

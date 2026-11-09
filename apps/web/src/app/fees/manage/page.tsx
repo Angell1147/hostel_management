@@ -12,6 +12,7 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { ExportLinks } from "@/components/export-links";
 
 const STATUS_CLASS: Record<string, string> = {
   unpaid: "nb-tag nb-tag--orange",
@@ -230,6 +231,25 @@ export default function FeeManagerPage() {
         <p className="nb-alert nb-alert--success" role="status">
           {message}
         </p>
+      ) : null}
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>CSV exports</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Download the fee verification queue and issued receipts.
+            </p>
+            <ExportLinks
+              links={[
+                { type: "fees", dataset: "payments", label: "Payments CSV" },
+                { type: "fees", dataset: "receipts", label: "Receipts CSV" },
+              ]}
+            />
+          </CardContent>
+        </Card>
       ) : null}
 
       {upsert.error ||

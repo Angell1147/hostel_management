@@ -248,3 +248,23 @@ Run the dashboard smoke test (it creates and cleans up temporary complaints and 
 ```bash
 pnpm exec tsx scripts/m7-dashboard-smoke.ts
 ```
+
+## M7.5 CSV exports
+
+| Route / UI                          | Who                                  | What                                                                     |
+| ----------------------------------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| `/api/exports?type=general&dataset=occupancy\|attendance\|movements` | Rector / Administrator | General reports scoped to the caller's blocks (Admin sees every block)    |
+| `/api/exports?type=mess&dataset=scans\|subscriptions\|bills&month=YYYY-MM&messId=…` | Mess Manager / Administrator | Mess reports for the caller's mess (Admin can pick a mess), one month    |
+| `/api/exports?type=fees&dataset=payments\|receipts` | Accountant / Administrator | Fee verification queue and issued receipts                                |
+| `/security`                         | Rector / Administrator               | Download buttons for the general reports                                 |
+| `/mess/manage`                      | Mess Manager / Administrator         | Download buttons for the selected month and mess                         |
+| `/fees/manage`                      | Accountant / Rector / Administrator  | Download buttons for payments and receipts                               |
+| `/admin`                            | Administrator                        | Download cards for the three general reports                             |
+
+Rules (D-97/D-134): every export is a tRPC query in the `exports` router, so RBAC and scope are enforced server-side. Rector/Administrator general exports cover **occupancy** (every bed with its current resident), **attendance** (nightly records) and **in/out history** (gate scans with outpass destination/status); `from`/`to` dates optionally narrow attendance and movements. Mess exports are month-scoped and cover **scans**, **subscriptions** and **bills**. Fee exports cover **payments** (queue and history) and **receipts**. CSVs are served by `/api/exports` as `text/csv` attachments with a UTF-8 BOM, CRLF line endings, quoted cells and a formula-injection guard (leading `= + - @` are prefixed with `'`). A caller can request only their own hostel/mess; another scope returns `FORBIDDEN`.
+
+Run the exports smoke test after seeding (it creates and cleans up one temporary student with data in two messes):
+
+```bash
+pnpm exec tsx scripts/m7-exports-smoke.ts
+```

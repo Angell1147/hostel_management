@@ -18,7 +18,7 @@ A web app for the VJTI college hostels (Blocks A, E, C, D and PG, and three mess
 | **Notifications** | A bell on every page shows updates such as offers, outpass decisions, bills, receipts, new notices, replies and approvals waiting for staff. |
 | **Admin tools** | The Administrator assigns staff roles, disables accounts, browses the audit log of staff actions, and manages academic years. |
 
-In progress: role dashboards, CSV exports and Marathi/Hindi translations.
+In progress: Marathi/Hindi translations and final polish.
 
 ## Roles
 

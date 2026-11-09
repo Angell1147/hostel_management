@@ -12,6 +12,7 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { ExportLinks } from "@/components/export-links";
 
 const TABS = [
   ["attendance", "Attendance"],
@@ -621,6 +622,26 @@ export default function SecurityPage() {
           </Link>
         </div>
       </header>
+
+      {canStaff ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>CSV exports</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Download the general reports for your hostels.
+            </p>
+            <ExportLinks
+              links={[
+                { type: "general", dataset: "occupancy", label: "Occupancy CSV" },
+                { type: "general", dataset: "attendance", label: "Attendance CSV" },
+                { type: "general", dataset: "movements", label: "In/out history CSV" },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <nav className="flex flex-wrap gap-2">
         {TABS.filter(([value]) => value !== "staff" || canStaff).map(([value, label]) => (

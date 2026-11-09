@@ -3,6 +3,7 @@ import { allocationsRouter } from "./routers/allocations";
 import { authRouter } from "./routers/auth";
 import { complaintsRouter } from "./routers/complaints";
 import { dashboardRouter } from "./routers/dashboard";
+import { exportsRouter } from "./routers/exports";
 import { feesRouter } from "./routers/fees";
 import { groupsRouter } from "./routers/groups";
 import { healthRouter } from "./routers/health";
@@ -41,6 +42,7 @@ export const appRouter = router({
   reallotment: reallotmentRouter,
   notifications: notificationsRouter,
   dashboard: dashboardRouter,
+  exports: exportsRouter,
 });
 
 export type AppRouter = typeof appRouter;
