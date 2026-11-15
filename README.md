@@ -42,8 +42,7 @@ Requires Node 22+ and a PostgreSQL database (Supabase free tier works).
 corepack enable pnpm
 pnpm install
 
-cp .env.example .env
-cp .env.example apps/web/.env.local
+cp .env.example .env    # the only env file; the web app reads it too
 # fill in DATABASE_URL, DIRECT_URL, BETTER_AUTH_SECRET and the SUPABASE_URL / SUPABASE_ANON_KEY pair
 # (see docs/EMAIL.md for email-code delivery)
 

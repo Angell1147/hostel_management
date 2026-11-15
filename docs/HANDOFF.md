@@ -4,6 +4,8 @@
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
 > Last updated: **2026-11-14** (M7 complete — v1 is release-ready).
 >
+> **▶ RESUME POINT (2026-11-15, new Supabase project):** The owner moved to project `qduhwlrznzmjzeslwezu` (Singapore). Email stopped because the root `.env` had the new `SUPABASE_URL` with the **old** project's key (401 Invalid API key), and `apps/web/.env.local` still pointed `pnpm dev` at the old database. `.env.local` was moved to `apps/web/.env.local.old`; the root `.env` is now the only env file, and `pnpm email:check` detects both problems. **Owner to do:** paste the new project's publishable key, redo SMTP, templates and OTP 6/600 on the new project, restart `pnpm dev`, then run `pnpm email:check <address>`.
+>
 > **▶ RESUME POINT (2026-11-15, email verified):** Live email works end to end. Gmail SMTP is set in Supabase, and the owner confirmed a student verified and signed in. The rejection was caused by Supabase's Email OTP Length being 8 while the form only held 6 characters (fixed by D-137). The owner was advised to set the length to 6 and the expiry to 600 s to match the copy. The D-135–D-137 email work and the M7.6/M7.7 changes are still **uncommitted**. Next: the owner is starting real data entry with the bulk resident CSV import at `/allocator/import`; the guide is `docs/DATA-IMPORT.md`.
 >
 > **▶ RESUME POINT (2026-11-14, email fix):** The email code path was **not working**: `SUPABASE_URL`/`SUPABASE_ANON_KEY` are not in any env file, so every code went to the dev console and Supabase `auth.users` is empty (nothing was ever sent). The code is fixed (D-136): reset now uses `/otp` instead of `/recover`, reset codes go only to active app accounts, the auth smoke always uses the console transport, and `pnpm email:check` diagnoses the setup. **Owner still has to do:** add the two env vars, set the Confirm signup + Magic Link templates, and configure custom SMTP (`docs/EMAIL.md` steps 1–5), then run `pnpm email:check <address>`. The live end-to-end send was verified on 2026-11-15 (above); `pnpm typecheck` and `m7-auth-smoke` pass. One real signup (`aadesai_b23@it.vjti.ac.in`, 2026-11-14) is unverified and can use Resend once mail works. The D-135/D-136 work and the M7.6/M7.7 changes are still **uncommitted**.
@@ -209,7 +211,7 @@ pnpm exec tsx scripts/m<N>-smoke.ts
 pnpm exec tsx scripts/m7-exports-smoke.ts
 ```
 
-- Env: `.env` (root) and `apps/web/.env.local`, both copied from `.env.example`. `DATABASE_URL` = Supabase transaction pooler (6543), `DIRECT_URL` = session pooler (5432).
+- Env: only the root `.env`, copied from `.env.example`; `apps/web/next.config.ts` loads it for the web app. Don't use `apps/web/.env.local`: it overrides the root file and once left `pnpm dev` on the old Supabase project (2026-11-15). `DATABASE_URL` = Supabase transaction pooler (6543), `DIRECT_URL` = session pooler (5432).
 - Key code locations:
   - RBAC: `packages/api/src/trpc.ts` (`protectedProcedure`, `roleProcedure(...roles)`)
   - Shared helpers: `packages/api/src/lib/helpers.ts` (`audit`, `getActiveYear`, `getSetting`, windows, `todayISO`)

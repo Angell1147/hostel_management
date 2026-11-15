@@ -11,7 +11,7 @@
 
 Until steps 1–4 are done the app sends **no email**: codes are only printed to the `pnpm dev` console as `[email-otp] ...`.
 
-1. **Get the keys.** Supabase Dashboard → Project Settings → API. Copy the **Project URL** and **anon/public key** into the root `.env` (`apps/web/next.config.ts` loads it for `next dev` too; add them to `apps/web/.env.local` as well if you keep that file in sync):
+1. **Get the keys.** Supabase Dashboard → Project Settings → API. Copy the **Project URL** and **anon/public key** into the root `.env`. `apps/web/next.config.ts` loads it for `next dev` too. Don't create `apps/web/.env.local`: Next.js reads it first, so stale values in it override the root file.
 
    ```bash
    SUPABASE_URL=https://<project-ref>.supabase.co
@@ -58,6 +58,9 @@ Supabase shadow users are never used to sign in to this app. They exist only so 
 
 Start with `pnpm email:check`; it names the first missing piece.
 
+- **"Invalid API key" / no mail after switching Supabase projects:** `SUPABASE_URL` and `SUPABASE_ANON_KEY` must come from the **same** project. Copy both again from the new project (Settings → API Keys; the `sb_publishable_…` key works). Also redo steps 2–4 there, because the dashboard settings don't move with the project.
+- **App still uses the old database or keys:** an `apps/web/.env.local` overrides the root `.env` for `pnpm dev`. Delete it and restart.
+
 - **No mail, and the `pnpm dev` console shows `[email-otp] email-verification code for ...`:** `SUPABASE_URL` / `SUPABASE_ANON_KEY` aren't set, so the app is using the console transport. The code in that log line works on `/verify-email`.
 - **Email has a link but no code:** the template Supabase used (usually **Confirm signup**) still has only `{{ .ConfirmationURL }}`. See step 3.
 - **"Signups not allowed for otp":** turn "Allow new users to sign up" back on (step 2).
@@ -67,5 +70,5 @@ Start with `pnpm email:check`; it names the first missing piece.
 - **"Email address not authorized":** custom SMTP is not enabled; the default mailer only reaches project team members.
 - **"Token has expired or is invalid" seconds after the mail arrives:** check Sign In / Providers → Email. **Email OTP Expiration is in seconds** (`600`, not `10`). If **Email OTP Length** isn't 6, the app still accepts 6–10 digits (D-137), but the whole code must be typed. A newer Resend or a sign-in attempt replaces the old code, so always use the latest email. Codes are single-use and rate-limited by Supabase.
 - **Signed up before Supabase was configured:** that code only went to the dev console. Press **Resend code** on `/verify-email`.
-- **`Supabase mail is not configured`:** `SUPABASE_URL` / `SUPABASE_ANON_KEY` are missing from the environment the server is running with. Root `.env` covers scripts; `apps/web/.env.local` covers `next dev`.
+- **`Supabase mail is not configured`:** `SUPABASE_URL` / `SUPABASE_ANON_KEY` are missing from the environment the server is running with. The root `.env` covers both scripts and `next dev`.
 - **Mail sends but login says unverified:** the verification endpoint updates `user.email_verified`. Check that the email in Supabase matches the normalized lowercase address in `user.email`.

@@ -1,5 +1,7 @@
 import "dotenv/config";
+import { existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
+import { parse } from "dotenv";
 
 // Checks the Supabase mail setup used for verification and reset codes (D-135/D-136).
 //   pnpm email:check                 → env + Supabase Auth settings only
@@ -42,7 +44,22 @@ async function main() {
   }
   console.log(`✓ env set (${url})`);
 
+  // Next.js reads apps/web/.env.local before the root .env, so stale values there win in `pnpm dev`.
+  if (existsSync("apps/web/.env.local")) {
+    const local = parse(readFileSync("apps/web/.env.local"));
+    const stale = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY"].filter(
+      (name) => local[name] !== undefined && local[name] !== process.env[name],
+    );
+    if (stale.length) {
+      fail(`apps/web/.env.local overrides the root .env for pnpm dev (${stale.join(", ")}). Delete it.`);
+    }
+    console.log("• apps/web/.env.local exists; prefer keeping everything in the root .env");
+  }
+
   const settings = await call("GET", "settings");
+  if (settings.status === 401) {
+    fail(`Supabase rejected SUPABASE_ANON_KEY for ${url}. Copy the key from this same project (Settings → API Keys).`);
+  }
   if (!settings.ok) fail(`GET /auth/v1/settings → ${settings.status}: ${message(settings.data)}`);
   const external = settings.data.external as Record<string, boolean> | undefined;
   if (!external?.email) fail("Email provider is disabled (Authentication → Providers → Email).");
