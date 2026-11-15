@@ -54,24 +54,13 @@ pnpm db:seed-residents      # optional: a few test students
 pnpm dev                    # http://localhost:3000
 ```
 
-### Demo logins
+### Staff logins
 
-Every seeded staff account uses the password `ChangeMe123!`.
-
-| Email | Role |
-| --- | --- |
-| admin@vjti.ac.in | Administrator |
-| rector.a@vjti.ac.in | Rector (Block A) |
-| warden.a@vjti.ac.in | Warden (Block A) |
-| allocator@vjti.ac.in | Allocator |
-| mess1@vjti.ac.in / mess2 / mess3 | Mess Manager (Mess-1/2/3) |
-| messstaff1@vjti.ac.in / messstaff2 / messstaff3 | Mess Staff (Mess-1/2/3) |
-| accounts@vjti.ac.in | Accountant |
-| watchman.girls@vjti.ac.in / watchman.pg / watchman.c / watchman.d | Watchman (Girls / PG / C / D) |
+`pnpm db:seed` creates one account for each staff role (Administrator, Rector, Warden, Allocator, Mess Manager, Mess Staff, Accountant, Watchman). The login list is kept outside the repository; ask the project owner for access.
 
 New students verify their email with a 6-digit code after signing up (in local development the code is printed in the terminal running `pnpm dev`). "Forgot password?" on the sign-in page resets a password the same way.
 
-Students sign up with a college email such as `ajgandhi_b23@it.vjti.ac.in`, in the form `name_<b|m|p|d><YY>@<branch>.vjti.ac.in`. Test students added by `pnpm db:seed-residents` also use `ChangeMe123!`.
+Students sign up with a college email such as `ajgandhi_b23@it.vjti.ac.in`, in the form `name_<b|m|p|d><YY>@<branch>.vjti.ac.in`.
 
 ## Project structure
 

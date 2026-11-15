@@ -20,7 +20,7 @@ If the real hostels differ, fix the floors, rooms and beds at `/structure` **bef
 
 ## 2. Sign in
 
-Use the **Allocator** (`allocator@vjti.ac.in`) or the **Administrator** (`admin@vjti.ac.in`). The seeded password is `ChangeMe123!`. Change it before real use.
+Use the **Allocator** (`allocator@vjti.ac.in`) or the **Administrator** (`admin@vjti.ac.in`). Their passwords are listed in `docs/USERS.md`, which is kept locally and not committed.
 
 ## 3. Prepare the sheet
 
@@ -56,7 +56,7 @@ The import page shows the same template.
 ## 4. Import
 
 1. Open `/allocator/import`, then upload the file or paste its contents.
-2. Set the temporary password for new accounts. The default is `ChangeMe123!`.
+2. Set the temporary password for new accounts. The form's default, `ChangeMe123!`, is public, so type your own for a real batch.
 3. Submit. One import takes **at most 500 rows**, so split bigger lists. Try about 5 rows first.
 
 ## 5. Read the results

@@ -7,6 +7,8 @@ dist/
 .env
 .env.*
 !.env.example
+# Local list of staff logins (docs/USERS.md); never commit passwords.
+docs/USERS.md
 .DS_Store
 coverage/
 .expo/

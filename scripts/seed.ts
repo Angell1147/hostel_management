@@ -22,7 +22,8 @@ import {
   zones,
 } from "@hostel/db/schema";
 
-const DEFAULT_PASSWORD = "ChangeMe123!";
+// Set SEED_STAFF_PASSWORD when seeding a real deployment; the default is for local dev only.
+const DEFAULT_PASSWORD = process.env.SEED_STAFF_PASSWORD || "ChangeMe123!";
 process.env.SEED_STAFF_SIGNUP = "1";
 
 type HostelSeed = {
@@ -531,7 +532,11 @@ async function main(): Promise<void> {
   console.log("Fee structures");
   await seedFees(hostelIds);
 
-  console.log(`Done. Seeded staff password: ${DEFAULT_PASSWORD}`);
+  console.log(
+    process.env.SEED_STAFF_PASSWORD
+      ? "Done. New staff accounts use SEED_STAFF_PASSWORD."
+      : `Done. Seeded staff password: ${DEFAULT_PASSWORD}`,
+  );
 }
 
 main()

@@ -29,6 +29,7 @@
 | `docs/DESIGN.md` | **Authoritative.** SRS deviations (§1), roles (§2), decision log D-xx (§3), module designs (§4–§11), data model (§12), milestones (§13), v2 list (§14). When it conflicts with the SRS, DESIGN wins. |
 | `docs/MODULES.md` | Design-system class table, plus one section per implemented module (routes, who, what, rules, smoke command). |
 | `docs/DATA-IMPORT.md` | Owner/staff guide for bulk resident import (sheet format, room layout check, results). Keep it in sync if the import columns or rules change. |
+| `docs/USERS.md` | **Local only, git-ignored.** Staff login list and passwords. A fresh clone won't have it; the emails are in `scripts/seed.ts`, and the password is `SEED_STAFF_PASSWORD` (default `ChangeMe123!`). Never put passwords back in the README. |
 | `README.md` | **Short and public.** The owner's professor reads it: what the app is, roles, how to run it, demo logins. **Keep technical detail out of it.** |
 | `SRS.md` | Original spec v1.0. Kept as the submitted artifact (D-105). **Do not edit** `SRS.md`, `SRS.tex` or `SRS.pdf`. |
 | This file | Status + plan + working rules. |
