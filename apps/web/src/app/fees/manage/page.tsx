@@ -12,6 +12,8 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDate, formatMoney } from "@/lib/format";
 import { ExportLinks } from "@/components/export-links";
 
 const STATUS_CLASS: Record<string, string> = {
@@ -25,23 +27,6 @@ function statusClass(status: string) {
   return STATUS_CLASS[status] ?? "nb-tag";
 }
 
-function formatMoney(value: string | number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(value));
-}
-
-function formatDate(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 function toLocalInput(value: string | Date) {
   const date = new Date(value);
   const offset = date.getTimezoneOffset();
@@ -49,6 +34,7 @@ function toLocalInput(value: string | Date) {
 }
 
 export default function FeeManagerPage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const structures = trpc.fees.structures.useQuery(undefined, { retry: false });
@@ -89,7 +75,7 @@ export default function FeeManagerPage() {
 
   const upsert = trpc.fees.upsertStructure.useMutation({
     onSuccess: () => {
-      setMessage("Fee structure saved.");
+      setMessage(t("feesManage.structureSaved"));
       setAmount("");
       invalidateFees();
     },
@@ -97,7 +83,7 @@ export default function FeeManagerPage() {
 
   const remove = trpc.fees.removeStructure.useMutation({
     onSuccess: () => {
-      setMessage("Fee structure removed.");
+      setMessage(t("feesManage.structureRemoved"));
       invalidateFees();
     },
   });
@@ -105,7 +91,12 @@ export default function FeeManagerPage() {
   const generate = trpc.fees.generateAssignments.useMutation({
     onSuccess: (result) => {
       setMessage(
-        `Assignments: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped, ${result.missing.length} missing structures.`,
+        t("feesManage.assignmentsGenerated", {
+          created: result.created,
+          updated: result.updated,
+          skipped: result.skipped,
+          missing: result.missing.length,
+        }),
       );
       invalidateFees();
     },
@@ -113,9 +104,7 @@ export default function FeeManagerPage() {
 
   const setCategory = trpc.fees.setStudentCategory.useMutation({
     onSuccess: () => {
-      setMessage(
-        "Student category updated. Regenerate assignments to apply it.",
-      );
+      setMessage(t("feesManage.categoryUpdated"));
       utils.fees.assignments.invalidate();
     },
   });
@@ -124,8 +113,10 @@ export default function FeeManagerPage() {
     onSuccess: (result) => {
       setMessage(
         result.receipt
-          ? `Payment verified. Receipt ${result.receipt.number} issued.`
-          : "Payment rejected. Student can resubmit.",
+          ? t("feesManage.paymentVerified", {
+              number: result.receipt.number,
+            })
+          : t("feesManage.paymentRejected"),
       );
       invalidateFees();
     },
@@ -133,14 +124,14 @@ export default function FeeManagerPage() {
 
   const verifyDocument = trpc.fees.verifyDocument.useMutation({
     onSuccess: () => {
-      setMessage("Document status updated.");
+      setMessage(t("feesManage.documentStatusUpdated"));
       utils.fees.documentsQueue.invalidate();
     },
   });
 
   const updateFeeWindow = trpc.settings.updateWindow.useMutation({
     onSuccess: () => {
-      setMessage("Fee window updated.");
+      setMessage(t("feesManage.feeWindowUpdated"));
       utils.settings.get.invalidate();
       utils.fees.mine.invalidate();
     },
@@ -149,7 +140,7 @@ export default function FeeManagerPage() {
   if (me.isLoading) {
     return (
       <main className="mx-auto max-w-6xl px-6 py-12">
-        Loading fee manager...
+        {t("feesManage.loading")}
       </main>
     );
   }
@@ -159,11 +150,11 @@ export default function FeeManagerPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Sign in required</CardTitle>
+            <CardTitle>{t("feesManage.signInRequired")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Link className="nb-btn nb-btn--primary" href="/login">
-              Go to sign in
+              {t("feesManage.goToSignIn")}
             </Link>
           </CardContent>
         </Card>
@@ -184,12 +175,12 @@ export default function FeeManagerPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Fee manager</CardTitle>
+            <CardTitle>{t("feesManage.title")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>This console is for the Accountant, Rector and Administrator.</p>
+            <p>{t("feesManage.consoleForRoles")}</p>
             <Link className="nb-btn nb-btn--primary" href="/dashboard">
-              Back to dashboard
+              {t("feesManage.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -208,21 +199,23 @@ export default function FeeManagerPage() {
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <p className="nb-tag nb-tag--yellow">Fee manager</p>
+          <p className="nb-tag nb-tag--yellow">{t("feesManage.badge")}</p>
           <h1 className="text-3xl font-bold tracking-tight">
-            Structures, assignments & verification
+            {t("feesManage.heading")}
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
-            {pendingPayments.length} payments and {pendingDocuments.length}{" "}
-            documents awaiting action.
+            {t("feesManage.pendingSummary", {
+              payments: pendingPayments.length,
+              documents: pendingDocuments.length,
+            })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className="nb-btn nb-btn--secondary" href="/fees">
-            My fees
+            {t("feesManage.myFees")}
           </Link>
           <Link className="nb-btn nb-btn--ghost" href="/dashboard">
-            Dashboard
+            {t("feesManage.dashboard")}
           </Link>
         </div>
       </header>
@@ -236,16 +229,24 @@ export default function FeeManagerPage() {
       {canManage ? (
         <Card>
           <CardHeader>
-            <CardTitle>CSV exports</CardTitle>
+            <CardTitle>{t("feesManage.csvExports")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p className="text-muted-foreground">
-              Download the fee verification queue and issued receipts.
+              {t("feesManage.csvExportsDescription")}
             </p>
             <ExportLinks
               links={[
-                { type: "fees", dataset: "payments", label: "Payments CSV" },
-                { type: "fees", dataset: "receipts", label: "Receipts CSV" },
+                {
+                  type: "fees",
+                  dataset: "payments",
+                  label: t("feesManage.paymentsCsv"),
+                },
+                {
+                  type: "fees",
+                  dataset: "receipts",
+                  label: t("feesManage.receiptsCsv"),
+                },
               ]}
             />
           </CardContent>
@@ -275,19 +276,19 @@ export default function FeeManagerPage() {
       {canStructure ? (
         <Card>
           <CardHeader>
-            <CardTitle>Fee structures</CardTitle>
+            <CardTitle>{t("feesManage.feeStructures")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-4">
               <div className="space-y-1">
-                <Label htmlFor="structureHostel">Hostel</Label>
+                <Label htmlFor="structureHostel">{t("feesManage.hostel")}</Label>
                 <select
                   id="structureHostel"
                   className="nb-input"
                   value={hostelId}
                   onChange={(event) => setHostelId(event.target.value)}
                 >
-                  <option value="">Select hostel</option>
+                  <option value="">{t("feesManage.selectHostel")}</option>
                   {(hostels.data ?? []).map((hostel) => (
                     <option key={hostel.id} value={hostel.id}>
                       {hostel.code} - {hostel.name}
@@ -296,14 +297,16 @@ export default function FeeManagerPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="structureCategory">Category</Label>
+                <Label htmlFor="structureCategory">
+                  {t("feesManage.category")}
+                </Label>
                 <select
                   id="structureCategory"
                   className="nb-input"
                   value={categoryId}
                   onChange={(event) => setCategoryId(event.target.value)}
                 >
-                  <option value="">Select category</option>
+                  <option value="">{t("feesManage.selectCategory")}</option>
                   {(categories.data ?? []).map((category) => (
                     <option key={category.id} value={category.id}>
                       {category.name}
@@ -312,7 +315,7 @@ export default function FeeManagerPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="structureAmount">Amount (₹)</Label>
+                <Label htmlFor="structureAmount">{t("feesManage.amount")}</Label>
                 <Input
                   id="structureAmount"
                   type="number"
@@ -336,7 +339,9 @@ export default function FeeManagerPage() {
                     })
                   }
                 >
-                  {upsert.isPending ? "Saving..." : "Save structure"}
+                  {upsert.isPending
+                    ? t("feesManage.saving")
+                    : t("feesManage.saveStructure")}
                 </Button>
               </div>
             </div>
@@ -344,7 +349,7 @@ export default function FeeManagerPage() {
             <div className="space-y-2">
               {(structures.data ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No fee structures configured for the active year.
+                  {t("feesManage.noStructures")}
                 </p>
               ) : null}
               {(structures.data ?? []).map((structure) => (
@@ -364,7 +369,7 @@ export default function FeeManagerPage() {
                     disabled={remove.isPending}
                     onClick={() => remove.mutate({ structureId: structure.id })}
                   >
-                    Remove
+                    {t("feesManage.remove")}
                   </Button>
                 </div>
               ))}
@@ -376,13 +381,11 @@ export default function FeeManagerPage() {
       {canManage ? (
         <Card>
           <CardHeader>
-            <CardTitle>Generate assignments</CardTitle>
+            <CardTitle>{t("feesManage.generateAssignments")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p className="text-muted-foreground">
-              Creates one fee assignment per actively allocated student using
-              their hostel and reservation category. Unset categories fall back
-              to OPEN. Submitted and verified assignments are left unchanged.
+              {t("feesManage.generateDescription")}
             </p>
             <Button
               type="button"
@@ -390,12 +393,12 @@ export default function FeeManagerPage() {
               onClick={() => generate.mutate({})}
             >
               {generate.isPending
-                ? "Generating..."
-                : "Generate for active year"}
+                ? t("feesManage.generating")
+                : t("feesManage.generateForYear")}
             </Button>
             {generate.data?.missing.length ? (
               <div className="space-y-1">
-                <p className="font-bold">Missing structures</p>
+                <p className="font-bold">{t("feesManage.missingStructures")}</p>
                 {generate.data.missing.map((row) => (
                   <p key={row.rollNumber} className="text-xs">
                     {row.rollNumber} · {row.studentName} · {row.hostelCode}
@@ -409,12 +412,12 @@ export default function FeeManagerPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Fee assignments</CardTitle>
+          <CardTitle>{t("feesManage.feeAssignments")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {(assignments.data ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No assignments generated yet.
+              {t("feesManage.noAssignments")}
             </p>
           ) : null}
           {(assignments.data ?? []).map((assignment) => (
@@ -459,12 +462,12 @@ export default function FeeManagerPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Payment verification</CardTitle>
+          <CardTitle>{t("feesManage.paymentVerification")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {(payments.data ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No payment submissions yet.
+              {t("feesManage.noPayments")}
             </p>
           ) : null}
           {(payments.data ?? []).map((payment) => (
@@ -475,16 +478,23 @@ export default function FeeManagerPage() {
                   {formatMoney(payment.amount)}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
-                  {payment.hostelCode} · {payment.categoryName} · paid{" "}
-                  {formatDate(payment.paidAt)} ·{" "}
-                  {payment.payerName ?? "no payer name"}
+                  {payment.hostelCode} · {payment.categoryName} ·{" "}
+                  {t("feesManage.paidOn", {
+                    date: formatDate(payment.paidAt, locale),
+                  })}{" "}
+                  ·{" "}
+                  {payment.payerName ?? t("feesManage.noPayerName")}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className={statusClass(payment.status)}>
                     {payment.status}
                   </span>
                   {payment.transactionRef ? (
-                    <span>ref {payment.transactionRef}</span>
+                    <span>
+                      {t("feesManage.ref", {
+                        ref: payment.transactionRef,
+                      })}
+                    </span>
                   ) : null}
                   {payment.receiptUrl ? (
                     <a
@@ -493,7 +503,7 @@ export default function FeeManagerPage() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Proof
+                      {t("feesManage.proof")}
                     </a>
                   ) : null}
                   {payment.receiptId ? (
@@ -501,7 +511,9 @@ export default function FeeManagerPage() {
                       className="nb-link"
                       href={`/fees/receipts/${payment.receiptId}`}
                     >
-                      Receipt {payment.receiptNumber}
+                      {t("feesManage.receiptNumber", {
+                        number: payment.receiptNumber ?? "",
+                      })}
                     </Link>
                   ) : null}
                 </div>
@@ -519,7 +531,7 @@ export default function FeeManagerPage() {
                       })
                     }
                   >
-                    Verify
+                    {t("feesManage.verify")}
                   </Button>
                   <Button
                     type="button"
@@ -529,8 +541,8 @@ export default function FeeManagerPage() {
                     onClick={() => {
                       const reason =
                         window.prompt(
-                          "Reason for rejection",
-                          "Details do not match",
+                          t("feesManage.rejectReasonPrompt"),
+                          t("feesManage.rejectReasonDefault"),
                         ) ?? "";
                       verifyPayment.mutate({
                         paymentId: payment.id,
@@ -539,7 +551,7 @@ export default function FeeManagerPage() {
                       });
                     }}
                   >
-                    Reject
+                    {t("feesManage.reject")}
                   </Button>
                 </div>
               ) : null}
@@ -550,12 +562,12 @@ export default function FeeManagerPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Documents vault</CardTitle>
+          <CardTitle>{t("feesManage.documentsVault")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {(documents.data ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No student documents uploaded yet.
+              {t("feesManage.noDocuments")}
             </p>
           ) : null}
           {(documents.data ?? []).map((document) => {
@@ -573,7 +585,7 @@ export default function FeeManagerPage() {
                   </p>
                   <p className="text-xs font-medium text-muted-foreground">
                     {document.type.replaceAll("_", " ")} ·{" "}
-                    {formatDate(document.createdAt)}
+                    {formatDate(document.createdAt, locale)}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
@@ -583,7 +595,9 @@ export default function FeeManagerPage() {
                           : "nb-tag nb-tag--orange"
                       }
                     >
-                      {document.verified ? "verified" : "pending"}
+                      {document.verified
+                        ? t("feesManage.verified")
+                        : t("feesManage.pending")}
                     </span>
                     <a
                       className="nb-link"
@@ -591,7 +605,7 @@ export default function FeeManagerPage() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Open
+                      {t("feesManage.open")}
                     </a>
                   </div>
                 </div>
@@ -608,11 +622,15 @@ export default function FeeManagerPage() {
                       })
                     }
                   >
-                    {document.verified ? "Unverify" : "Verify"}
+                    {document.verified
+                      ? t("feesManage.unverify")
+                      : t("feesManage.verify")}
                   </Button>
                 ) : (
                   <span className="text-xs font-bold text-muted-foreground">
-                    {document.type === "fee_proof" ? "Accountant" : "Rector"}
+                    {document.type === "fee_proof"
+                      ? t("feesManage.accountant")
+                      : t("feesManage.rector")}
                   </span>
                 )}
               </div>

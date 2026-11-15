@@ -12,7 +12,7 @@ import {
   Input,
   Label,
 } from "@hostel/ui";
-import { authClient } from "@/lib/auth-client";
+import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 
 export default function ForgotPasswordPage() {
@@ -25,6 +25,8 @@ export default function ForgotPasswordPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const requestCode = trpc.auth.requestPasswordResetCode.useMutation();
+  const resetWithCode = trpc.auth.resetPasswordWithCode.useMutation();
 
   const cleanEmail = email.trim().toLowerCase();
 
@@ -33,14 +35,14 @@ export default function ForgotPasswordPage() {
     setBusy(true);
     setError(null);
     setNotice(null);
-    const { error: sendError } = await authClient.emailOtp.requestPasswordReset({
-      email: cleanEmail,
-    });
-    setBusy(false);
-    if (sendError) {
-      setError(sendError.message ?? "Could not send a code");
+    try {
+      await requestCode.mutateAsync({ email: cleanEmail });
+    } catch (caught) {
+      setBusy(false);
+      setError(caught instanceof Error ? caught.message : t("errorRequestCode"));
       return;
     }
+    setBusy(false);
     setCodeSent(true);
     setNotice(t("codeSent"));
   }
@@ -50,16 +52,18 @@ export default function ForgotPasswordPage() {
     setBusy(true);
     setError(null);
     setNotice(null);
-    const { error: resetError } = await authClient.emailOtp.resetPassword({
-      email: cleanEmail,
-      otp: code.trim(),
-      password,
-    });
-    setBusy(false);
-    if (resetError) {
-      setError(resetError.message ?? "Could not reset the password");
+    try {
+      await resetWithCode.mutateAsync({
+        email: cleanEmail,
+        token: code.trim(),
+        password,
+      });
+    } catch (caught) {
+      setBusy(false);
+      setError(caught instanceof Error ? caught.message : t("errorResetPassword"));
       return;
     }
+    setBusy(false);
     setDone(true);
   }
 
@@ -110,8 +114,8 @@ export default function ForgotPasswordPage() {
                 <Input
                   id="resetCode"
                   inputMode="numeric"
-                  pattern="\d{6}"
-                  maxLength={6}
+                  pattern="\d{6,10}"
+                  maxLength={10}
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
                   autoComplete="one-time-code"
@@ -140,7 +144,7 @@ export default function ForgotPasswordPage() {
                   {notice}
                 </p>
               ) : null}
-              <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>
+              <Button type="submit" className="w-full" disabled={busy || code.length < 6}>
                 {busy ? t("loading") : t("resetPassword")}
               </Button>
               <button type="button" className="nb-link text-sm" onClick={() => sendCode()}>

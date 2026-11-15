@@ -2,17 +2,21 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-11-09** (M7.1, M7.1b, M7.2, M7.3, M7.4 and M7.5 done; next is M7.6 i18n).
+> Last updated: **2026-11-14** (M7 complete — v1 is release-ready).
 >
-> **▶ RESUME POINT (2026-11-09):** M7.5 CSV exports is complete (D-97/D-134): `exports` router (general / mess / fees), `/api/exports` download route, buttons on `/security`, `/mess/manage`, `/fees/manage` and `/admin`, plus `scripts/m7-exports-smoke.ts`. The new smoke test passes; `pnpm typecheck` is clean. **Next is M7.6 i18n (extract strings, fill MR/HI, Devanagari font).**
+> **▶ RESUME POINT (2026-11-15, email verified):** Live email works end to end. Gmail SMTP is set in Supabase, and the owner confirmed a student verified and signed in. The rejection was caused by Supabase's Email OTP Length being 8 while the form only held 6 characters (fixed by D-137). The owner was advised to set the length to 6 and the expiry to 600 s to match the copy. The D-135–D-137 email work and the M7.6/M7.7 changes are still **uncommitted**. Next: the owner is starting real data entry with the bulk resident CSV import at `/allocator/import`; the guide is `docs/DATA-IMPORT.md`.
+>
+> **▶ RESUME POINT (2026-11-14, email fix):** The email code path was **not working**: `SUPABASE_URL`/`SUPABASE_ANON_KEY` are not in any env file, so every code went to the dev console and Supabase `auth.users` is empty (nothing was ever sent). The code is fixed (D-136): reset now uses `/otp` instead of `/recover`, reset codes go only to active app accounts, the auth smoke always uses the console transport, and `pnpm email:check` diagnoses the setup. **Owner still has to do:** add the two env vars, set the Confirm signup + Magic Link templates, and configure custom SMTP (`docs/EMAIL.md` steps 1–5), then run `pnpm email:check <address>`. The live end-to-end send was verified on 2026-11-15 (above); `pnpm typecheck` and `m7-auth-smoke` pass. One real signup (`aadesai_b23@it.vjti.ac.in`, 2026-11-14) is unverified and can use Resend once mail works. The D-135/D-136 work and the M7.6/M7.7 changes are still **uncommitted**.
+>
+> **STATUS (2026-11-14):** M7 is complete except live email delivery (above). M7.6 i18n is done (module catalogs, MR/HI filled, typed key parity; `docs/i18n-review.md` is the owner review list). M7.7 verification is green: `pnpm typecheck` 6/6, `pnpm build` passes, and all 12 smoke scripts pass in sequence after a fresh `pnpm db:seed`. Those smoke runs used the console transport and never exercised Supabase mail.
 
 ---
 
 ## 0. TL;DR
 
 - Monorepo: Turborepo + pnpm · Next.js 15 (App Router) · tRPC v11 (embedded at `/api/trpc`) · Drizzle + Postgres (Supabase) · Better-Auth · Tailwind with a custom **Neubrutalism** design system.
-- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2, M7.3, M7.4 and M7.5 are complete** (typecheck clean, every smoke script passes against the live DB).
-- **Next: M7.6** (i18n), then M7.7 (polish/release check) in §5.
+- **Milestones M0–M6 and steps M7.1, M7.1b, M7.2, M7.3, M7.4, M7.5 and M7.6 are complete** (typecheck clean; smoke scripts pass against the live DB as of M7.5).
+- **M7.7** (polish/release check) is done; there is no pending implementation step in v1.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
 - **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-134) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
@@ -24,6 +28,7 @@
 | --- | --- |
 | `docs/DESIGN.md` | **Authoritative.** SRS deviations (§1), roles (§2), decision log D-xx (§3), module designs (§4–§11), data model (§12), milestones (§13), v2 list (§14). When it conflicts with the SRS, DESIGN wins. |
 | `docs/MODULES.md` | Design-system class table, plus one section per implemented module (routes, who, what, rules, smoke command). |
+| `docs/DATA-IMPORT.md` | Owner/staff guide for bulk resident import (sheet format, room layout check, results). Keep it in sync if the import columns or rules change. |
 | `README.md` | **Short and public.** The owner's professor reads it: what the app is, roles, how to run it, demo logins. **Keep technical detail out of it.** |
 | `SRS.md` | Original spec v1.0. Kept as the submitted artifact (D-105). **Do not edit** `SRS.md`, `SRS.tex` or `SRS.pdf`. |
 | This file | Status + plan + working rules. |
@@ -35,7 +40,7 @@
 These rules held through M0–M6. Keep following them.
 
 1. **Ask before deciding.** If you hit an ambiguous product or behaviour choice that `DESIGN.md` doesn't answer, **stop and ask the owner**. Give a short question with 2–4 concrete options and mark your recommendation. Don't guess.
-2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-133**). If it supersedes an older decision, say so in the "Superseded decisions" line.
+2. **Log every decision.** After the owner answers, add a row to the right table in `docs/DESIGN.md` §3 using the **next D-number** (the last one is **D-137**). If it supersedes an older decision, say so in the "Superseded decisions" line.
 3. **Build in milestone order, one sub-step at a time.** Each sub-step ends with:
    - the server: tRPC router procedures guarded by `roleProcedure(...)` (RBAC is always server-side);
    - the UI: Next.js pages in `apps/web/src/app/...` that use the Neubrutalism classes and `@hostel/ui` primitives;
@@ -55,7 +60,7 @@ These rules held through M0–M6. Keep following them.
 
 ## 3. What is DONE (verified 2026-11-09)
 
-Verification run on 2026-11-09: `pnpm typecheck` pass. `drizzle-kit check` → fine. All 12 smoke scripts pass in sequence (M1–M7.5).
+Verification run on 2026-11-14: `pnpm typecheck` pass (after M7.6). Last full smoke run 2026-11-09: all 12 scripts pass in sequence (M1–M7.5), `drizzle-kit check` fine. M7.7 reruns the suite after a fresh seed.
 
 | Milestone | Status | What exists | Smoke |
 | --- | --- | --- | --- |
@@ -72,20 +77,22 @@ Verification run on 2026-11-09: `pnpm typecheck` pass. `drizzle-kit check` → f
 | **M7.2 Auth & language** | ✅ | Better-Auth `emailOTP` plugin: required 6-digit email verification for new signups, OTP password reset (10 min, 5 attempts, hashed); `/verify-email`, `/forgot-password`; `user.locale` (migration 0006) + `auth.setLocale` + `hostel_locale` cookie; first-login language card and dashboard switcher; migration 0007 marks pre-existing accounts verified. D-122–D-124 | `scripts/m7-auth-smoke.ts` |
 | **M7.3 Notifications** | ✅ | `notification` table (migration 0008) + `notice.notified_at` (0008, backfilled by 0009); `lib/notify.ts` (`notify`, `usersWithRoles`, `notifyNotice`, `deliverDueNotices`); `notifications` router; hooks in the students, ranklist, offers, reallotment, security, mess, fees, notices, complaints and marketplace routers; floating bell + `/notifications`. D-125–D-128 | `scripts/m7-notifications-smoke.ts` |
 | **M7.4 Role dashboards** | ✅ | `dashboard` router (`student`, `warden`, `rector`, `messManager`, `messStaff`, `watchman`, `allocator`, `accountant`, `admin`); `/dashboard` renders one tab per held role (last tab in `hostel_dashboard_tab` cookie), scanner button first for mess/gate roles, tools list for pages without widgets. Widgets follow DESIGN §10. D-129–D-133 | `scripts/m7-dashboard-smoke.ts` |
+| **M7.7 Polish & release** | ✅ | Root `app/error.tsx` + `app/loading.tsx` boundaries (server routes such as `/dashboard`), state audit across every page, 390px pass on `/mess/scan`, `/gate`, `/outpass`, keyboard/contrast check (existing `:focus-visible` + reduced-motion rules). `pnpm typecheck` 6/6, `pnpm build` pass, all 12 smoke scripts pass after fresh seed | all 12 |
+| **M7.6 i18n EN/MR/HI** | ✅ | All static strings extracted into `packages/i18n/src/messages/modules/*` (`{en,mr,hi}` per module, typed key parity), every page and all dashboard panels converted to `useLocale()`/`getTranslator()`, locale-aware `Intl` dates + `₹` en-IN money via `apps/web/src/lib/format.ts`, Noto Sans Devanagari via `next/font`. Owner review list in `docs/i18n-review.md`. D-98/D-111/D-122 | — |
 | **M7.5 CSV exports** | ✅ | `exports` router (`general`: occupancy/attendance/movements; `mess`: scans/subscriptions/bills; `fees`: payments/receipts), `/api/exports` authenticated CSV download route, `lib/csv.ts` (BOM, CRLF, quoting, formula guard) and `ExportLinks` buttons on `/security`, `/mess/manage`, `/fees/manage`, `/admin`. D-97/D-134 | `scripts/m7-exports-smoke.ts` |
 
 Notes about the current code:
 - `complaint.author_id` exists, but it is set **only for identified maintenance requests** (D-80). Anonymous complaints store `null`. This is intentional; don't "fix" it.
 - `/dashboard` is now the per-role dashboard (M7.4). It loads only the active tab's data; the tab list and tools live in `apps/web/src/app/dashboard/tabs.ts`, widgets in `panels.tsx`.
 - **Dashboard procedures batch their queries** (student and admin in groups of ≤5, admin also awaits `markOverdue` before the batches). The shared postgres-js pool defaults to 5 connections; a single `Promise.all` of 9+ nested queries used to stall the pool and hit the 120 s statement timeout. Keep future dashboard aggregates small and batched.
-- `packages/i18n` has only ~30 M0 keys (`en.ts`, `mr.ts`, `hi.ts`). Pages call `translate(defaultLocale, key)` in a few places; **most UI strings are hard-coded English**, and nothing stores the user's locale (that's M7.2/M7.6).
-- Email OTP uses Better-Auth's `verification` table. The `otp_code` table is unused and reserved for SMS OTP (v2).
+- **i18n (M7.6):** UI copy lives in `packages/i18n/src/messages/modules/*` and is spread into `en.ts`/`mr.ts`/`hi.ts`; `MessageKey` is inferred from English and the other catalogs are `Record<MessageKey, string>`, so a missing translation fails typecheck. Client pages use `useLocale()`, server pages `getTranslator()`. Dates use `Intl` with the active locale; money is always `₹` + en-IN. Fee receipts keep an English body (FR-11.2) with only their chrome translated. See `docs/i18n-review.md`.
+- **Email codes (D-135):** when `SUPABASE_URL` + `SUPABASE_ANON_KEY` are set, signup/resend and password-reset codes are sent and checked by Supabase Auth (`packages/auth/src/supabase-mail.ts`); Better Auth's `user.email_verified` / `account.password` are updated after a successful check. Without those env vars the old console transport remains for local dev. Password reset also goes through `/otp`, not `/recover` (D-136). Hosted Supabase needs **custom SMTP** for addresses outside the project team. Setup/troubleshooting: `docs/EMAIL.md`; diagnose with `pnpm email:check [address]`. The `otp_code` table is still unused and reserved for SMS OTP (v2).
 - `packages/i18n` catalogs are typed: `mr.ts` / `hi.ts` are `Record<MessageKey, string>`, so a key missing from either fails typecheck. Client pages use `useLocale()` from `apps/web/src/lib/locale.ts`; server pages read `me.user.locale`, then the `hostel_locale` cookie (see `/dashboard`).
 - `settings` router: registration/fee window, curfew, offer expiry (Admin). Role, account, audit and year management live in the `admin` router (M7.1).
 - **Active allocation = `allocation.end_date IS NULL`**, regardless of `academic_year_id`. That's why residents keep their beds when the active year changes. Most routers rely on this; keep it.
 - **Staff-account gap:** per D-113 the Admin only assigns roles to existing accounts, and signup only accepts student-pattern emails. So a brand-new staff member (e.g. `warden.b@vjti.ac.in`) currently can't get an account except by adding them to `scripts/seed.ts`. Raise this with the owner if it becomes a problem (see Q6).
 - `packages/auth` now depends on `drizzle-orm` (for the disabled-account hook). If a running `pnpm dev` shows "Cannot find module './vendor-chunks/...'" after a dependency change, restart it.
-- **Pre-existing setting-key mismatch (not fixed yet):** `scripts/seed.ts` seeds `allotment.offerExpiryHours`, but `getOfferExpiryHours` reads `offer_expiry_hours`. It's harmless today because both default to 72; fix it when convenient.
+- **Offer-expiry setting key** is `offer_expiry_hours` (read by `getOfferExpiryHours`, written by `settings.updateOfferExpiry`); `scripts/seed.ts` now seeds the same key, so the old mismatch is gone.
 - **Smoke tests must only use genuinely free beds** (`beds.is_occupied = false`, and for whole rooms no active allocation), and their cleanup must only free beds of allocations they created. `m2`/`m3` used to grab C-101-A unconditionally, which is where `pnpm db:seed-residents` puts a resident. That made them fail and wrongly mark the real resident's bed free. This was fixed on 2026-11-07.
 - **Smoke tests that switch the active year** (`m7-admin`, `m7-reallot`) restore it in `finally`. Don't run two of them at the same time.
 - No test framework, lint config or CI. The smoke scripts are the test suite and run against the real DB in `.env`.
@@ -101,8 +108,8 @@ Notes about the current code:
 3. ~~In-app notification bell~~ ✅ done in M7.3.
 4. ~~Role dashboards~~ ✅ done in M7.4.
 5. ~~CSV exports~~ ✅ done in M7.5 (D-97/D-134).
-6. **i18n EN/MR/HI everywhere** (D-98). Extract all strings into catalogs. The AI writes the Marathi/Hindi translations and the owner reviews them. Staff default to EN. Add Devanagari font support (Noto Sans Devanagari, NFR-9).
-7. **Polish:** loading/empty/error states, mobile responsiveness pass, accessibility pass (keyboard, contrast ≥ 4.5:1), `pnpm build` passing.
+6. ~~i18n EN/MR/HI everywhere~~ ✅ done in M7.6 (D-98/D-111/D-122). All strings in catalogs, AI-written MR/HI with owner review in `docs/i18n-review.md`, staff default to EN, Noto Sans Devanagari (NFR-9).
+7. ~~Polish~~ ✅ done in M7.7. Root error/loading boundaries, state audit, 390px pass on scanner/gate/outpass, keyboard/contrast check, `pnpm build` and `pnpm typecheck` pass.
 
 ### Deferred to v2 (don't build)
 Expo/native mobile apps (student + scanner) · native push · defaulter lists · partial payments / gateway · marketplace reports · guardian notifications · overnight visitors · captcha/Turnstile · SMS OTP · rotating QR · staff attendance · CR role · automatic year rollover · signup confirmation email. (DESIGN §14 + D-109.)
@@ -172,13 +179,15 @@ Done. See `docs/MODULES.md` → "M7.5 CSV exports". The plan below is kept for r
 - Export procedures/route handlers per D-97 with role scoping (D-134 lists the columns). Download buttons on the relevant manage pages.
 - **Smoke:** `scripts/m7-exports-smoke.ts` (checks RBAC, headers and row scoping).
 
-### M7.6 i18n everywhere
+### M7.6 i18n everywhere ✅ (2026-11-14)
+Done. See `docs/MODULES.md` → "M7.6 i18n" and `docs/i18n-review.md`. The plan below is kept for reference.
 - Move every static UI string in `apps/web` into `packages/i18n/src/messages/en.ts`. Keep `MessageKey` typed, and type `mr.ts` / `hi.ts` against it so a missing key fails typecheck.
 - Fill in the Marathi and Hindi translations (AI-translated). Then **give the owner a review list** of the new keys with EN/MR/HI side by side, e.g. `docs/i18n-review.md`.
 - Locale provider/hook that reads the persisted locale (from M7.2) and a language switcher. Staff default to EN. User-entered data stays as typed. Receipts print in English (FR-11.2).
 - Add Noto Sans Devanagari via `next/font`.
 
-### M7.7 Polish and release check
+### M7.7 Polish and release check ✅ (2026-11-14)
+Done. `pnpm typecheck` and `pnpm build` pass; all 12 smoke scripts pass after a fresh `pnpm db:seed`. Root error/loading boundaries were added; no page lacked loading/empty/error handling. See `docs/MODULES.md` → "M7.7".
 - Loading/empty/error states on every page, a phone-width pass (especially `/mess/scan`, `/gate`, `/outpass`), a keyboard/contrast pass.
 - `pnpm build` passes. All smoke scripts (M1–M7) pass in sequence after a fresh `pnpm db:seed`.
 - Remove the "In progress" line from `README.md`, and update `docs/MODULES.md` and this file.
@@ -208,5 +217,6 @@ pnpm exec tsx scripts/m7-exports-smoke.ts
   - Web tRPC client: `apps/web/src/lib/trpc.ts`; role helpers: `apps/web/src/lib/roles.ts`
   - Design tokens/classes: `apps/web/src/app/globals.css` (class table in `docs/MODULES.md`), `apps/web/tailwind.config.ts`
   - i18n: `packages/i18n/src/index.ts` (`translate(locale, key, vars)`)
+  - Email: `packages/auth/src/supabase-mail.ts`, `docs/EMAIL.md`
 - Roles enum: `student, allocator, warden, rector, mess_manager, mess_staff, accountant, watchman, administrator`.
 - Seeded logins: see the table in `README.md`.

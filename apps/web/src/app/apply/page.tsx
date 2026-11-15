@@ -15,6 +15,8 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
+import { useLocale } from "@/lib/locale";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type MyProfile = Outputs["students"]["myProfile"];
@@ -25,14 +27,14 @@ type PreferenceRow = MyProfile["preferences"][number];
 type GroupData = NonNullable<MyProfile["group"]>;
 type HostelOption = Outputs["students"]["hostelOptions"][number];
 
-const STATUS_LABEL: Record<string, string> = {
-  applied: "Applied",
-  verified: "Verified",
-  ranklisted: "Ranklisted",
-  offered: "Offer issued",
-  allotted: "Allotted",
-  rejected: "Rejected",
-  withdrawn: "Withdrawn",
+const STATUS_KEY: Record<string, string> = {
+  applied: "apply.statusApplied",
+  verified: "apply.statusVerified",
+  ranklisted: "apply.statusRanklisted",
+  offered: "apply.statusOffered",
+  allotted: "apply.statusAllotted",
+  rejected: "apply.statusRejected",
+  withdrawn: "apply.statusWithdrawn",
 };
 
 const DOCUMENT_TYPES = [
@@ -45,6 +47,7 @@ const DOCUMENT_TYPES = [
 ] as const;
 
 export default function ApplyPage() {
+  const { t, locale } = useLocale();
   const profileQuery = trpc.students.myProfile.useQuery(undefined, {
     retry: false,
   });
@@ -56,7 +59,7 @@ export default function ApplyPage() {
   if (profileQuery.isLoading || meQuery.isLoading) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-12">
-        Loading your application...
+        {t("apply.loading")}
       </main>
     );
   }
@@ -69,20 +72,20 @@ export default function ApplyPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {unauthorized ? "Sign in required" : "Could not load application"}
+              {unauthorized ? t("apply.signInRequired") : t("apply.loadError")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>
               {unauthorized
-                ? "You need an account to apply for a hostel seat."
+                ? t("apply.unauthorized")
                 : profileQuery.error.message}
             </p>
             <Link
               className="nb-btn nb-btn--primary"
               href={unauthorized ? "/login" : "/dashboard"}
             >
-              {unauthorized ? "Go to sign in" : "Back to dashboard"}
+              {unauthorized ? t("apply.goToSignIn") : t("apply.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -105,22 +108,21 @@ export default function ApplyPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Staff account</CardTitle>
+            <CardTitle>{t("apply.staffAccount")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p>
-              You are signed in as staff. Student application forms are not
-              needed for staff accounts.
+              {t("apply.staffNotice")}
             </p>
             <div className="flex flex-wrap gap-2">
               <Link className="nb-btn nb-btn--primary" href="/dashboard">
-                Dashboard
+                {t("apply.dashboard")}
               </Link>
               <Link className="nb-btn nb-btn--secondary" href="/allocator">
-                Allocator console
+                {t("apply.allocatorConsole")}
               </Link>
               <Link className="nb-btn nb-btn--secondary" href="/structure">
-                Structure manager
+                {t("apply.structureManager")}
               </Link>
             </div>
           </CardContent>
@@ -134,21 +136,22 @@ export default function ApplyPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M1 - Allotment</p>
+        <p className="nb-tag nb-tag--yellow">{t("apply.tag")}</p>
         <h1 className="text-3xl font-bold tracking-tight">
-          Hostel application
+          {t("apply.title")}
         </h1>
         <p className="text-sm font-medium text-muted-foreground">
-          {data.year.label} - registration{" "}
-          {data.window?.open ? "open" : "closed"}
+          {data.year.label} - {t("apply.registration")}{" "}
+          {data.window?.open ? t("apply.open") : t("apply.closed")}
           {data.window
-            ? ` (${new Date(data.window.opensAt).toLocaleDateString()} to ${new Date(
-                data.window.closesAt,
-              ).toLocaleDateString()})`
+            ? ` ${t("apply.dateRange", {
+                from: formatDate(data.window.opensAt, locale),
+                to: formatDate(data.window.closesAt, locale),
+              })}`
             : ""}
         </p>
         <Link className="nb-link text-sm" href="/dashboard">
-          Back to dashboard
+          {t("apply.backToDashboard")}
         </Link>
       </header>
 
@@ -156,18 +159,23 @@ export default function ApplyPage() {
       {data.offer ? (
         <Card className="nb-card--paper">
           <CardHeader>
-            <CardTitle>Offer waiting</CardTitle>
+            <CardTitle>{t("apply.offerWaiting")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p>
-              {data.offer.hostel.name} - room {data.offer.room.number} - bed{" "}
-              {data.offer.bed.label}
+              {t("apply.roomBedSummary", {
+                hostel: data.offer.hostel.name,
+                room: data.offer.room.number,
+                bed: data.offer.bed.label,
+              })}
             </p>
             <p className="text-muted-foreground">
-              Respond before {new Date(data.offer.expiresAt).toLocaleString()}.
+              {t("apply.respondBefore", {
+                date: formatDateTime(data.offer.expiresAt, locale),
+              })}
             </p>
             <Link className="nb-btn nb-btn--primary" href="/offers">
-              Review offer
+              {t("apply.reviewOffer")}
             </Link>
           </CardContent>
         </Card>
@@ -197,18 +205,22 @@ function AllocationCard({
 }: {
   allocation: NonNullable<MyProfile["allocation"]>;
 }) {
+  const { t } = useLocale();
   return (
     <Card className="nb-card--paper">
       <CardHeader>
-        <CardTitle>Current allocation</CardTitle>
+        <CardTitle>{t("apply.currentAllocation")}</CardTitle>
       </CardHeader>
       <CardContent className="text-sm">
         <p className="font-bold">
-          {allocation.hostel.name} - room {allocation.room.number} - bed{" "}
-          {allocation.bed.label}
+          {t("apply.roomBedSummary", {
+            hostel: allocation.hostel.name,
+            room: allocation.room.number,
+            bed: allocation.bed.label,
+          })}
         </p>
         <p className="text-muted-foreground">
-          Allocated on {allocation.startDate}
+          {t("apply.allocatedOn", { date: allocation.startDate })}
         </p>
       </CardContent>
     </Card>
@@ -217,6 +229,7 @@ function AllocationCard({
 
 function ProfileSection({ profile }: { profile: ProfileRow | null }) {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const categories = trpc.fees.categories.useQuery(undefined, { retry: false });
   const [rollNumber, setRollNumber] = useState(profile?.rollNumber ?? "");
   const [branch, setBranch] = useState(profile?.branch ?? "");
@@ -254,19 +267,18 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Student profile</CardTitle>
+        <CardTitle>{t("apply.studentProfile")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {locked ? (
           <p className="nb-alert text-sm" role="status">
-            Your profile is locked after allocation. Contact the Rector to
-            change details.
+            {t("apply.profileLocked")}
           </p>
         ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="rollNumber">Roll number (9 digits)</Label>
+            <Label htmlFor="rollNumber">{t("apply.rollNumber")}</Label>
             <Input
               id="rollNumber"
               value={rollNumber}
@@ -276,17 +288,17 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="branch">Branch</Label>
+            <Label htmlFor="branch">{t("apply.branch")}</Label>
             <Input
               id="branch"
               value={branch}
               onChange={(event) => setBranch(event.target.value)}
-              placeholder="Computer Engineering"
+              placeholder={t("apply.branchPlaceholder")}
               disabled={locked}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="admissionYear">Admission year</Label>
+            <Label htmlFor="admissionYear">{t("apply.admissionYear")}</Label>
             <Input
               id="admissionYear"
               type="number"
@@ -296,7 +308,7 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="studyYear">Study year</Label>
+            <Label htmlFor="studyYear">{t("apply.studyYear")}</Label>
             <Input
               id="studyYear"
               type="number"
@@ -308,7 +320,7 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="gender">Gender (hostel type)</Label>
+            <Label htmlFor="gender">{t("apply.gender")}</Label>
             <select
               id="gender"
               className="nb-input"
@@ -318,12 +330,12 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
               }
               disabled={locked}
             >
-              <option value="male">Male - boys hostels</option>
-              <option value="female">Female - girls hostels</option>
+              <option value="male">{t("apply.maleHostels")}</option>
+              <option value="female">{t("apply.femaleHostels")}</option>
             </select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="phone">Phone</Label>
+            <Label htmlFor="phone">{t("apply.phone")}</Label>
             <Input
               id="phone"
               value={phone}
@@ -333,7 +345,7 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="bloodGroup">Blood group</Label>
+            <Label htmlFor="bloodGroup">{t("apply.bloodGroup")}</Label>
             <Input
               id="bloodGroup"
               value={bloodGroup}
@@ -343,12 +355,12 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             />
           </div>
           <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="address">Address</Label>
+            <Label htmlFor="address">{t("apply.address")}</Label>
             <Input
               id="address"
               value={address}
               onChange={(event) => setAddress(event.target.value)}
-              placeholder="Home address"
+              placeholder={t("apply.addressPlaceholder")}
               disabled={locked}
             />
           </div>
@@ -363,17 +375,16 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
               onChange={(event) => setIsDsy(event.target.checked)}
               disabled={locked}
             />
-            DSY (direct second year) student
+            {t("apply.dsyLabel")}
           </label>
           <p className="text-xs font-medium text-muted-foreground">
-            First year uses CET percentile, DSY uses diploma percentage, seniors
-            use CGPA.
+            {t("apply.scoreHint")}
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <Label htmlFor="cet">CET percentile</Label>
+            <Label htmlFor="cet">{t("apply.cetPercentile")}</Label>
             <Input
               id="cet"
               type="number"
@@ -384,7 +395,7 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="diploma">Diploma %</Label>
+            <Label htmlFor="diploma">{t("apply.diplomaPercent")}</Label>
             <Input
               id="diploma"
               type="number"
@@ -414,7 +425,7 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
         ) : null}
         {save.isSuccess ? (
           <p className="nb-alert nb-alert--success" role="status">
-            Profile saved.
+            {t("apply.profileSaved")}
           </p>
         ) : null}
 
@@ -443,7 +454,7 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             })
           }
         >
-          {save.isPending ? "Saving..." : "Save profile"}
+          {save.isPending ? t("apply.saving") : t("apply.saveProfile")}
         </Button>
       </CardContent>
     </Card>
@@ -452,6 +463,7 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
 
 function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const [name, setName] = useState(guardian?.name ?? "");
   const [relation, setRelation] = useState(guardian?.relation ?? "");
   const [phone1, setPhone1] = useState(guardian?.phone1 ?? "");
@@ -465,12 +477,12 @@ function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Guardian details</CardTitle>
+        <CardTitle>{t("apply.guardianDetails")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="guardianName">Name</Label>
+            <Label htmlFor="guardianName">{t("apply.name")}</Label>
             <Input
               id="guardianName"
               value={name}
@@ -478,16 +490,16 @@ function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="guardianRelation">Relation</Label>
+            <Label htmlFor="guardianRelation">{t("apply.relation")}</Label>
             <Input
               id="guardianRelation"
               value={relation}
               onChange={(event) => setRelation(event.target.value)}
-              placeholder="Father"
+              placeholder={t("apply.relationPlaceholder")}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="guardianPhone1">Phone</Label>
+            <Label htmlFor="guardianPhone1">{t("apply.phone")}</Label>
             <Input
               id="guardianPhone1"
               value={phone1}
@@ -495,7 +507,7 @@ function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="guardianPhone2">Alternate phone</Label>
+            <Label htmlFor="guardianPhone2">{t("apply.alternatePhone")}</Label>
             <Input
               id="guardianPhone2"
               value={phone2}
@@ -503,7 +515,7 @@ function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
             />
           </div>
           <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="guardianAddress">Address</Label>
+            <Label htmlFor="guardianAddress">{t("apply.address")}</Label>
             <Input
               id="guardianAddress"
               value={address}
@@ -519,7 +531,7 @@ function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
         ) : null}
         {save.isSuccess ? (
           <p className="nb-alert nb-alert--success" role="status">
-            Guardian saved.
+            {t("apply.guardianSaved")}
           </p>
         ) : null}
 
@@ -530,7 +542,7 @@ function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
             save.mutate({ name, relation, phone1, phone2, address })
           }
         >
-          {save.isPending ? "Saving..." : "Save guardian"}
+          {save.isPending ? t("apply.saving") : t("apply.saveGuardian")}
         </Button>
       </CardContent>
     </Card>
@@ -539,6 +551,7 @@ function GuardianSection({ guardian }: { guardian: GuardianRow | null }) {
 
 function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const [type, setType] = useState<DocumentRow["type"]>("admission_letter");
   const [fileUrl, setFileUrl] = useState("");
 
@@ -555,16 +568,15 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Documents</CardTitle>
+        <CardTitle>{t("apply.documents")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Admission letter and marksheet are required before submitting. Paste a
-          file URL for now.
+          {t("apply.documentsHint")}
         </p>
 
         {documents.length === 0 ? (
-          <p className="text-sm">No documents uploaded.</p>
+          <p className="text-sm">{t("apply.noDocuments")}</p>
         ) : (
           <ul className="space-y-2">
             {documents.map((document) => (
@@ -574,9 +586,11 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
                 </span>
                 <span className="flex items-center gap-2">
                   {document.verified ? (
-                    <span className="nb-tag nb-tag--green">verified</span>
+                    <span className="nb-tag nb-tag--green">
+                      {t("apply.verified")}
+                    </span>
                   ) : (
-                    <span className="nb-tag">pending</span>
+                    <span className="nb-tag">{t("apply.pending")}</span>
                   )}
                   <a
                     className="nb-link"
@@ -584,7 +598,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    open
+                    {t("apply.openDocument")}
                   </a>
                   {!document.verified ? (
                     <Button
@@ -594,7 +608,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
                       disabled={remove.isPending}
                       onClick={() => remove.mutate({ documentId: document.id })}
                     >
-                      remove
+                      {t("apply.remove")}
                     </Button>
                   ) : null}
                 </span>
@@ -605,7 +619,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
 
         <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
           <div className="space-y-1">
-            <Label htmlFor="docType">Type</Label>
+            <Label htmlFor="docType">{t("apply.type")}</Label>
             <select
               id="docType"
               className="nb-input"
@@ -622,7 +636,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
             </select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="docUrl">File URL</Label>
+            <Label htmlFor="docUrl">{t("apply.fileUrl")}</Label>
             <Input
               id="docUrl"
               value={fileUrl}
@@ -636,7 +650,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
               disabled={add.isPending || fileUrl.trim() === ""}
               onClick={() => add.mutate({ type, fileUrl })}
             >
-              Add
+              {t("apply.add")}
             </Button>
           </div>
         </div>
@@ -658,6 +672,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
 
 function ApplicationSection({ data }: { data: MyProfile }) {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const submit = trpc.students.submitApplication.useMutation({
     onSuccess: () => utils.students.myProfile.invalidate(),
   });
@@ -667,30 +682,34 @@ function ApplicationSection({ data }: { data: MyProfile }) {
 
   const application = data.application;
   const status = application?.status ?? null;
+  const statusLabel = (value: string) => {
+    const key = STATUS_KEY[value];
+    return key ? t(key as Parameters<typeof t>[0]) : value;
+  };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Application</CardTitle>
+        <CardTitle>{t("apply.application")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span>Status:</span>
+          <span>{t("apply.status")}</span>
           {status ? (
-            <span className="nb-tag nb-tag--green">
-              {STATUS_LABEL[status] ?? status}
-            </span>
+            <span className="nb-tag nb-tag--green">{statusLabel(status)}</span>
           ) : (
-            <span className="nb-tag">not submitted</span>
+            <span className="nb-tag">{t("apply.notSubmitted")}</span>
           )}
           {!data.window?.open ? (
-            <span className="nb-tag nb-tag--orange">window closed</span>
+            <span className="nb-tag nb-tag--orange">
+              {t("apply.windowClosed")}
+            </span>
           ) : null}
         </div>
 
         {!data.profile ? (
           <p className="text-sm text-muted-foreground">
-            Save your profile before submitting.
+            {t("apply.saveProfileFirst")}
           </p>
         ) : null}
 
@@ -700,7 +719,9 @@ function ApplicationSection({ data }: { data: MyProfile }) {
             disabled={submit.isPending || !data.window?.open}
             onClick={() => submit.mutate()}
           >
-            {submit.isPending ? "Submitting..." : "Submit application"}
+            {submit.isPending
+              ? t("apply.submitting")
+              : t("apply.submitApplication")}
           </Button>
         ) : null}
 
@@ -711,7 +732,9 @@ function ApplicationSection({ data }: { data: MyProfile }) {
             disabled={withdraw.isPending}
             onClick={() => withdraw.mutate()}
           >
-            {withdraw.isPending ? "Withdrawing..." : "Withdraw application"}
+            {withdraw.isPending
+              ? t("apply.withdrawing")
+              : t("apply.withdrawApplication")}
           </Button>
         ) : null}
 
@@ -742,6 +765,7 @@ function PreferencesSection({
   windowOpen: boolean;
 }) {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const [selected, setSelected] = useState<string[]>(
     preferences.map((preference) => preference.hostelId),
   );
@@ -762,15 +786,15 @@ function PreferencesSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Hostel preferences</CardTitle>
+        <CardTitle>{t("apply.hostelPreferences")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Rank hostels in order. Only hostels matching your gender are listed.
+          {t("apply.preferencesHint")}
         </p>
 
         {selected.length === 0 ? (
-          <p className="text-sm">No preferences set.</p>
+          <p className="text-sm">{t("apply.noPreferences")}</p>
         ) : (
           <ol className="space-y-2">
             {selected.map((hostelId, index) => {
@@ -794,7 +818,7 @@ function PreferencesSection({
                         )
                       }
                     >
-                      remove
+                      {t("apply.remove")}
                     </Button>
                   ) : null}
                 </li>
@@ -828,7 +852,7 @@ function PreferencesSection({
         ) : null}
         {save.isSuccess ? (
           <p className="nb-alert nb-alert--success" role="status">
-            Preferences saved.
+            {t("apply.preferencesSaved")}
           </p>
         ) : null}
 
@@ -837,13 +861,12 @@ function PreferencesSection({
           disabled={locked || save.isPending || selected.length === 0}
           onClick={() => save.mutate({ hostelIds: selected })}
         >
-          {save.isPending ? "Saving..." : "Save preferences"}
+          {save.isPending ? t("apply.saving") : t("apply.savePreferences")}
         </Button>
 
         {locked ? (
           <p className="text-xs font-medium text-muted-foreground">
-            Preferences unlock after you submit an application during an open
-            window.
+            {t("apply.preferencesLocked")}
           </p>
         ) : null}
       </CardContent>
@@ -861,6 +884,7 @@ function GroupSection({
   windowOpen: boolean;
 }) {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const [rollNumber, setRollNumber] = useState("");
 
   const invalidate = () => {
@@ -892,30 +916,32 @@ function GroupSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Allotment group</CardTitle>
+        <CardTitle>{t("apply.allotmentGroup")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Groups of 1 to 4 same-gender students are allotted together. The
-          leader manages members.
+          {t("apply.groupHint")}
         </p>
 
         {carriedOver ? (
           <div className="nb-alert space-y-1 text-sm" role="status">
             <p className="font-bold">
-              Re-allotment for this year: you live in Block{" "}
-              {reallotment.data?.room?.hostelCode} room{" "}
-              {reallotment.data?.room?.number} (allotted in{" "}
-              {reallotment.data?.yearLabel}).
+              {t("apply.carriedOver", {
+                block: reallotment.data?.room?.hostelCode ?? "",
+                room: reallotment.data?.room?.number ?? "",
+                year: reallotment.data?.yearLabel ?? "",
+              })}
             </p>
             <p>
-              Keep it by applying as a carry-forward group with{" "}
-              <strong>all</strong> your current roommates. Groups with an
-              average CGPA of {reallotment.data?.threshold} or more keep the
-              room; others join the ranklist for a new room. Or form a normal
-              group to apply for a different room.
+              {t("apply.carryForwardPrefix")}{" "}
+              <strong>{t("apply.carryForwardAll")}</strong>{" "}
+              {t("apply.carryForwardSuffix", {
+                threshold: reallotment.data?.threshold ?? "",
+              })}
               {reallotment.data?.vacateOn
-                ? ` Residents not re-allotted are vacated on ${reallotment.data.vacateOn}.`
+                ? ` ${t("apply.vacateOn", {
+                    date: reallotment.data.vacateOn,
+                  })}`
                 : ""}
             </p>
           </div>
@@ -929,10 +955,10 @@ function GroupSection({
               onClick={() => create.mutate({ carryForward: false })}
             >
               {create.isPending
-                ? "Creating..."
+                ? t("apply.creating")
                 : carriedOver
-                  ? "Apply for a new room"
-                  : "Create group"}
+                  ? t("apply.applyNewRoom")
+                  : t("apply.createGroup")}
             </Button>
             {carriedOver ? (
               <Button
@@ -941,7 +967,7 @@ function GroupSection({
                 disabled={!canGroup || create.isPending}
                 onClick={() => create.mutate({ carryForward: true })}
               >
-                Keep my current room
+                {t("apply.keepCurrentRoom")}
               </Button>
             ) : null}
           </div>
@@ -949,12 +975,20 @@ function GroupSection({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {group.retainRoomId ? (
-                <span className="nb-tag nb-tag--yellow">carry-forward</span>
+                <span className="nb-tag nb-tag--yellow">
+                  {t("apply.carryForward")}
+                </span>
               ) : null}
               <span className="nb-tag">{group.status.replaceAll("_", " ")}</span>
-              <span>Average score: {group.avgCgpa ?? "pending"}</span>
+              <span>
+                {t("apply.averageScore", {
+                  score: group.avgCgpa ?? t("apply.pending"),
+                })}
+              </span>
               {group.isLeader ? (
-                <span className="nb-tag nb-tag--yellow">leader</span>
+                <span className="nb-tag nb-tag--yellow">
+                  {t("apply.leader")}
+                </span>
               ) : null}
             </div>
 
@@ -968,7 +1002,7 @@ function GroupSection({
                   </span>
                   {group.isLeader ? (
                     member.studentId === group.leaderStudentId ? (
-                      <span className="nb-tag">leader</span>
+                      <span className="nb-tag">{t("apply.leader")}</span>
                     ) : (
                       <Button
                         type="button"
@@ -979,7 +1013,7 @@ function GroupSection({
                           removeMember.mutate({ studentId: member.studentId })
                         }
                       >
-                        remove
+                        {t("apply.remove")}
                       </Button>
                     )
                   ) : null}
@@ -989,20 +1023,19 @@ function GroupSection({
 
             {group.retainRoomId && group.status === "retention_denied" ? (
               <p className="text-sm text-muted-foreground">
-                The room could not be kept. Your group stays in the ranklist
-                for a new room.
+                {t("apply.retentionDenied")}
               </p>
             ) : null}
             {group.retainRoomId && group.status === "retained" ? (
               <p className="text-sm font-bold">
-                Approved: your group keeps its room for this year.
+                {t("apply.retentionApproved")}
               </p>
             ) : null}
 
             {group.isLeader && group.status === "forming" && group.members.length < 4 ? (
               <div className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1">
-                  <Label htmlFor="memberRoll">Add by roll number</Label>
+                  <Label htmlFor="memberRoll">{t("apply.addByRoll")}</Label>
                   <Input
                     id="memberRoll"
                     value={rollNumber}
@@ -1015,7 +1048,7 @@ function GroupSection({
                   disabled={addMember.isPending || !/^\d{9}$/.test(rollNumber)}
                   onClick={() => addMember.mutate({ rollNumber })}
                 >
-                  Add member
+                  {t("apply.addMember")}
                 </Button>
               </div>
             ) : null}
@@ -1028,7 +1061,9 @@ function GroupSection({
                   disabled={requestRetention.isPending}
                   onClick={() => requestRetention.mutate()}
                 >
-                  {requestRetention.isPending ? "Sending..." : "Request to keep room"}
+                  {requestRetention.isPending
+                    ? t("apply.sending")
+                    : t("apply.requestKeepRoom")}
                 </Button>
               ) : null}
               {group.status !== "retained" ? (
@@ -1038,7 +1073,9 @@ function GroupSection({
                   disabled={leave.isPending}
                   onClick={() => leave.mutate()}
                 >
-                  {group.isLeader ? "Disband group" : "Leave group"}
+                  {group.isLeader
+                    ? t("apply.disbandGroup")
+                    : t("apply.leaveGroup")}
                 </Button>
               ) : null}
             </div>

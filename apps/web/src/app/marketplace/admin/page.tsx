@@ -4,13 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
-
-const CATEGORY_LABEL: Record<string, string> = {
-  furniture: "Furniture",
-  electronics: "Electronics & appliances",
-  books: "Books",
-  other: "Other",
-};
+import { useLocale } from "@/lib/locale";
+import { formatDate, formatMoney } from "@/lib/format";
 
 const STATUS_CLASS: Record<string, string> = {
   available: "nb-tag nb-tag--green",
@@ -19,23 +14,8 @@ const STATUS_CLASS: Record<string, string> = {
   removed: "nb-tag nb-tag--red",
 };
 
-function formatMoney(value: string | number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(value));
-}
-
-function formatDate(value: string | Date) {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 export default function MarketplaceAdminPage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -48,13 +28,20 @@ export default function MarketplaceAdminPage() {
   });
   const takedown = trpc.marketplace.takedown.useMutation({
     onSuccess: () => {
-      setMessage("Listing taken down.");
+      setMessage(t("marketAdmin.takenDown"));
       utils.marketplace.adminList.invalidate();
     },
   });
 
+  function categoryLabel(value: string) {
+    if (value === "furniture") return t("market.catFurniture");
+    if (value === "electronics") return t("market.catElectronics");
+    if (value === "books") return t("market.catBooks");
+    return t("market.catOther");
+  }
+
   if (me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>;
   }
 
   if (me.error || !isAdmin) {
@@ -62,12 +49,14 @@ export default function MarketplaceAdminPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Administrator access required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("shared.signInRequired") : t("marketAdmin.accessRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>Only the Administrator can take down marketplace listings.</p>
+            <p>{t("marketAdmin.accessBody")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/dashboard"}>
-              {me.error ? "Go to sign in" : "Back to dashboard"}
+              {me.error ? t("shared.goToSignIn") : t("shared.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -78,17 +67,15 @@ export default function MarketplaceAdminPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M6 - Marketplace</p>
-        <h1 className="text-3xl font-bold tracking-tight">Marketplace takedown</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Administrator-only moderation. Taken-down listings disappear for students.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("marketAdmin.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("marketAdmin.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("marketAdmin.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           <Link className="nb-link" href="/marketplace">
-            Marketplace
+            {t("marketAdmin.marketplace")}
           </Link>
         </div>
       </header>
@@ -103,10 +90,10 @@ export default function MarketplaceAdminPage() {
       {list.data?.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>No listings</CardTitle>
+            <CardTitle>{t("marketAdmin.none")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Student listings will appear here.
+            {t("marketAdmin.noneBody")}
           </CardContent>
         </Card>
       ) : null}
@@ -122,14 +109,16 @@ export default function MarketplaceAdminPage() {
               />
             ) : (
               <div className="flex h-40 items-center justify-center border-b-2 border-nb-black bg-nb-yellow/40 font-bold">
-                No photo
+                {t("market.noPhoto")}
               </div>
             )}
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{row.status}</span>
-                <span className="nb-tag">{CATEGORY_LABEL[row.category]}</span>
-                {row.expired ? <span className="nb-tag nb-tag--red">expired</span> : null}
+                <span className="nb-tag">{categoryLabel(row.category)}</span>
+                {row.expired ? (
+                  <span className="nb-tag nb-tag--red">{t("listing.expired")}</span>
+                ) : null}
               </div>
               <CardTitle className="pt-1">{row.title}</CardTitle>
             </CardHeader>
@@ -137,15 +126,18 @@ export default function MarketplaceAdminPage() {
               <p className="text-xl font-bold">{formatMoney(row.price)}</p>
               <p className="line-clamp-2 text-muted-foreground">{row.description}</p>
               <p className="text-xs text-muted-foreground">
-                {row.sellerName ?? "Student"} · Block {row.hostelCode} ·{" "}
-                {formatDate(row.createdAt)}
+                {t("market.sellerBlock", {
+                  seller: row.sellerName ?? t("market.student"),
+                  code: row.hostelCode,
+                })}{" "}
+                · {formatDate(row.createdAt, locale)}
               </p>
               <Button
                 type="button"
                 className="nb-btn--red"
                 disabled={row.status === "removed" || takedown.isPending}
                 onClick={() => {
-                  if (window.confirm("Take down this listing for all students?")) {
+                  if (window.confirm(t("marketAdmin.confirm"))) {
                     takedown.mutate({
                       listingId: row.id,
                       reason: "Administrator takedown",
@@ -153,7 +145,9 @@ export default function MarketplaceAdminPage() {
                   }
                 }}
               >
-                {row.status === "removed" ? "Taken down" : "Take down"}
+                {row.status === "removed"
+                  ? t("marketAdmin.takenDownButton")
+                  : t("marketAdmin.takeDown")}
               </Button>
             </CardContent>
           </Card>

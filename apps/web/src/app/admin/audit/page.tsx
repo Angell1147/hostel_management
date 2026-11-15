@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { AdminGate, AdminHeader } from "@/components/admin-gate";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 const PAGE_SIZE = 50;
 
@@ -17,17 +19,8 @@ type Filters = {
 
 const EMPTY_FILTERS: Filters = { actor: "", entity: "", action: "", from: "", to: "" };
 
-function formatDateTime(value: string | Date) {
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function AuditScreen() {
+  const { t, locale } = useLocale();
   const [draft, setDraft] = useState<Filters>(EMPTY_FILTERS);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [page, setPage] = useState(0);
@@ -49,14 +42,11 @@ function AuditScreen() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
-      <AdminHeader
-        title="Audit log"
-        subtitle="Every staff action, newest first. Anonymous complaints never record their author."
-      />
+      <AdminHeader title={t("adminAudit.title")} subtitle={t("adminAudit.subtitle")} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle>{t("adminAudit.filters")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -68,7 +58,7 @@ function AuditScreen() {
             }}
           >
             <div className="space-y-1">
-              <Label htmlFor="auditActor">Person (name or email)</Label>
+              <Label htmlFor="auditActor">{t("adminAudit.person")}</Label>
               <Input
                 id="auditActor"
                 value={draft.actor}
@@ -76,14 +66,14 @@ function AuditScreen() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="auditEntity">Record type</Label>
+              <Label htmlFor="auditEntity">{t("adminAudit.recordType")}</Label>
               <select
                 id="auditEntity"
                 className="nb-input"
                 value={draft.entity}
                 onChange={(event) => setDraft({ ...draft, entity: event.target.value })}
               >
-                <option value="">All</option>
+                <option value="">{t("adminAudit.all")}</option>
                 {facets.data?.entities.map((entity) => (
                   <option key={entity} value={entity}>
                     {entity}
@@ -92,14 +82,14 @@ function AuditScreen() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="auditAction">Action</Label>
+              <Label htmlFor="auditAction">{t("adminAudit.action")}</Label>
               <select
                 id="auditAction"
                 className="nb-input"
                 value={draft.action}
                 onChange={(event) => setDraft({ ...draft, action: event.target.value })}
               >
-                <option value="">All</option>
+                <option value="">{t("adminAudit.all")}</option>
                 {facets.data?.actions.map((action) => (
                   <option key={action} value={action}>
                     {action}
@@ -108,7 +98,7 @@ function AuditScreen() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="auditFrom">From</Label>
+              <Label htmlFor="auditFrom">{t("adminAudit.from")}</Label>
               <Input
                 id="auditFrom"
                 type="date"
@@ -117,7 +107,7 @@ function AuditScreen() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="auditTo">To</Label>
+              <Label htmlFor="auditTo">{t("adminAudit.to")}</Label>
               <Input
                 id="auditTo"
                 type="date"
@@ -126,7 +116,7 @@ function AuditScreen() {
               />
             </div>
             <div className="flex items-end gap-3">
-              <Button type="submit">Apply</Button>
+              <Button type="submit">{t("adminAudit.apply")}</Button>
               <Button
                 type="button"
                 className="nb-btn--ghost"
@@ -136,7 +126,7 @@ function AuditScreen() {
                   setPage(0);
                 }}
               >
-                Clear
+                {t("adminAudit.clear")}
               </Button>
             </div>
           </form>
@@ -144,18 +134,20 @@ function AuditScreen() {
       </Card>
 
       {log.error ? <p className="nb-alert">{log.error.message}</p> : null}
-      {log.isLoading ? <p className="text-sm">Loading audit entries...</p> : null}
+      {log.isLoading ? <p className="text-sm">{t("adminAudit.loading")}</p> : null}
 
       {log.data ? (
         <Card>
           <CardHeader>
             <CardTitle>
-              {total} entr{total === 1 ? "y" : "ies"}
+              {total === 1
+                ? t("adminAudit.entry", { count: total })
+                : t("adminAudit.entries", { count: total })}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {log.data.rows.length === 0 ? (
-              <p className="text-muted-foreground">No entries match these filters.</p>
+              <p className="text-muted-foreground">{t("adminAudit.none")}</p>
             ) : null}
             <ul className="space-y-2">
               {log.data.rows.map((row) => (
@@ -171,12 +163,14 @@ function AuditScreen() {
                       ) : null}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {formatDateTime(row.createdAt)}
+                      {formatDateTime(row.createdAt, locale, true)}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      {row.actorName ? `${row.actorName} (${row.actorEmail})` : "System / deleted user"}
+                      {row.actorName
+                        ? `${row.actorName} (${row.actorEmail})`
+                        : t("adminAudit.systemUser")}
                     </span>
                     {row.metadata ? (
                       <Button
@@ -185,7 +179,9 @@ function AuditScreen() {
                         aria-expanded={openId === row.id}
                         onClick={() => setOpenId(openId === row.id ? null : row.id)}
                       >
-                        {openId === row.id ? "Hide details" : "Details"}
+                        {openId === row.id
+                          ? t("adminAudit.hideDetails")
+                          : t("adminAudit.details")}
                       </Button>
                     ) : null}
                   </div>
@@ -204,10 +200,10 @@ function AuditScreen() {
                 disabled={page === 0 || log.isFetching}
                 onClick={() => setPage(page - 1)}
               >
-                Newer
+                {t("adminAudit.newer")}
               </Button>
               <span className="text-xs font-medium">
-                Page {page + 1} of {lastPage + 1}
+                {t("adminAudit.page", { page: page + 1, total: lastPage + 1 })}
               </span>
               <Button
                 type="button"
@@ -215,7 +211,7 @@ function AuditScreen() {
                 disabled={page >= lastPage || log.isFetching}
                 onClick={() => setPage(page + 1)}
               >
-                Older
+                {t("adminAudit.older")}
               </Button>
             </div>
           </CardContent>

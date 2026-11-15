@@ -4,16 +4,11 @@ import { useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { AdminGate, AdminHeader } from "@/components/admin-gate";
 import { trpc } from "@/lib/trpc";
-
-function formatDate(value: string | Date) {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
+import { useLocale } from "@/lib/locale";
+import { formatDate } from "@/lib/format";
 
 function YearsScreen() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const years = trpc.admin.years.useQuery();
   const [message, setMessage] = useState<string | null>(null);
@@ -23,7 +18,7 @@ function YearsScreen() {
 
   const create = trpc.admin.createYear.useMutation({
     onSuccess: (created) => {
-      setMessage(`Academic year ${created.label} created. It is not active yet.`);
+      setMessage(t("adminYears.created", { label: created.label }));
       setLabel("");
       setStartsOn("");
       setEndsOn("");
@@ -33,7 +28,12 @@ function YearsScreen() {
   const activate = trpc.admin.activateYear.useMutation({
     onSuccess: (result) => {
       setMessage(
-        `${result.label} is now the active year${result.previous ? `; ${result.previous} is archived` : ""}.`,
+        result.previous
+          ? t("adminYears.activatedArchived", {
+              label: result.label,
+              previous: result.previous,
+            })
+          : t("adminYears.activated", { label: result.label }),
       );
       utils.invalidate();
     },
@@ -43,10 +43,7 @@ function YearsScreen() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
-      <AdminHeader
-        title="Academic years"
-        subtitle="One year is active at a time. Switching is manual; there is no automatic rollover."
-      />
+      <AdminHeader title={t("adminYears.title")} subtitle={t("adminYears.subtitle")} />
 
       {message ? (
         <p className="nb-alert nb-alert--success" role="status">
@@ -58,27 +55,22 @@ function YearsScreen() {
 
       <Card>
         <CardHeader>
-          <CardTitle>What switching the year does</CardTitle>
+          <CardTitle>{t("adminYears.whatTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p>
-            Residents keep their beds and all their data carries forward. The previous year becomes a
-            read-only archive of its applications, ranklist, offers and fees.
-          </p>
-          <p>
-            Applications, the ranklist, fee assignments and the registration window start fresh for
-            the new year. Set the new registration and fee window from the Fee manager after
-            switching.
-          </p>
+          <p>{t("adminYears.whatBody1")}</p>
+          <p>{t("adminYears.whatBody2")}</p>
           {years.data ? (
-            <p className="font-bold">Current residents: {years.data.activeResidents}</p>
+            <p className="font-bold">
+              {t("adminYears.residents", { count: years.data.activeResidents })}
+            </p>
           ) : null}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Create the next year</CardTitle>
+          <CardTitle>{t("adminYears.createTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -90,7 +82,7 @@ function YearsScreen() {
             }}
           >
             <div className="space-y-1">
-              <Label htmlFor="yearLabel">Label</Label>
+              <Label htmlFor="yearLabel">{t("adminYears.label")}</Label>
               <Input
                 id="yearLabel"
                 value={label}
@@ -100,7 +92,7 @@ function YearsScreen() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="yearStart">Starts on</Label>
+              <Label htmlFor="yearStart">{t("adminYears.startsOn")}</Label>
               <Input
                 id="yearStart"
                 type="date"
@@ -110,7 +102,7 @@ function YearsScreen() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="yearEnd">Ends on</Label>
+              <Label htmlFor="yearEnd">{t("adminYears.endsOn")}</Label>
               <Input
                 id="yearEnd"
                 type="date"
@@ -121,7 +113,7 @@ function YearsScreen() {
             </div>
             <div className="flex items-end">
               <Button type="submit" disabled={create.isPending}>
-                {create.isPending ? "Creating..." : "Create year"}
+                {create.isPending ? t("adminYears.creating") : t("adminYears.create")}
               </Button>
             </div>
           </form>
@@ -129,7 +121,7 @@ function YearsScreen() {
       </Card>
 
       <section className="space-y-3">
-        {years.isLoading ? <p className="text-sm">Loading years...</p> : null}
+        {years.isLoading ? <p className="text-sm">{t("adminYears.loading")}</p> : null}
         {years.data?.years.map((year) => (
           <Card key={year.id}>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6 text-sm">
@@ -137,14 +129,21 @@ function YearsScreen() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xl font-bold">{year.label}</span>
                   {year.isActive ? (
-                    <span className="nb-tag nb-tag--green">active</span>
+                    <span className="nb-tag nb-tag--green">{t("adminYears.active")}</span>
                   ) : (
-                    <span className="nb-tag">inactive</span>
+                    <span className="nb-tag">{t("adminYears.inactive")}</span>
                   )}
                 </div>
                 <p className="text-muted-foreground">
-                  {formatDate(year.startsOn)} – {formatDate(year.endsOn)} · {year.applications}{" "}
-                  applications · {year.allocations} allocations
+                  {t("adminYears.range", {
+                    start: formatDate(year.startsOn, locale),
+                    end: formatDate(year.endsOn, locale),
+                  })}{" "}
+                  ·{" "}
+                  {t("adminYears.counts", {
+                    applications: year.applications,
+                    allocations: year.allocations,
+                  })}
                 </p>
               </div>
               {!year.isActive ? (
@@ -153,17 +152,13 @@ function YearsScreen() {
                   className="nb-btn--yellow"
                   disabled={activate.isPending}
                   onClick={() => {
-                    if (
-                      window.confirm(
-                        `Make ${year.label} the active academic year? The current year will be archived. Residents keep their beds.`,
-                      )
-                    ) {
+                    if (window.confirm(t("adminYears.activateConfirm", { label: year.label }))) {
                       setMessage(null);
                       activate.mutate({ yearId: year.id });
                     }
                   }}
                 >
-                  Make active
+                  {t("adminYears.makeActive")}
                 </Button>
               ) : null}
             </CardContent>

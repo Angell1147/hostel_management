@@ -13,6 +13,8 @@ import {
 } from "@hostel/ui";
 import { QrImage } from "@/components/qr-image";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 const STATUS_CLASS: Record<string, string> = {
   pending: "nb-tag nb-tag--yellow",
@@ -26,17 +28,6 @@ const STATUS_CLASS: Record<string, string> = {
 
 function statusClass(status: string) {
   return STATUS_CLASS[status] ?? "nb-tag";
-}
-
-function formatDateTime(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 function toInputValue(date: Date) {
@@ -53,6 +44,7 @@ function defaultReturnAt() {
 }
 
 export default function OutpassPage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const mine = trpc.security.outpass.mine.useQuery(undefined, { retry: false });
@@ -68,7 +60,7 @@ export default function OutpassPage() {
 
   const create = trpc.security.outpass.create.useMutation({
     onSuccess: () => {
-      setMessage("Outpass request submitted. A Warden or Rector must approve it before the gate scan.");
+      setMessage(t("pass.submitted"));
       setDestination("");
       setPlaceOfStay("");
       setReason("");
@@ -77,7 +69,9 @@ export default function OutpassPage() {
   });
 
   if (mine.isLoading || me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Loading outpass account...</main>;
+    return (
+      <main className="mx-auto max-w-5xl px-6 py-12">{t("pass.loading")}</main>
+    );
   }
 
   if (mine.error) {
@@ -86,16 +80,18 @@ export default function OutpassPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{unauthorized ? "Sign in required" : "Could not load outpasses"}</CardTitle>
+            <CardTitle>
+              {unauthorized ? t("shared.signInRequired") : t("pass.couldNotLoad")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>
               {unauthorized
-                ? "Sign in with a student account to request an outpass."
+                ? t("pass.signInToRequest")
                 : mine.error.message}
             </p>
             <Link className="nb-btn nb-btn--primary" href={unauthorized ? "/login" : "/dashboard"}>
-              {unauthorized ? "Go to sign in" : "Back to dashboard"}
+              {unauthorized ? t("shared.goToSignIn") : t("shared.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -112,18 +108,16 @@ export default function OutpassPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M4 - Security</p>
-        <h1 className="text-3xl font-bold tracking-tight">Outpass & gate pass</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Request a leave pass, show the signed QR at the gate, and return with the same code.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("pass.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("pass.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("pass.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           {roles.includes("warden") || roles.includes("rector") || roles.includes("administrator") ? (
             <Link className="nb-link" href="/security">
-              Security desk
+              {t("pass.securityDesk")}
             </Link>
           ) : null}
         </div>
@@ -143,89 +137,89 @@ export default function OutpassPage() {
       <section className="grid gap-4 md:grid-cols-3">
         <Card className="nb-card--paper">
           <CardHeader>
-            <CardTitle>Curfew</CardTitle>
+            <CardTitle>{t("pass.curfew")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
             <p className="text-2xl font-bold">{data.curfew.curfewTime}</p>
             <p className="font-medium">
-              {data.curfew.isWeekend ? "Weekend" : "Weekday"} ({data.curfew.day})
+              {data.curfew.isWeekend ? t("pass.weekend") : t("pass.weekday")} ({data.curfew.day})
             </p>
             <p className={data.curfew.afterCurfew ? "nb-tag nb-tag--red" : "nb-tag nb-tag--green"}>
-              {data.curfew.afterCurfew ? "after curfew" : "inside curfew"}
+              {data.curfew.afterCurfew ? t("pass.afterCurfew") : t("pass.insideCurfew")}
             </p>
           </CardContent>
         </Card>
         <Card className="nb-card--paper">
           <CardHeader>
-            <CardTitle>Last gate return</CardTitle>
+            <CardTitle>{t("pass.lastGateReturn")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
-            <p className="font-bold">{formatDateTime(data.lastReturnAt)}</p>
-            <p className="text-muted-foreground">The latest RETURN scan on record.</p>
+            <p className="font-bold">{formatDateTime(data.lastReturnAt, locale, true)}</p>
+            <p className="text-muted-foreground">{t("pass.latestReturn")}</p>
           </CardContent>
         </Card>
         <Card className="nb-card--paper">
           <CardHeader>
-            <CardTitle>Hostel</CardTitle>
+            <CardTitle>{t("shared.hostel")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <p className="font-bold">
-              {data.hostel ? `${data.hostel.hostelCode} - ${data.hostel.hostelName}` : "No active allocation"}
+              {data.hostel ? `${data.hostel.hostelCode} - ${data.hostel.hostelName}` : t("pass.noActiveAllocation")}
             </p>
             <p className="text-muted-foreground">
-              {data.active ? `Active pass: ${data.active.status}` : "No active outpass"}
+              {data.active ? t("pass.activePass", { status: data.active.status }) : t("pass.noActiveOutpass")}
             </p>
           </CardContent>
         </Card>
       </section>
 
       {isStaffOnly ? (
-        <p className="nb-alert">Staff accounts do not request student outpasses.</p>
+        <p className="nb-alert">{t("pass.staffNoRequest")}</p>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>New outpass request</CardTitle>
+            <CardTitle>{t("pass.newRequest")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="destination">Destination</Label>
+                <Label htmlFor="destination">{t("pass.destination")}</Label>
                 <Input
                   id="destination"
                   value={destination}
                   onChange={(event) => setDestination(event.target.value)}
-                  placeholder="City / area"
+                  placeholder={t("pass.destinationPlaceholder")}
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="placeOfStay">Place of stay</Label>
+                <Label htmlFor="placeOfStay">{t("pass.placeOfStay")}</Label>
                 <Input
                   id="placeOfStay"
                   value={placeOfStay}
                   onChange={(event) => setPlaceOfStay(event.target.value)}
-                  placeholder="Address or hotel"
+                  placeholder={t("pass.placeOfStayPlaceholder")}
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="guardianName">Guardian name</Label>
+                <Label htmlFor="guardianName">{t("pass.guardianName")}</Label>
                 <Input
                   id="guardianName"
                   value={guardianName}
                   onChange={(event) => setGuardianName(event.target.value)}
-                  placeholder={data.guardian?.name ?? "Guardian name"}
+                  placeholder={data.guardian?.name ?? t("pass.guardianName")}
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="guardianPhone">Guardian phone</Label>
+                <Label htmlFor="guardianPhone">{t("pass.guardianPhone")}</Label>
                 <Input
                   id="guardianPhone"
                   value={guardianPhone}
                   onChange={(event) => setGuardianPhone(event.target.value)}
-                  placeholder={data.guardian?.phone1 ?? "10-digit phone"}
+                  placeholder={data.guardian?.phone1 ?? t("pass.guardianPhonePlaceholder")}
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="leaveAt">Leaving at</Label>
+                <Label htmlFor="leaveAt">{t("pass.leaveAt")}</Label>
                 <Input
                   id="leaveAt"
                   type="datetime-local"
@@ -234,7 +228,7 @@ export default function OutpassPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="expectedReturnAt">Expected return</Label>
+                <Label htmlFor="expectedReturnAt">{t("pass.expectedReturn")}</Label>
                 <Input
                   id="expectedReturnAt"
                   type="datetime-local"
@@ -243,13 +237,13 @@ export default function OutpassPage() {
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="reason">Reason</Label>
+                <Label htmlFor="reason">{t("shared.reason")}</Label>
                 <textarea
                   id="reason"
                   className="nb-input min-h-24"
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder="Why are you leaving the hostel?"
+                  placeholder={t("pass.reasonPlaceholder")}
                 />
               </div>
             </div>
@@ -268,7 +262,7 @@ export default function OutpassPage() {
                 })
               }
             >
-              {create.isPending ? "Submitting..." : "Request outpass"}
+              {create.isPending ? t("shared.submitting") : t("pass.requestOutpass")}
             </Button>
           </CardContent>
         </Card>
@@ -276,11 +270,11 @@ export default function OutpassPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>My outpasses</CardTitle>
+          <CardTitle>{t("pass.myOutpasses")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {data.passes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No outpasses yet.</p>
+            <p className="text-sm text-muted-foreground">{t("pass.noneYet")}</p>
           ) : (
             data.passes.map((pass) => (
               <div key={pass.id} className="border-2 border-nb-black bg-white p-4">
@@ -292,24 +286,33 @@ export default function OutpassPage() {
                     </div>
                     <p className="text-sm">{pass.reason}</p>
                     <p className="text-xs font-medium text-muted-foreground">
-                      Leave {formatDateTime(pass.leaveAt)} · Return {formatDateTime(pass.expectedReturnAt)}
+                      {t("pass.leaveReturn", {
+                        leaveTime: formatDateTime(pass.leaveAt, locale),
+                        returnTime: formatDateTime(pass.expectedReturnAt, locale),
+                      })}
                     </p>
                     <p className="text-xs font-medium text-muted-foreground">
-                      Stay: {pass.placeOfStay} · Guardian: {pass.guardianName} ({pass.guardianPhone})
+                      {t("pass.stayGuardian", {
+                        place: pass.placeOfStay,
+                        name: pass.guardianName,
+                        phone: pass.guardianPhone,
+                      })}
                     </p>
                     {pass.decisionRemark ? (
-                      <p className="text-xs font-bold">Remark: {pass.decisionRemark}</p>
+                      <p className="text-xs font-bold">
+                        {t("pass.remark", { remark: pass.decisionRemark })}
+                      </p>
                     ) : null}
                   </div>
                   {pass.qrToken ? (
                     <div className="flex flex-col items-center gap-2">
-                      <QrImage value={pass.qrToken} size={170} label="Outpass QR" />
+                      <QrImage value={pass.qrToken} size={170} label={t("pass.qrLabel")} />
                       <p className="max-w-44 break-all text-center text-[10px] text-muted-foreground">
                         {pass.qrToken}
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-muted-foreground">QR appears after approval.</p>
+                    <p className="text-xs text-muted-foreground">{t("pass.qrAfterApproval")}</p>
                   )}
                 </div>
                 {pass.gates.length > 0 ? (
@@ -317,7 +320,9 @@ export default function OutpassPage() {
                     {pass.gates.map((gate) => (
                       <li key={gate.id} className="flex justify-between gap-2">
                         <span className="font-bold uppercase">{gate.direction}</span>
-                        <span className="text-muted-foreground">{formatDateTime(gate.scannedAt)}</span>
+                        <span className="text-muted-foreground">
+                          {formatDateTime(gate.scannedAt, locale, true)}
+                        </span>
                       </li>
                     ))}
                   </ul>

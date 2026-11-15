@@ -13,6 +13,7 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
+import { useLocale } from "@/lib/locale";
 
 const DAYS = [
   "Monday",
@@ -24,7 +25,18 @@ const DAYS = [
   "Sunday",
 ];
 
+const DAY_KEYS = [
+  "mess.monday",
+  "mess.tuesday",
+  "mess.wednesday",
+  "mess.thursday",
+  "mess.friday",
+  "mess.saturday",
+  "mess.sunday",
+] as const;
+
 function MessQr({ token }: { token: string }) {
+  const { t } = useLocale();
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,7 +61,7 @@ function MessQr({ token }: { token: string }) {
   if (!src) {
     return (
       <div className="grid h-60 w-60 place-items-center border-4 border-nb-black bg-nb-paper text-sm">
-        Generating QR...
+        {t("mess.generatingQr")}
       </div>
     );
   }
@@ -57,7 +69,7 @@ function MessQr({ token }: { token: string }) {
   return (
     <img
       src={src}
-      alt="Mess card QR"
+      alt={t("mess.messCardQrAlt")}
       className="h-60 w-60 border-4 border-nb-black"
     />
   );
@@ -68,6 +80,7 @@ function todayClient() {
 }
 
 export default function MessPage() {
+  const { t } = useLocale();
   const mine = trpc.mess.mine.useQuery(undefined, { retry: false });
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const menu = trpc.mess.menuCurrent.useQuery(undefined, { retry: false });
@@ -82,7 +95,7 @@ export default function MessPage() {
 
   const subscribe = trpc.mess.subscribe.useMutation({
     onSuccess: () => {
-      setMessage("Mess subscription saved.");
+      setMessage(t("mess.subscriptionSaved"));
       utils.mess.mine.invalidate();
     },
   });
@@ -106,7 +119,7 @@ export default function MessPage() {
   if (mine.isLoading || me.isLoading) {
     return (
       <main className="mx-auto max-w-5xl px-6 py-12">
-        Loading mess account...
+        {t("mess.loadingMessAccount")}
       </main>
     );
   }
@@ -126,19 +139,19 @@ export default function MessPage() {
         <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
           <Card>
             <CardHeader>
-              <CardTitle>Staff account</CardTitle>
+              <CardTitle>{t("mess.staffAccount")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <p>The mess card and subscriptions are for student accounts.</p>
+              <p>{t("mess.staffAccountNote")}</p>
               <div className="flex flex-wrap gap-2">
                 <Link className="nb-btn nb-btn--primary" href="/dashboard">
-                  Dashboard
+                  {t("mess.dashboard")}
                 </Link>
                 {roles.includes("mess_staff") ||
                 roles.includes("mess_manager") ||
                 roles.includes("administrator") ? (
                   <Link className="nb-btn nb-btn--secondary" href="/mess/scan">
-                    Mess scanner
+                    {t("mess.messScanner")}
                   </Link>
                 ) : null}
                 {roles.includes("mess_manager") ||
@@ -147,7 +160,7 @@ export default function MessPage() {
                     className="nb-btn nb-btn--secondary"
                     href="/mess/manage"
                   >
-                    Mess manager
+                    {t("mess.messManager")}
                   </Link>
                 ) : null}
               </div>
@@ -163,21 +176,21 @@ export default function MessPage() {
           <CardHeader>
             <CardTitle>
               {unauthorized
-                ? "Sign in required"
-                : "Could not load mess details"}
+                ? t("mess.signInRequired")
+                : t("mess.loadError")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>
               {unauthorized
-                ? "Sign in with your student account to see your mess card."
+                ? t("mess.signInStudentNote")
                 : mine.error.message}
             </p>
             <Link
               className="nb-btn nb-btn--primary"
               href={unauthorized ? "/login" : "/dashboard"}
             >
-              {unauthorized ? "Go to sign in" : "Back to dashboard"}
+              {unauthorized ? t("mess.goToSignIn") : t("mess.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -199,14 +212,13 @@ export default function MessPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M2 - Mess</p>
-        <h1 className="text-3xl font-bold tracking-tight">Mess card</h1>
+        <p className="nb-tag nb-tag--yellow">{t("mess.moduleTag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("mess.messCard")}</h1>
         <p className="text-sm font-medium text-muted-foreground">
-          Show this QR at the mess counter. Your meal is recorded only when
-          staff scans it.
+          {t("mess.messCardSubtitle")}
         </p>
         <Link className="nb-link text-sm" href="/dashboard">
-          Back to dashboard
+          {t("mess.backToDashboard")}
         </Link>
       </header>
 
@@ -224,7 +236,7 @@ export default function MessPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Phone mess card</CardTitle>
+            <CardTitle>{t("mess.phoneMessCard")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-3 text-sm">
             <MessQr token={data.cardToken} />
@@ -234,28 +246,28 @@ export default function MessPage() {
               {data.profile.phone ? ` · ${data.profile.phone}` : ""}
             </p>
             <p className="text-center text-xs text-muted-foreground">
-              QR contains only a signed student code. No room number is shown.
+              {t("mess.qrNote")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Subscription</CardTitle>
+            <CardTitle>{t("mess.subscription")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="nb-row">
-              <span>Month</span>
+              <span>{t("mess.month")}</span>
               <span className="font-bold">{data.month}</span>
             </div>
             <div className="nb-row">
-              <span>Assigned mess</span>
+              <span>{t("mess.assignedMess")}</span>
               <span className="font-bold">
-                {data.assignedMess?.name ?? "Mess-only / choose"}
+                {data.assignedMess?.name ?? t("mess.messOnlyChoose")}
               </span>
             </div>
             <div className="nb-row">
-              <span>Subscription</span>
+              <span>{t("mess.subscription")}</span>
               <span
                 className={
                   data.subscription
@@ -265,17 +277,19 @@ export default function MessPage() {
               >
                 {data.subscription
                   ? data.subscription.mess.name
-                  : "not subscribed"}
+                  : t("mess.notSubscribed")}
               </span>
             </div>
             <div className="nb-row">
-              <span>Rate</span>
+              <span>{t("mess.rate")}</span>
               <span className="font-bold">
-                {data.mess ? `₹${data.mess.dailyRate}/day` : "-"}
+                {data.mess
+                  ? t("mess.rateValue", { rate: data.mess.dailyRate })
+                  : "-"}
               </span>
             </div>
             <div className="nb-row">
-              <span>Window</span>
+              <span>{t("mess.window")}</span>
               <span
                 className={
                   data.mess?.subscriptionOpen
@@ -283,7 +297,7 @@ export default function MessPage() {
                     : "nb-tag"
                 }
               >
-                {data.mess?.subscriptionOpen ? "open" : "closed"}
+                {data.mess?.subscriptionOpen ? t("mess.open") : t("mess.closed")}
               </span>
             </div>
 
@@ -291,14 +305,14 @@ export default function MessPage() {
               <div className="space-y-2 border-t-2 border-nb-black pt-3">
                 {!data.assignedMess && data.availableMesses.length > 0 ? (
                   <div className="space-y-1">
-                    <Label htmlFor="mess-choice">Choose a mess</Label>
+                    <Label htmlFor="mess-choice">{t("mess.chooseMess")}</Label>
                     <select
                       id="mess-choice"
                       className="nb-input"
                       value={selectedMess}
                       onChange={(event) => setSelectedMess(event.target.value)}
                     >
-                      <option value="">Select mess</option>
+                      <option value="">{t("mess.selectMess")}</option>
                       {data.availableMesses.map((mess) => (
                         <option key={mess.id} value={mess.id}>
                           {mess.name}
@@ -320,13 +334,12 @@ export default function MessPage() {
                   }
                 >
                   {subscribe.isPending
-                    ? "Saving..."
-                    : "Subscribe for this month"}
+                    ? t("mess.saving")
+                    : t("mess.subscribeThisMonth")}
                 </Button>
                 {!data.mess?.subscriptionOpen ? (
                   <p className="text-xs text-muted-foreground">
-                    The Mess Manager must open the monthly subscription window
-                    first.
+                    {t("mess.subscriptionWindowNote")}
                   </p>
                 ) : null}
               </div>
@@ -338,7 +351,7 @@ export default function MessPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Next meal</CardTitle>
+            <CardTitle>{t("mess.nextMeal")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             {data.nextMeal ? (
@@ -351,13 +364,16 @@ export default function MessPage() {
                 </p>
                 <p>
                   {data.nextMeal.windowOpen
-                    ? "Window is open now."
-                    : `Starts in ${Math.floor(data.nextMeal.startsInMinutes / 60)}h ${data.nextMeal.startsInMinutes % 60}m.`}
+                    ? t("mess.windowOpenNow")
+                    : t("mess.startsIn", {
+                        hours: Math.floor(data.nextMeal.startsInMinutes / 60),
+                        minutes: data.nextMeal.startsInMinutes % 60,
+                      })}
                 </p>
               </div>
             ) : (
               <p className="text-muted-foreground">
-                Subscribe to a mess to see meal windows.
+                {t("mess.subscribeToSeeMeals")}
               </p>
             )}
           </CardContent>
@@ -365,11 +381,11 @@ export default function MessPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Today&apos;s scans</CardTitle>
+            <CardTitle>{t("mess.todaysScans")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {data.todayScans.length === 0 ? (
-              <p className="text-muted-foreground">No scans recorded today.</p>
+              <p className="text-muted-foreground">{t("mess.noScansToday")}</p>
             ) : (
               data.todayScans.map((scan) => (
                 <div key={scan.id} className="nb-row">
@@ -393,17 +409,17 @@ export default function MessPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>This week&apos;s menu</CardTitle>
+            <CardTitle>{t("mess.thisWeekMenu")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {!currentMenu?.menu ? (
-              <p className="text-muted-foreground">No menu published yet.</p>
+              <p className="text-muted-foreground">{t("mess.noMenuPublished")}</p>
             ) : (
               <>
                 <p className="font-bold">
                   {currentMenu.menu.title}
                   {currentMenu.menu.weekStart
-                    ? ` · week of ${currentMenu.menu.weekStart}`
+                    ? t("mess.weekOf", { date: currentMenu.menu.weekStart })
                     : ""}
                 </p>
                 <div className="space-y-2">
@@ -414,7 +430,7 @@ export default function MessPage() {
                     if (dayItems.length === 0) return null;
                     return (
                       <div key={day} className="border-2 border-nb-black p-2">
-                        <p className="font-bold">{day}</p>
+                        <p className="font-bold">{t(DAY_KEYS[index]!)}</p>
                         <ul className="space-y-1">
                           {dayItems.map((item) => (
                             <li
@@ -434,7 +450,7 @@ export default function MessPage() {
                                     : "nb-tag nb-tag--red"
                                 }
                               >
-                                {item.isVeg ? "veg" : "non-veg"}
+                                {item.isVeg ? t("mess.veg") : t("mess.nonVeg")}
                               </span>
                             </li>
                           ))}
@@ -450,12 +466,12 @@ export default function MessPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Mess leaves</CardTitle>
+            <CardTitle>{t("mess.messLeaves")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="leave-from">From</Label>
+                <Label htmlFor="leave-from">{t("mess.from")}</Label>
                 <Input
                   id="leave-from"
                   type="date"
@@ -464,7 +480,7 @@ export default function MessPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="leave-to">To</Label>
+                <Label htmlFor="leave-to">{t("mess.to")}</Label>
                 <Input
                   id="leave-to"
                   type="date"
@@ -474,7 +490,7 @@ export default function MessPage() {
               </div>
             </div>
             <Input
-              placeholder="Reason (optional)"
+              placeholder={t("mess.reasonOptional")}
               value={leaveReason}
               onChange={(event) => setLeaveReason(event.target.value)}
             />
@@ -489,16 +505,15 @@ export default function MessPage() {
                 })
               }
             >
-              {createLeave.isPending ? "Submitting..." : "Apply for leave"}
+              {createLeave.isPending ? t("mess.submitting") : t("mess.applyForLeave")}
             </Button>
             <p className="text-xs text-muted-foreground">
-              Up to 5 leave days per month auto-approve. Beyond that the Mess
-              Manager decides, and refunds stay capped.
+              {t("mess.leavePolicyNote")}
             </p>
 
             <div className="space-y-2 border-t-2 border-nb-black pt-3">
               {data.leaves.length === 0 ? (
-                <p className="text-muted-foreground">No leave requests.</p>
+                <p className="text-muted-foreground">{t("mess.noLeaveRequests")}</p>
               ) : (
                 data.leaves.map((leave) => (
                   <div
@@ -507,7 +522,10 @@ export default function MessPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold">
-                        {leave.fromDate} to {leave.toDate}
+                        {t("mess.dateRange", {
+                          from: leave.fromDate,
+                          to: leave.toDate,
+                        })}
                       </span>
                       <span className="nb-tag">{leave.status}</span>
                     </div>
@@ -525,7 +543,7 @@ export default function MessPage() {
                           cancelLeave.mutate({ leaveId: leave.id })
                         }
                       >
-                        Cancel
+                        {t("mess.cancel")}
                       </Button>
                     ) : null}
                   </div>
@@ -538,11 +556,11 @@ export default function MessPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Mess bills</CardTitle>
+          <CardTitle>{t("mess.messBills")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {(bills.data ?? []).length === 0 ? (
-            <p className="text-muted-foreground">No bills generated yet.</p>
+            <p className="text-muted-foreground">{t("mess.noBills")}</p>
           ) : (
             (bills.data ?? []).map((row) => (
               <div
@@ -566,17 +584,22 @@ export default function MessPage() {
                   </span>
                 </div>
                 <p>
-                  {row.bill.daysInMonth} days × ₹{row.bill.dailyRate} · refund ₹
-                  {row.bill.refund}
+                  {t("mess.billFormula", {
+                    days: row.bill.daysInMonth,
+                    rate: row.bill.dailyRate,
+                    refund: row.bill.refund,
+                  })}
                 </p>
-                <p className="text-lg font-bold">Payable ₹{row.bill.payable}</p>
+                <p className="text-lg font-bold">
+                  {t("mess.payable", { amount: row.bill.payable })}
+                </p>
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
                   onClick={() => window.print()}
                 >
-                  Print bill
+                  {t("mess.printBill")}
                 </Button>
               </div>
             ))

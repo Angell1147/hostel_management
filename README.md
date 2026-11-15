@@ -18,7 +18,7 @@ A web app for the VJTI college hostels (Blocks A, E, C, D and PG, and three mess
 | **Notifications** | A bell on every page shows updates such as offers, outpass decisions, bills, receipts, new notices, replies and approvals waiting for staff. |
 | **Admin tools** | The Administrator assigns staff roles, disables accounts, browses the audit log of staff actions, and manages academic years. |
 
-In progress: Marathi/Hindi translations and final polish.
+
 
 ## Roles
 
@@ -44,7 +44,8 @@ pnpm install
 
 cp .env.example .env
 cp .env.example apps/web/.env.local
-# fill in DATABASE_URL, DIRECT_URL and BETTER_AUTH_SECRET
+# fill in DATABASE_URL, DIRECT_URL, BETTER_AUTH_SECRET and the SUPABASE_URL / SUPABASE_ANON_KEY pair
+# (see docs/EMAIL.md for email-code delivery)
 
 pnpm db:migrate             # create the database tables
 pnpm db:seed                # hostels, rooms, messes and staff accounts
@@ -90,4 +91,5 @@ docs/             Design and project documentation
 - `SRS.pdf`: software requirements specification
 - `docs/DESIGN.md`: detailed design and decision log
 - `docs/MODULES.md`: routes, rules and test scripts for each module
+- `docs/DATA-IMPORT.md`: adding current students in bulk and assigning them to hostels
 - `docs/HANDOFF.md`: current status and next steps

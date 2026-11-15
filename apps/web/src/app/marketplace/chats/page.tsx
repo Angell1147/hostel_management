@@ -4,18 +4,11 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
-
-function formatDateTime(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 export default function MarketplaceChatsPage() {
+  const { t, locale } = useLocale();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
   const isStudent = hasStudentRole(roles);
@@ -26,7 +19,7 @@ export default function MarketplaceChatsPage() {
   });
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-4xl px-6 py-12">Loading chats...</main>;
+    return <main className="mx-auto max-w-4xl px-6 py-12">{t("chats.loading")}</main>;
   }
 
   if (me.error || !isStudent) {
@@ -34,12 +27,14 @@ export default function MarketplaceChatsPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Student account required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("shared.signInRequired") : t("sell.studentRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>Marketplace chats are student-only.</p>
+            <p>{t("chats.studentOnly")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/marketplace"}>
-              {me.error ? "Go to sign in" : "Back to marketplace"}
+              {me.error ? t("shared.goToSignIn") : t("sell.backToMarket")}
             </Link>
           </CardContent>
         </Card>
@@ -52,22 +47,22 @@ export default function MarketplaceChatsPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M6 - Marketplace chats</p>
-        <h1 className="text-3xl font-bold tracking-tight">Chats</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Private 1:1 listing chats. This page refreshes every 10 seconds.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("chats.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("chats.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("chats.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/marketplace">
-            Marketplace
+            {t("chats.marketplace")}
           </Link>
           <Link className="nb-link" href="/marketplace/mine">
-            My listings
+            {t("chats.myListings")}
           </Link>
           <Link className="nb-link" href="/dashboard">
-            Dashboard
+            {t("chats.dashboard")}
           </Link>
-          {unread > 0 ? <span className="nb-tag nb-tag--red">{unread} unread</span> : null}
+          {unread > 0 ? (
+            <span className="nb-tag nb-tag--red">{t("chats.unread", { count: unread })}</span>
+          ) : null}
         </div>
       </header>
 
@@ -75,12 +70,12 @@ export default function MarketplaceChatsPage() {
       {threads.data?.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>No chats yet</CardTitle>
+            <CardTitle>{t("chats.none")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="text-muted-foreground">Message a seller from any listing.</p>
+            <p className="text-muted-foreground">{t("chats.noneBody")}</p>
             <Link className="nb-btn nb-btn--primary" href="/marketplace">
-              Browse marketplace
+              {t("chats.browse")}
             </Link>
           </CardContent>
         </Card>
@@ -93,14 +88,18 @@ export default function MarketplaceChatsPage() {
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="nb-tag">Block {thread.hostelCode}</span>
+                    <span className="nb-tag">
+                      {t("chats.block", { code: thread.hostelCode })}
+                    </span>
                     {thread.unread > 0 ? (
-                      <span className="nb-tag nb-tag--red">{thread.unread} new</span>
+                      <span className="nb-tag nb-tag--red">
+                        {t("chats.newCount", { count: thread.unread })}
+                      </span>
                     ) : null}
-                    {!thread.chatOpen ? <span className="nb-tag">closed</span> : null}
+                    {!thread.chatOpen ? <span className="nb-tag">{t("chats.closed")}</span> : null}
                   </div>
                   <span className="text-xs font-medium text-muted-foreground">
-                    {formatDateTime(thread.lastMessageAt ?? thread.updatedAt)}
+                    {formatDateTime(thread.lastMessageAt ?? thread.updatedAt, locale)}
                   </span>
                 </div>
                 <CardTitle className="pt-1">{thread.listingTitle}</CardTitle>
@@ -114,13 +113,13 @@ export default function MarketplaceChatsPage() {
                   />
                 ) : (
                   <div className="flex h-16 w-16 items-center justify-center border-2 border-nb-black bg-nb-yellow/40 text-[10px] font-bold">
-                    No photo
+                    {t("chats.noPhoto")}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{thread.otherName}</p>
                   <p className="line-clamp-2 text-muted-foreground">
-                    {thread.lastMessage ?? "No messages yet"}
+                    {thread.lastMessage ?? t("chats.noMessages")}
                   </p>
                 </div>
               </CardContent>

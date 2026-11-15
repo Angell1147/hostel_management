@@ -4,18 +4,8 @@ import { useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { AdminGate, AdminHeader } from "@/components/admin-gate";
 import { trpc } from "@/lib/trpc";
-
-const ROLE_LABEL: Record<string, string> = {
-  student: "Student",
-  allocator: "Allocator",
-  warden: "Warden",
-  rector: "Rector",
-  mess_manager: "Mess Manager",
-  mess_staff: "Mess Staff",
-  accountant: "Accountant",
-  watchman: "Watchman",
-  administrator: "Administrator",
-};
+import { useLocale } from "@/lib/locale";
+import { formatDate } from "@/lib/format";
 
 type ManagedRole =
   | "allocator"
@@ -27,23 +17,28 @@ type ManagedRole =
   | "watchman"
   | "administrator";
 
-function formatDate(value: string | Date) {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string) => void }) {
+  const { t } = useLocale();
   const utils = trpc.useUtils();
   const options = trpc.admin.scopeOptions.useQuery();
   const [role, setRole] = useState<ManagedRole>("warden");
   const [scopeId, setScopeId] = useState("");
 
+  function roleLabel(value: string) {
+    if (value === "student") return t("adminRoles.roleStudent");
+    if (value === "allocator") return t("adminRoles.roleAllocator");
+    if (value === "warden") return t("adminRoles.roleWarden");
+    if (value === "rector") return t("adminRoles.roleRector");
+    if (value === "mess_manager") return t("adminRoles.roleMessManager");
+    if (value === "mess_staff") return t("adminRoles.roleMessStaff");
+    if (value === "accountant") return t("adminRoles.roleAccountant");
+    if (value === "watchman") return t("adminRoles.roleWatchman");
+    return t("adminRoles.roleAdministrator");
+  }
+
   const assign = trpc.admin.assignRole.useMutation({
     onSuccess: () => {
-      onDone(`${ROLE_LABEL[role]} role assigned.`);
+      onDone(t("adminRoles.assigned", { role: roleLabel(role) }));
       setScopeId("");
       utils.admin.users.invalidate();
     },
@@ -52,7 +47,10 @@ function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string)
   const scope = options.data?.roles.find((row) => row.role === role)?.scope ?? "global";
   const scopeChoices =
     scope === "hostel"
-      ? (options.data?.hostels ?? []).map((row) => ({ id: row.id, label: `Block ${row.code}` }))
+      ? (options.data?.hostels ?? []).map((row) => ({
+          id: row.id,
+          label: `${t("adminRoles.block")} ${row.code}`,
+        }))
       : scope === "mess"
         ? (options.data?.messes ?? []).map((row) => ({ id: row.id, label: row.name }))
         : scope === "zone"
@@ -74,7 +72,7 @@ function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string)
       }}
     >
       <div className="space-y-1">
-        <Label htmlFor={`role-${userId}`}>Add role</Label>
+        <Label htmlFor={`role-${userId}`}>{t("adminRoles.addRole")}</Label>
         <select
           id={`role-${userId}`}
           className="nb-input"
@@ -86,7 +84,7 @@ function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string)
         >
           {(options.data?.roles ?? []).map((row) => (
             <option key={row.role} value={row.role}>
-              {ROLE_LABEL[row.role]}
+              {roleLabel(row.role)}
             </option>
           ))}
         </select>
@@ -94,7 +92,11 @@ function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string)
       {scope !== "global" ? (
         <div className="space-y-1">
           <Label htmlFor={`scope-${userId}`}>
-            {scope === "hostel" ? "Block" : scope === "mess" ? "Mess" : "Zone"}
+            {scope === "hostel"
+              ? t("adminRoles.block")
+              : scope === "mess"
+                ? t("adminRoles.mess")
+                : t("adminRoles.zone")}
           </Label>
           <select
             id={`scope-${userId}`}
@@ -103,7 +105,7 @@ function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string)
             onChange={(event) => setScopeId(event.target.value)}
             required
           >
-            <option value="">Choose...</option>
+            <option value="">{t("adminRoles.choose")}</option>
             {scopeChoices.map((choice) => (
               <option key={choice.id} value={choice.id}>
                 {choice.label}
@@ -112,10 +114,10 @@ function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string)
           </select>
         </div>
       ) : (
-        <p className="pb-2 text-xs text-muted-foreground">Applies to all hostels.</p>
+        <p className="pb-2 text-xs text-muted-foreground">{t("adminRoles.appliesAll")}</p>
       )}
       <Button type="submit" className="nb-btn--sm" disabled={assign.isPending}>
-        {assign.isPending ? "Assigning..." : "Assign"}
+        {assign.isPending ? t("adminRoles.assigning") : t("adminRoles.assign")}
       </Button>
       {assign.error ? <p className="nb-alert w-full">{assign.error.message}</p> : null}
     </form>
@@ -123,11 +125,24 @@ function AssignForm({ userId, onDone }: { userId: string; onDone: (text: string)
 }
 
 function RolesScreen() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [includeStudents, setIncludeStudents] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  function roleLabel(value: string) {
+    if (value === "student") return t("adminRoles.roleStudent");
+    if (value === "allocator") return t("adminRoles.roleAllocator");
+    if (value === "warden") return t("adminRoles.roleWarden");
+    if (value === "rector") return t("adminRoles.roleRector");
+    if (value === "mess_manager") return t("adminRoles.roleMessManager");
+    if (value === "mess_staff") return t("adminRoles.roleMessStaff");
+    if (value === "accountant") return t("adminRoles.roleAccountant");
+    if (value === "watchman") return t("adminRoles.roleWatchman");
+    return t("adminRoles.roleAdministrator");
+  }
 
   const users = trpc.admin.users.useQuery({
     query: submittedQuery,
@@ -137,13 +152,15 @@ function RolesScreen() {
 
   const revoke = trpc.admin.revokeRole.useMutation({
     onSuccess: () => {
-      setMessage("Role revoked.");
+      setMessage(t("adminRoles.revoked"));
       utils.admin.users.invalidate();
     },
   });
   const setDisabled = trpc.admin.setDisabled.useMutation({
     onSuccess: (_data, variables) => {
-      setMessage(variables.disabled ? "Account disabled and signed out." : "Account re-enabled.");
+      setMessage(
+        variables.disabled ? t("adminRoles.accountDisabled") : t("adminRoles.accountReenabled"),
+      );
       utils.admin.users.invalidate();
     },
   });
@@ -152,14 +169,11 @@ function RolesScreen() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
-      <AdminHeader
-        title="Roles & accounts"
-        subtitle="Assign staff roles to existing accounts. Every change is audit-logged."
-      />
+      <AdminHeader title={t("adminRoles.title")} subtitle={t("adminRoles.subtitle")} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Find a person</CardTitle>
+          <CardTitle>{t("adminRoles.findTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -170,7 +184,7 @@ function RolesScreen() {
             }}
           >
             <div className="min-w-[16rem] flex-1 space-y-1">
-              <Label htmlFor="userQuery">Name or email</Label>
+              <Label htmlFor="userQuery">{t("adminRoles.nameOrEmail")}</Label>
               <Input
                 id="userQuery"
                 value={query}
@@ -184,14 +198,11 @@ function RolesScreen() {
                 checked={includeStudents}
                 onChange={(event) => setIncludeStudents(event.target.checked)}
               />
-              Include students
+              {t("adminRoles.includeStudents")}
             </label>
-            <Button type="submit">Search</Button>
+            <Button type="submit">{t("adminRoles.search")}</Button>
           </form>
-          <p className="pt-3 text-xs text-muted-foreground">
-            Roles can only be given to accounts that already exist. Staff accounts currently come
-            from the seed script. To give a student account a staff role, tick “Include students”.
-          </p>
+          <p className="pt-3 text-xs text-muted-foreground">{t("adminRoles.seedNote")}</p>
         </CardContent>
       </Card>
 
@@ -202,14 +213,14 @@ function RolesScreen() {
       ) : null}
       {mutationError ? <p className="nb-alert">{mutationError.message}</p> : null}
       {users.error ? <p className="nb-alert">{users.error.message}</p> : null}
-      {users.isLoading ? <p className="text-sm">Loading people...</p> : null}
+      {users.isLoading ? <p className="text-sm">{t("adminRoles.loading")}</p> : null}
       {users.data?.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>No matches</CardTitle>
+            <CardTitle>{t("adminRoles.noMatches")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Try a different name or email, or include students.
+            {t("adminRoles.noMatchesBody")}
           </CardContent>
         </Card>
       ) : null}
@@ -220,22 +231,28 @@ function RolesScreen() {
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
                 {row.disabledAt ? (
-                  <span className="nb-tag nb-tag--red">disabled</span>
+                  <span className="nb-tag nb-tag--red">{t("adminRoles.disabled")}</span>
                 ) : (
-                  <span className="nb-tag nb-tag--green">active</span>
+                  <span className="nb-tag nb-tag--green">{t("adminRoles.active")}</span>
                 )}
-                {row.isSelf ? <span className="nb-tag nb-tag--yellow">you</span> : null}
+                {row.isSelf ? (
+                  <span className="nb-tag nb-tag--yellow">{t("adminRoles.you")}</span>
+                ) : null}
               </div>
               <CardTitle className="pt-1">{row.name}</CardTitle>
               <p className="text-sm text-muted-foreground">
-                {row.email} · joined {formatDate(row.createdAt)}
-                {row.disabledAt ? ` · disabled ${formatDate(row.disabledAt)}` : ""}
+                {row.email} · {t("adminRoles.joined", { date: formatDate(row.createdAt, locale) })}
+                {row.disabledAt
+                  ? ` · ${t("adminRoles.disabledOn", {
+                      date: formatDate(row.disabledAt, locale),
+                    })}`
+                  : ""}
               </p>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
               <ul className="space-y-2">
                 {row.assignments.length === 0 ? (
-                  <li className="text-muted-foreground">No roles.</li>
+                  <li className="text-muted-foreground">{t("adminRoles.noRoles")}</li>
                 ) : null}
                 {row.assignments.map((assignment) => (
                   <li
@@ -243,7 +260,7 @@ function RolesScreen() {
                     className="nb-row flex flex-wrap items-center justify-between gap-2"
                   >
                     <span>
-                      <span className="nb-tag">{ROLE_LABEL[assignment.role]}</span>{" "}
+                      <span className="nb-tag">{roleLabel(assignment.role)}</span>{" "}
                       <span className="font-medium">{assignment.scopeLabel}</span>
                     </span>
                     {assignment.role !== "student" ? (
@@ -254,7 +271,11 @@ function RolesScreen() {
                         onClick={() => {
                           if (
                             window.confirm(
-                              `Revoke ${ROLE_LABEL[assignment.role]} (${assignment.scopeLabel}) from ${row.name}?`,
+                              t("adminRoles.revokeConfirm", {
+                                role: roleLabel(assignment.role),
+                                scope: assignment.scopeLabel,
+                                name: row.name,
+                              }),
                             )
                           ) {
                             setMessage(null);
@@ -262,7 +283,7 @@ function RolesScreen() {
                           }
                         }}
                       >
-                        Revoke
+                        {t("adminRoles.revoke")}
                       </Button>
                     ) : null}
                   </li>
@@ -280,14 +301,14 @@ function RolesScreen() {
                     const disable = !row.disabledAt;
                     if (
                       !disable ||
-                      window.confirm(`Disable ${row.name}? They will be signed out immediately.`)
+                      window.confirm(t("adminRoles.disableConfirm", { name: row.name }))
                     ) {
                       setMessage(null);
                       setDisabled.mutate({ userId: row.id, disabled: disable });
                     }
                   }}
                 >
-                  {row.disabledAt ? "Re-enable account" : "Disable account"}
+                  {row.disabledAt ? t("adminRoles.reenable") : t("adminRoles.disableAccount")}
                 </Button>
               ) : null}
             </CardContent>

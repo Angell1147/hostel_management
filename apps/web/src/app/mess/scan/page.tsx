@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Html5Qrcode } from "html5-qrcode";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 const QUEUE_KEY = "hostel.messScanQueue";
 const MEALS = ["breakfast", "lunch", "dinner"] as const;
@@ -51,6 +53,7 @@ function writeQueue(queue: QueuedScan[]) {
 }
 
 export default function MessScanPage() {
+  const { t, locale } = useLocale();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
   const isAdmin = roles.includes("administrator");
@@ -92,7 +95,7 @@ export default function MessScanPage() {
     },
     onError: (error) => {
       if (!error.data) {
-        setNotice("Network unavailable. Scan queued on this device.");
+        setNotice(t("scan.networkUnavailable"));
       } else {
         setScanError(error.message);
         setScanResult(null);
@@ -136,7 +139,11 @@ export default function MessScanPage() {
     writeQueue(remaining);
     setPending(remaining.length);
     if (synced > 0) {
-      setNotice(`Synced ${synced} queued scan${synced === 1 ? "" : "s"}.`);
+      setNotice(
+        synced === 1
+          ? t("scan.syncedOne", { count: synced })
+          : t("scan.syncedMany", { count: synced }),
+      );
       utils.mess.managerOverview.invalidate();
     }
   }
@@ -187,7 +194,7 @@ export default function MessScanPage() {
           queue.push(payload);
           writeQueue(queue);
           setPending(queue.length);
-          setNotice("Network unavailable. Scan queued on this device.");
+          setNotice(t("scan.networkUnavailable"));
         }
       },
     });
@@ -211,7 +218,7 @@ export default function MessScanPage() {
       );
       setScanning(true);
     } catch (error) {
-      setCameraError(error instanceof Error ? error.message : "Camera could not start");
+      setCameraError(error instanceof Error ? error.message : t("scan.cameraError"));
       setScanning(false);
     }
   }
@@ -222,7 +229,7 @@ export default function MessScanPage() {
   }
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-4xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-4xl px-6 py-12">{t("scan.checkingAccess")}</main>;
   }
 
   if (me.error) {
@@ -230,12 +237,12 @@ export default function MessScanPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Sign in required</CardTitle>
+            <CardTitle>{t("scan.signInRequired")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>Sign in with a Mess Staff, Mess Manager or Administrator account.</p>
+            <p>{t("scan.signInStaffNote")}</p>
             <Link className="nb-btn nb-btn--primary" href="/login">
-              Go to sign in
+              {t("scan.goToSignIn")}
             </Link>
           </CardContent>
         </Card>
@@ -248,12 +255,12 @@ export default function MessScanPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Mess staff access required</CardTitle>
+            <CardTitle>{t("scan.accessRequired")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>Scanning is limited to Mess Staff, Mess Managers and Administrators.</p>
+            <p>{t("scan.accessNote")}</p>
             <Link className="nb-btn nb-btn--secondary" href="/dashboard">
-              Back to dashboard
+              {t("scan.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -266,27 +273,26 @@ export default function MessScanPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M2 - Mess</p>
-        <h1 className="text-3xl font-bold tracking-tight">Mess scanner</h1>
+        <p className="nb-tag nb-tag--yellow">{t("scan.moduleTag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("scan.title")}</h1>
         <p className="text-sm font-medium text-muted-foreground">
-          Scan a student&apos;s phone QR at the counter. Offline scans queue here and sync when the
-          network returns.
+          {t("scan.subtitle")}
         </p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("scan.backToDashboard")}
           </Link>
           <span className={online ? "nb-tag nb-tag--green" : "nb-tag nb-tag--orange"}>
-            {online ? "online" : "offline"}
+            {online ? t("scan.online") : t("scan.offline")}
           </span>
-          <span className="nb-tag">{pending} queued</span>
+          <span className="nb-tag">{t("scan.queued", { count: pending })}</span>
         </div>
       </header>
 
       {isAdmin ? (
         <Card>
           <CardHeader>
-            <CardTitle>Select mess</CardTitle>
+            <CardTitle>{t("scan.selectMess")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <select
@@ -294,7 +300,7 @@ export default function MessScanPage() {
               value={selectedMess}
               onChange={(event) => setSelectedMess(event.target.value)}
             >
-              <option value="">Choose a mess</option>
+              <option value="">{t("scan.chooseMess")}</option>
               {(messes.data ?? []).map((mess) => (
                 <option key={mess.id} value={mess.id}>
                   {mess.name}
@@ -324,7 +330,7 @@ export default function MessScanPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Scan phone QR</CardTitle>
+            <CardTitle>{t("scan.scanPhoneQr")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div
@@ -334,16 +340,16 @@ export default function MessScanPage() {
             <div className="flex flex-wrap gap-2">
               {!scanning ? (
                 <Button type="button" onClick={() => void startCamera()} disabled={isAdmin && !messId}>
-                  Start camera
+                  {t("scan.startCamera")}
                 </Button>
               ) : (
                 <Button type="button" variant="secondary" onClick={() => void stopCamera()}>
-                  Stop camera
+                  {t("scan.stopCamera")}
                 </Button>
               )}
             </div>
             <div className="space-y-1 border-t-2 border-nb-black pt-3">
-              <Label htmlFor="manual-token">Paste card code</Label>
+              <Label htmlFor="manual-token">{t("scan.pasteCardCode")}</Label>
               <Input
                 id="manual-token"
                 placeholder="student-id.signature"
@@ -356,7 +362,7 @@ export default function MessScanPage() {
                 disabled={scan.isPending || !manualToken.trim() || (isAdmin && !messId)}
                 onClick={() => submitToken(manualToken)}
               >
-                {scan.isPending ? "Checking..." : "Submit code"}
+                {scan.isPending ? t("scan.checking") : t("scan.submitCode")}
               </Button>
             </div>
           </CardContent>
@@ -364,18 +370,18 @@ export default function MessScanPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Scan options</CardTitle>
+            <CardTitle>{t("scan.scanOptions")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="space-y-1">
-              <Label htmlFor="scan-meal">Meal</Label>
+              <Label htmlFor="scan-meal">{t("scan.meal")}</Label>
               <select
                 id="scan-meal"
                 className="nb-input"
                 value={meal}
                 onChange={(event) => setMeal(event.target.value as "auto" | Meal)}
               >
-                <option value="auto">Auto from time</option>
+                <option value="auto">{t("scan.autoFromTime")}</option>
                 {MEALS.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -389,7 +395,7 @@ export default function MessScanPage() {
                 checked={override}
                 onChange={(event) => setOverride(event.target.checked)}
               />
-              Override duplicate warning (audit-logged)
+              {t("scan.overrideWarning")}
             </label>
             <Button
               type="button"
@@ -397,11 +403,10 @@ export default function MessScanPage() {
               disabled={pending === 0}
               onClick={() => void flushQueue()}
             >
-              Sync queued scans
+              {t("scan.syncQueuedScans")}
             </Button>
             <p className="text-xs text-muted-foreground">
-              Offline scans keep their original scan time and idempotent scan ID. Duplicate scans
-              never count a second meal.
+              {t("scan.offlineNote")}
             </p>
           </CardContent>
         </Card>
@@ -412,10 +417,10 @@ export default function MessScanPage() {
           <CardHeader>
             <CardTitle>
               {scanResult.status === "ok" || scanResult.status === "manual"
-                ? "✓ Meal recorded"
+                ? t("scan.mealRecorded")
                 : scanResult.status === "duplicate"
-                  ? "Duplicate scan"
-                  : "Scan rejected"}
+                  ? t("scan.duplicateScan")
+                  : t("scan.scanRejected")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
@@ -428,13 +433,13 @@ export default function MessScanPage() {
                 />
               ) : (
                 <div className="grid h-20 w-20 place-items-center border-4 border-nb-black bg-nb-paper text-xs">
-                  no photo
+                  {t("scan.noPhoto")}
                 </div>
               )}
               <div>
                 <p className="text-xl font-bold">{scanResult.user.name}</p>
                 <p className="text-muted-foreground">
-                  {scanResult.user.rollNumber ?? "no roll"}
+                  {scanResult.user.rollNumber ?? t("scan.noRoll")}
                   {scanResult.user.phone ? ` · ${scanResult.user.phone}` : ""}
                 </p>
               </div>
@@ -452,16 +457,18 @@ export default function MessScanPage() {
             </div>
             <p className="font-bold">{scanResult.message}</p>
             <p className="capitalize text-muted-foreground">
-              {scanResult.meal} · {new Date(scanResult.scannedAt).toLocaleString()}
+              {scanResult.meal} · {formatDateTime(scanResult.scannedAt, locale)}
               {scanResult.mess ? ` · ${scanResult.mess.name}` : ""}
             </p>
             {scanResult.previousScanAt ? (
               <p className="text-muted-foreground">
-                Previous scan: {new Date(scanResult.previousScanAt).toLocaleString()}
+                {t("scan.previousScan", {
+                  date: formatDateTime(scanResult.previousScanAt, locale),
+                })}
               </p>
             ) : null}
             {scanResult.replayed ? (
-              <p className="nb-tag">replayed from offline queue</p>
+              <p className="nb-tag">{t("scan.replayed")}</p>
             ) : null}
           </CardContent>
         </Card>
@@ -469,12 +476,12 @@ export default function MessScanPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Manual lookup</CardTitle>
+          <CardTitle>{t("scan.manualLookup")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="flex flex-wrap gap-2">
             <Input
-              placeholder="Name, roll number or phone"
+              placeholder={t("scan.lookupPlaceholder")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               className="max-w-sm"
@@ -485,16 +492,16 @@ export default function MessScanPage() {
               disabled={query.trim().length < 2}
               onClick={() => setLookupQuery(query.trim())}
             >
-              Search
+              {t("scan.search")}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Manual marks are for missed scans. Each mark is audit-logged and counts once.
+            {t("scan.manualNote")}
           </p>
 
-          {lookup.isFetching ? <p>Searching...</p> : null}
+          {lookup.isFetching ? <p>{t("scan.searching")}</p> : null}
           {(lookup.data ?? []).length === 0 && lookupQuery ? (
-            <p className="text-muted-foreground">No subscribed student found.</p>
+            <p className="text-muted-foreground">{t("scan.noStudentFound")}</p>
           ) : (
             (lookup.data ?? []).map((row) => (
               <div key={row.studentId} className="space-y-2 border-2 border-nb-black p-2">
@@ -520,7 +527,7 @@ export default function MessScanPage() {
                         })
                       }
                     >
-                      Mark {item}
+                      {t("scan.markMeal", { meal: item })}
                     </Button>
                   ))}
                 </div>

@@ -16,6 +16,8 @@ import {
   type AttachmentDraft,
 } from "@/components/attachment-editor";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 const CATEGORIES = ["mess", "hygiene", "discipline", "maintenance", "other"] as const;
 const STATUSES = ["open", "in_progress", "resolved", "closed", "spam"] as const;
@@ -32,18 +34,8 @@ const STATUS_CLASS: Record<string, string> = {
   spam: "nb-tag nb-tag--red",
 };
 
-function formatDateTime(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export default function ComplaintsPage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -136,7 +128,7 @@ export default function ComplaintsPage() {
   });
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-6xl px-6 py-12">Loading complaints...</main>;
+    return <main className="mx-auto max-w-6xl px-6 py-12">{t("complaints.loading")}</main>;
   }
 
   if (me.error) {
@@ -144,12 +136,12 @@ export default function ComplaintsPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Sign in required</CardTitle>
+            <CardTitle>{t("shared.signInRequired")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>Sign in to submit or manage complaints.</p>
+            <p>{t("complaints.signInBody")}</p>
             <Link className="nb-btn nb-btn--primary" href="/login">
-              Go to sign in
+              {t("shared.goToSignIn")}
             </Link>
           </CardContent>
         </Card>
@@ -185,20 +177,18 @@ export default function ComplaintsPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M5 - Complaints & feedback</p>
-        <h1 className="text-3xl font-bold tracking-tight">Complaints desk</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Anonymous complaints, identified maintenance requests, staff replies and tracking codes.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("complaints.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("complaints.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("complaints.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           <Link className="nb-link" href="/feedback">
-            Food & service feedback
+            {t("complaints.feedbackLink")}
           </Link>
           <Link className="nb-link" href="/notices">
-            Notice board
+            {t("complaints.noticesLink")}
           </Link>
         </div>
       </header>
@@ -210,19 +200,17 @@ export default function ComplaintsPage() {
       ) : null}
       {complaintError ? <p className="nb-alert">{complaintError.message}</p> : null}
 
-      {!isStudent && !isStaff ? (
-        <p className="nb-alert">Your account has no complaint or feedback access yet.</p>
-      ) : null}
+      {!isStudent && !isStaff ? <p className="nb-alert">{t("complaints.noAccess")}</p> : null}
 
       {isStudent ? (
         <Card>
           <CardHeader>
-            <CardTitle>Submit a complaint</CardTitle>
+            <CardTitle>{t("complaints.submitTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="complaintCategory">Category</Label>
+                <Label htmlFor="complaintCategory">{t("complaints.category")}</Label>
                 <select
                   id="complaintCategory"
                   className="nb-input"
@@ -237,26 +225,21 @@ export default function ComplaintsPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="complaintBody">What happened?</Label>
+                <Label htmlFor="complaintBody">{t("complaints.bodyLabel")}</Label>
                 <textarea
                   id="complaintBody"
                   className="nb-input min-h-24"
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
-                  placeholder="At least 20 characters"
+                  placeholder={t("complaints.bodyPlaceholder")}
                 />
                 <p className="text-xs text-muted-foreground">{body.trim().length}/2000</p>
               </div>
             </div>
             {category === "maintenance" ? (
-              <p className="nb-alert">
-                Maintenance complaints are identified and include your active room so staff can
-                reach it.
-              </p>
+              <p className="nb-alert">{t("complaints.maintenanceNote")}</p>
             ) : (
-              <p className="text-xs text-muted-foreground">
-                Other categories are anonymous. Staff cannot see your name.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("complaints.anonymousNote")}</p>
             )}
             <AttachmentEditor value={attachments} onChange={setAttachments} />
             <Button
@@ -264,7 +247,7 @@ export default function ComplaintsPage() {
               disabled={create.isPending || body.trim().length < 20}
               onClick={saveComplaint}
             >
-              {create.isPending ? "Submitting..." : "Submit complaint"}
+              {create.isPending ? t("shared.submitting") : t("complaints.submit")}
             </Button>
           </CardContent>
         </Card>
@@ -272,17 +255,17 @@ export default function ComplaintsPage() {
 
       <Card className={isStaff ? "nb-card--paper" : undefined}>
         <CardHeader>
-          <CardTitle>Track a complaint</CardTitle>
+          <CardTitle>{t("complaints.trackTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-48 flex-1 space-y-1">
-              <Label htmlFor="trackCode">Tracking code</Label>
+              <Label htmlFor="trackCode">{t("complaints.trackCode")}</Label>
               <Input
                 id="trackCode"
                 value={trackCode}
                 onChange={(event) => setTrackCode(event.target.value.toUpperCase())}
-                placeholder="e.g. ABCD2345EF"
+                placeholder={t("complaints.trackPlaceholder")}
               />
             </div>
             {saved.length > 0 ? (
@@ -301,7 +284,9 @@ export default function ComplaintsPage() {
             ) : null}
           </div>
 
-          {track.isFetching ? <p className="text-muted-foreground">Checking...</p> : null}
+          {track.isFetching ? (
+            <p className="text-muted-foreground">{t("complaints.checking")}</p>
+          ) : null}
           {track.error ? <p className="nb-alert">{track.error.message}</p> : null}
           {tracked ? (
             <div className="space-y-3 border-2 border-nb-black bg-white p-3">
@@ -318,11 +303,19 @@ export default function ComplaintsPage() {
               </div>
               <p className="whitespace-pre-wrap">{tracked.body}</p>
               <p className="text-xs text-muted-foreground">
-                Submitted {formatDateTime(tracked.createdAt)}
-                {tracked.closedAt ? ` · closed ${formatDateTime(tracked.closedAt)}` : ""}
+                {t("complaints.submittedAt", {
+                  time: formatDateTime(tracked.createdAt, locale, true),
+                })}
+                {tracked.closedAt
+                  ? ` · ${t("complaints.closedAt", {
+                      time: formatDateTime(tracked.closedAt, locale, true),
+                    })}`
+                  : ""}
               </p>
               {tracked.closeReason ? (
-                <p className="text-xs font-bold">Close reason: {tracked.closeReason}</p>
+                <p className="text-xs font-bold">
+                  {t("complaints.closeReason", { reason: tracked.closeReason })}
+                </p>
               ) : null}
               {tracked.attachments.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
@@ -340,14 +333,16 @@ export default function ComplaintsPage() {
                 </div>
               ) : null}
               <div className="space-y-2">
-                <p className="font-bold">Updates</p>
+                <p className="font-bold">{t("complaints.updates")}</p>
                 {tracked.replies.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No replies yet.</p>
+                  <p className="text-xs text-muted-foreground">{t("complaints.noReplies")}</p>
                 ) : null}
                 {tracked.replies.map((item) => (
                   <div key={item.id} className="border-l-4 border-nb-black pl-3 text-xs">
                     <p className="whitespace-pre-wrap">{item.body}</p>
-                    <p className="text-muted-foreground">{formatDateTime(item.createdAt)}</p>
+                    <p className="text-muted-foreground">
+                      {formatDateTime(item.createdAt, locale, true)}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -359,19 +354,19 @@ export default function ComplaintsPage() {
       {isStaff ? (
         <Card>
           <CardHeader>
-            <CardTitle>Staff complaint desk</CardTitle>
+            <CardTitle>{t("complaints.staffDesk")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="grid gap-2 sm:grid-cols-4">
               <div className="space-y-1">
-                <Label htmlFor="complaintCategoryFilter">Category</Label>
+                <Label htmlFor="complaintCategoryFilter">{t("complaints.category")}</Label>
                 <select
                   id="complaintCategoryFilter"
                   className="nb-input"
                   value={categoryFilter}
                   onChange={(event) => setCategoryFilter(event.target.value as Category | "")}
                 >
-                  <option value="">All</option>
+                  <option value="">{t("shared.all")}</option>
                   {CATEGORIES.map((option) => (
                     <option key={option} value={option}>
                       {option}
@@ -380,14 +375,14 @@ export default function ComplaintsPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="complaintStatusFilter">Status</Label>
+                <Label htmlFor="complaintStatusFilter">{t("complaints.status")}</Label>
                 <select
                   id="complaintStatusFilter"
                   className="nb-input"
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value as Status | "")}
                 >
-                  <option value="">All</option>
+                  <option value="">{t("shared.all")}</option>
                   {STATUSES.map((option) => (
                     <option key={option} value={option}>
                       {option}
@@ -396,7 +391,7 @@ export default function ComplaintsPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="complaintFrom">From</Label>
+                <Label htmlFor="complaintFrom">{t("complaints.from")}</Label>
                 <Input
                   id="complaintFrom"
                   type="date"
@@ -405,7 +400,7 @@ export default function ComplaintsPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="complaintTo">To</Label>
+                <Label htmlFor="complaintTo">{t("complaints.to")}</Label>
                 <Input
                   id="complaintTo"
                   type="date"
@@ -417,7 +412,7 @@ export default function ComplaintsPage() {
 
             {list.error ? <p className="nb-alert">{list.error.message}</p> : null}
             {list.data?.length === 0 ? (
-              <p className="text-muted-foreground">No complaints match these filters.</p>
+              <p className="text-muted-foreground">{t("complaints.noMatches")}</p>
             ) : null}
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="space-y-2">
@@ -434,14 +429,18 @@ export default function ComplaintsPage() {
                       </span>
                       <span className="nb-tag">{complaint.category}</span>
                       {complaint.identified ? (
-                        <span className="nb-tag nb-tag--orange">identified</span>
+                        <span className="nb-tag nb-tag--orange">
+                          {t("complaints.identified")}
+                        </span>
                       ) : (
-                        <span className="nb-tag nb-tag--green">anonymous</span>
+                        <span className="nb-tag nb-tag--green">
+                          {t("complaints.anonymous")}
+                        </span>
                       )}
                     </div>
                     <p className="line-clamp-2 font-bold">{complaint.body}</p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDateTime(complaint.createdAt)}
+                      {formatDateTime(complaint.createdAt, locale, true)}
                       {complaint.roomNumber
                         ? ` · ${complaint.hostelCode}-${complaint.roomNumber}`
                         : ""}
@@ -453,7 +452,7 @@ export default function ComplaintsPage() {
 
               <div className="space-y-3 border-2 border-nb-black bg-white p-3">
                 {!selected ? (
-                  <p className="text-muted-foreground">Select a complaint to reply or change status.</p>
+                  <p className="text-muted-foreground">{t("complaints.selectPrompt")}</p>
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center gap-2">
@@ -463,15 +462,21 @@ export default function ComplaintsPage() {
                       <span className="nb-tag">{selected.category}</span>
                       {selected.identified ? (
                         <span className="nb-tag nb-tag--orange">
-                          identified{selected.authorName ? `: ${selected.authorName}` : ""}
+                          {selected.authorName
+                            ? t("complaints.identifiedWith", { name: selected.authorName })
+                            : t("complaints.identified")}
                         </span>
                       ) : (
-                        <span className="nb-tag nb-tag--green">anonymous</span>
+                        <span className="nb-tag nb-tag--green">
+                          {t("complaints.anonymous")}
+                        </span>
                       )}
                     </div>
                     <p className="whitespace-pre-wrap">{selected.body}</p>
                     <p className="text-xs text-muted-foreground">
-                      Submitted {formatDateTime(selected.createdAt)}
+                      {t("complaints.submittedAt", {
+                        time: formatDateTime(selected.createdAt, locale, true),
+                      })}
                       {selected.roomNumber
                         ? ` · ${selected.hostelCode}-${selected.roomNumber}`
                         : ""}
@@ -493,22 +498,23 @@ export default function ComplaintsPage() {
                     ) : null}
 
                     <div className="space-y-2">
-                      <p className="font-bold">Replies</p>
+                      <p className="font-bold">{t("complaints.replies")}</p>
                       {selected.replies.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No replies yet.</p>
+                        <p className="text-xs text-muted-foreground">{t("complaints.noReplies")}</p>
                       ) : null}
                       {selected.replies.map((item) => (
                         <div key={item.id} className="border-l-4 border-nb-black pl-3 text-xs">
                           <p className="whitespace-pre-wrap">{item.body}</p>
                           <p className="text-muted-foreground">
-                            {item.authorName ?? "Staff"} · {formatDateTime(item.createdAt)}
+                            {item.authorName ?? t("complaints.staff")} ·{" "}
+                            {formatDateTime(item.createdAt, locale, true)}
                           </p>
                         </div>
                       ))}
                     </div>
 
                     <div className="space-y-1">
-                      <Label htmlFor="complaintReply">Reply</Label>
+                      <Label htmlFor="complaintReply">{t("complaints.reply")}</Label>
                       <textarea
                         id="complaintReply"
                         className="nb-input min-h-20"
@@ -522,13 +528,13 @@ export default function ComplaintsPage() {
                           reply.mutate({ complaintId: selected.id, body: replyBody })
                         }
                       >
-                        {reply.isPending ? "Sending..." : "Send reply"}
+                        {reply.isPending ? t("complaints.sending") : t("complaints.sendReply")}
                       </Button>
                     </div>
 
                     <div className="grid gap-2 sm:grid-cols-2">
                       <div className="space-y-1">
-                        <Label htmlFor="complaintStatus">Status</Label>
+                        <Label htmlFor="complaintStatus">{t("complaints.status")}</Label>
                         <select
                           id="complaintStatus"
                           className="nb-input"
@@ -543,7 +549,9 @@ export default function ComplaintsPage() {
                         </select>
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="complaintCloseReason">Close reason</Label>
+                        <Label htmlFor="complaintCloseReason">
+                          {t("complaints.closeReasonLabel")}
+                        </Label>
                         <Input
                           id="complaintCloseReason"
                           value={closeReason}
@@ -564,7 +572,9 @@ export default function ComplaintsPage() {
                         })
                       }
                     >
-                      {updateStatus.isPending ? "Updating..." : "Update status"}
+                      {updateStatus.isPending
+                        ? t("complaints.updating")
+                        : t("complaints.updateStatus")}
                     </Button>
                   </>
                 )}

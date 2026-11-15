@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 const STATUS_TAG: Record<string, string> = {
   pending: "nb-tag nb-tag--yellow",
@@ -14,6 +16,7 @@ const STATUS_TAG: Record<string, string> = {
 
 export default function OffersPage() {
   const utils = trpc.useUtils();
+  const { t, locale } = useLocale();
   const offersQuery = trpc.offers.mine.useQuery(undefined, { retry: false });
   const meQuery = trpc.auth.me.useQuery(undefined, { retry: false });
 
@@ -27,7 +30,9 @@ export default function OffersPage() {
 
   if (offersQuery.isLoading) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-12">Loading offers...</main>
+      <main className="mx-auto max-w-3xl px-6 py-12">
+        {t("offers.loading")}
+      </main>
     );
   }
 
@@ -42,15 +47,14 @@ export default function OffersPage() {
         <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
           <Card>
             <CardHeader>
-              <CardTitle>Staff account</CardTitle>
+              <CardTitle>{t("offers.staffAccount")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <p>
-                You are signed in as staff. Student allotment offers are only
-                for student accounts.
+                {t("offers.staffNotice")}
               </p>
               <Link className="nb-btn nb-btn--primary" href="/dashboard">
-                Back to dashboard
+                {t("offers.backToDashboard")}
               </Link>
             </CardContent>
           </Card>
@@ -63,20 +67,24 @@ export default function OffersPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {unauthorized ? "Sign in required" : "Could not load offers"}
+              {unauthorized
+                ? t("offers.signInRequired")
+                : t("offers.loadError")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>
               {unauthorized
-                ? "Sign in with your student account to see allotment offers."
+                ? t("offers.unauthorized")
                 : offersQuery.error.message}
             </p>
             <Link
               className="nb-btn nb-btn--primary"
               href={unauthorized ? "/login" : "/dashboard"}
             >
-              {unauthorized ? "Go to sign in" : "Back to dashboard"}
+              {unauthorized
+                ? t("offers.goToSignIn")
+                : t("offers.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -92,14 +100,15 @@ export default function OffersPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M1 - Allotment</p>
-        <h1 className="text-3xl font-bold tracking-tight">My offers</h1>
+        <p className="nb-tag nb-tag--yellow">{t("offers.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {t("offers.title")}
+        </h1>
         <p className="text-sm font-medium text-muted-foreground">
-          Accept before the expiry shown on the offer. Expired offers return you
-          to the ranklist.
+          {t("offers.subtitle")}
         </p>
         <Link className="nb-link text-sm" href="/dashboard">
-          Back to dashboard
+          {t("offers.backToDashboard")}
         </Link>
       </header>
 
@@ -110,18 +119,18 @@ export default function OffersPage() {
       ) : null}
       {accept.isSuccess ? (
         <p className="nb-alert nb-alert--success" role="status">
-          Offer accepted. Your allocation is now active.
+          {t("offers.acceptedNotice")}
         </p>
       ) : null}
 
       <Card>
         <CardHeader>
-          <CardTitle>Pending offers</CardTitle>
+          <CardTitle>{t("offers.pendingTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {pending.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No pending offers right now.
+              {t("offers.emptyPending")}
             </p>
           ) : (
             pending.map((offer) => (
@@ -131,15 +140,20 @@ export default function OffersPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold">
-                    {offer.hostel.name} - room {offer.room.number} - bed{" "}
-                    {offer.bed.label}
+                    {t("offers.roomBedSummary", {
+                      hostel: offer.hostel.name,
+                      room: offer.room.number,
+                      bed: offer.bed.label,
+                    })}
                   </p>
                   <span className={STATUS_TAG[offer.status] ?? "nb-tag"}>
                     {offer.status}
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Expires {new Date(offer.expiresAt).toLocaleString()}
+                  {t("offers.expires", {
+                    date: formatDateTime(offer.expiresAt, locale),
+                  })}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -147,7 +161,9 @@ export default function OffersPage() {
                     disabled={accept.isPending}
                     onClick={() => accept.mutate({ offerId: offer.id })}
                   >
-                    {accept.isPending ? "Accepting..." : "Accept offer"}
+                    {accept.isPending
+                      ? t("offers.accepting")
+                      : t("offers.acceptOffer")}
                   </Button>
                   <Button
                     type="button"
@@ -155,7 +171,9 @@ export default function OffersPage() {
                     disabled={decline.isPending}
                     onClick={() => decline.mutate({ offerId: offer.id })}
                   >
-                    {decline.isPending ? "Declining..." : "Decline"}
+                    {decline.isPending
+                      ? t("offers.declining")
+                      : t("offers.decline")}
                   </Button>
                 </div>
               </div>
@@ -166,18 +184,23 @@ export default function OffersPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Offer history</CardTitle>
+          <CardTitle>{t("offers.historyTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           {past.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No past offers.</p>
+            <p className="text-sm text-muted-foreground">
+              {t("offers.emptyHistory")}
+            </p>
           ) : (
             <ul className="space-y-2">
               {past.map((offer) => (
                 <li key={offer.id} className="nb-row text-sm">
                   <span>
-                    {offer.hostel.name} - room {offer.room.number} - bed{" "}
-                    {offer.bed.label}
+                    {t("offers.roomBedSummary", {
+                      hostel: offer.hostel.name,
+                      room: offer.room.number,
+                      bed: offer.bed.label,
+                    })}
                   </span>
                   <span className={STATUS_TAG[offer.status] ?? "nb-tag"}>
                     {offer.status}

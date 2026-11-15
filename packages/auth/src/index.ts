@@ -11,6 +11,11 @@ import {
   isCollegeEmail,
   normalizeCollegeEmail,
 } from "./college-email";
+import {
+  isSupabaseMailConfigured,
+  sendPasswordResetOtp,
+  sendVerificationOtp,
+} from "./supabase-mail";
 
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
@@ -37,9 +42,23 @@ export const auth = betterAuth({
       allowedAttempts: 5,
       storeOTP: "hashed",
       overrideDefaultEmailVerification: true,
-      // Dev transport: codes are printed to the server console (Resend later).
+      // Supabase Auth sends and checks the one-time code (custom SMTP is set
+      // in the Supabase dashboard). Without it, fall back to the dev console.
       async sendVerificationOTP({ email, otp, type }) {
-        console.log(`[email-otp] ${type} code for ${email}: ${otp}`);
+        if (!isSupabaseMailConfigured()) {
+          console.log(`[email-otp] ${type} code for ${email}: ${otp}`);
+          return;
+        }
+        try {
+          if (type === "forget-password") {
+            await sendPasswordResetOtp(email);
+          } else {
+            await sendVerificationOtp(email);
+          }
+        } catch (error) {
+          // Never fail signup because the mail provider rejected a message.
+          console.error(`[email-otp] could not send ${type} mail to ${email}`, error);
+        }
       },
     }),
   ],
@@ -93,3 +112,11 @@ export const auth = betterAuth({
 export type Session = NonNullable<
   Awaited<ReturnType<typeof auth.api.getSession>>
 >;
+
+export {
+  isSupabaseMailConfigured,
+  resetPasswordWithSupabase,
+  sendPasswordResetOtp,
+  sendVerificationOtp,
+  verifyEmailWithSupabase,
+} from "./supabase-mail";

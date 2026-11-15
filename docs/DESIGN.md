@@ -47,7 +47,7 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 
 ---
 
-## 3. Decision Log (D-01 … D-134)
+## 3. Decision Log (D-01 … D-137)
 
 ### Identity, accounts, roles
 
@@ -222,6 +222,9 @@ A person may hold multiple roles. Role assignment changes are audit-logged.
 | D-131 | The **Admin tab shows a college-wide summary** (applications to verify, pending offers, fee queue, open complaints, outpasses, pending staff leave, disabled accounts, occupancy, recent audit entries) |
 | D-132 | The **scanner button appears first** on the Mess Manager, Mess Staff and Watchman tabs (mess scanner / gate scanner) |
 | D-133 | Only the **active tab's data is loaded** on `/dashboard`, and every dashboard procedure is **role-scoped server-side** (a user can only read the summaries for roles they hold) |
+| D-137 | **Code length (2026-11-15):** the verify and reset forms accept 6–10 digit codes (Supabase's OTP length range) instead of exactly 6, and the copy says "code" rather than "6-digit code". A longer Supabase code pasted into a 6-character field was silently cut short and rejected. The Better Auth console fallback still issues 6 digits |
+| D-136 | **Email delivery fix (2026-11-14), amends D-135:** password-reset codes are sent through Supabase `/auth/v1/otp` (`create_user`) and checked with `/auth/v1/verify` type `email`, same as verification. `/recover` silently sent nothing to addresses without a Supabase shadow user (all seeded staff, imported residents and pre-D-135 accounts). Reset codes are sent only to existing, non-disabled app accounts so Supabase can't be used to mail arbitrary addresses. The Confirm signup and Magic Link templates both carry `{{ .Token }}` with neutral wording; Reset Password is unused. `pnpm email:check` verifies the setup. See `docs/EMAIL.md` |
+| D-135 | **Email delivery (2026-11-14):** Better Auth remains the identity provider; **Supabase Auth is the mail transport only**. Signup verification, resend and password reset use Supabase `/auth/v1/otp`, `/recover` and `/auth/v1/verify` with a **6-digit code** (`{{ .Token }}` templates), then Better Auth's own `user.email_verified` / `account.password` are updated. Hosted Supabase requires **custom SMTP** for outside recipients; without Supabase env vars the old console transport remains as a local-dev fallback. Supabase shadow auth users never sign in. See `docs/EMAIL.md` |
 | D-134 | **CSV columns (M7.5):** General (Rector/Administrator, scoped to own blocks) — occupancy (hostel, room, bed, status, roll, student, branch, admission year), attendance (date, hostel, room, roll, student, status, note), in/out history (scan time, direction, hostel, roll, student, destination, expected return, outpass status). Mess (Mess Manager/Administrator, per month) — scans, subscriptions, bills. Fees (Accountant/Administrator) — payments and receipts. All exports are UTF-8 with BOM and neutralise spreadsheet formulas |
 
 **Superseded decisions:** SRS D7 (day-based mess billing) → D-57/D-68 · D-10 (Rector moderates marketplace) → D-88/D-103 · D-35 (four meals) → D-68 (three meals) · D-41 (day-presence billing) → D-57/D-68 · D-50 (defaulter list) → D-55 (v2) · D-99 (styling only after functionality) → D-108.

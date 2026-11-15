@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
 
 function formatMoney(value: string | number) {
   return new Intl.NumberFormat("en-IN", {
@@ -23,6 +24,7 @@ function formatDate(value: string | Date | null) {
 }
 
 export default function ReceiptPage() {
+  const { t } = useLocale();
   const params = useParams<{ id: string }>();
   const receiptId = params?.id ?? "";
   const receipt = trpc.fees.receiptGet.useQuery(
@@ -32,7 +34,9 @@ export default function ReceiptPage() {
 
   if (receipt.isLoading) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-12">Loading receipt...</main>
+      <main className="mx-auto max-w-3xl px-6 py-12">
+        {t("receipt.loading")}
+      </main>
     );
   }
 
@@ -41,12 +45,12 @@ export default function ReceiptPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Receipt not available</CardTitle>
+            <CardTitle>{t("receipt.notAvailable")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>{receipt.error.message}</p>
             <Link className="nb-btn nb-btn--primary" href="/fees">
-              Back to fees
+              {t("receipt.backToFees")}
             </Link>
           </CardContent>
         </Card>
@@ -61,10 +65,10 @@ export default function ReceiptPage() {
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12 print:max-w-none print:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link className="nb-btn nb-btn--ghost" href="/fees">
-          Back to fees
+          {t("receipt.backToFees")}
         </Link>
         <Button type="button" onClick={() => window.print()}>
-          Print / save PDF
+          {t("receipt.printSavePdf")}
         </Button>
       </div>
 

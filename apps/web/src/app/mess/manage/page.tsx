@@ -5,8 +5,19 @@ import { useEffect, useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { ExportLinks } from "@/components/export-links";
+import { useLocale } from "@/lib/locale";
+import { formatDate } from "@/lib/format";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DAY_KEYS = [
+  "messManage.monday",
+  "messManage.tuesday",
+  "messManage.wednesday",
+  "messManage.thursday",
+  "messManage.friday",
+  "messManage.saturday",
+  "messManage.sunday",
+] as const;
 const MEALS = ["breakfast", "lunch", "dinner"] as const;
 
 type MenuItemState = Record<string, { name: string; isVeg: boolean }>;
@@ -29,6 +40,7 @@ function previousMonth() {
 }
 
 export default function MessManagePage() {
+  const { t, locale } = useLocale();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
   const isAdmin = roles.includes("administrator");
@@ -61,7 +73,7 @@ export default function MessManagePage() {
     { meal: "dinner" as const, startTime: "19:00", endTime: "21:30" },
   ]);
 
-  const [menuTitle, setMenuTitle] = useState("Weekly menu");
+  const [menuTitle, setMenuTitle] = useState(t("messManage.weeklyMenu"));
   const [weekStart, setWeekStart] = useState("");
   const [menuItems, setMenuItems] = useState<MenuItemState>(emptyMenuItems());
   const [message, setMessage] = useState<string | null>(null);
@@ -98,7 +110,7 @@ export default function MessManagePage() {
 
   const updateSettings = trpc.mess.settingsUpdate.useMutation({
     onSuccess: () => {
-      setMessage("Mess settings saved.");
+      setMessage(t("messManage.settingsSaved"));
       utils.mess.settingsGet.invalidate();
       utils.mess.managerOverview.invalidate();
       utils.mess.mine.invalidate();
@@ -107,7 +119,7 @@ export default function MessManagePage() {
 
   const updateSlots = trpc.mess.slotsUpdate.useMutation({
     onSuccess: () => {
-      setMessage("Meal windows saved.");
+      setMessage(t("messManage.mealWindowsSaved"));
       utils.mess.settingsGet.invalidate();
       utils.mess.mine.invalidate();
     },
@@ -115,7 +127,7 @@ export default function MessManagePage() {
 
   const saveMenu = trpc.mess.menuSave.useMutation({
     onSuccess: () => {
-      setMessage("Menu saved as draft.");
+      setMessage(t("messManage.menuSavedDraft"));
       utils.mess.menuList.invalidate();
       utils.mess.menuCurrent.invalidate();
     },
@@ -123,7 +135,7 @@ export default function MessManagePage() {
 
   const publishMenu = trpc.mess.menuPublish.useMutation({
     onSuccess: () => {
-      setMessage("Menu published to students.");
+      setMessage(t("messManage.menuPublished"));
       utils.mess.menuList.invalidate();
       utils.mess.menuCurrent.invalidate();
     },
@@ -139,7 +151,12 @@ export default function MessManagePage() {
 
   const generateBills = trpc.mess.billsGenerate.useMutation({
     onSuccess: (data) => {
-      setMessage(`Generated ${data.written} draft bills for ${data.subscribers} subscribers.`);
+      setMessage(
+        t("messManage.billsGenerated", {
+          written: data.written,
+          subscribers: data.subscribers,
+        }),
+      );
       utils.mess.billsList.invalidate();
       utils.mess.billsMine.invalidate();
       utils.mess.managerOverview.invalidate();
@@ -148,7 +165,7 @@ export default function MessManagePage() {
 
   const issueBills = trpc.mess.billsIssue.useMutation({
     onSuccess: (data) => {
-      setMessage(`Issued ${data.issued} bills.`);
+      setMessage(t("messManage.billsIssued", { issued: data.issued }));
       utils.mess.billsList.invalidate();
       utils.mess.billsMine.invalidate();
       utils.mess.managerOverview.invalidate();
@@ -164,7 +181,7 @@ export default function MessManagePage() {
   });
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-5xl px-6 py-12">{t("messManage.checkingAccess")}</main>;
   }
 
   if (me.error) {
@@ -172,12 +189,12 @@ export default function MessManagePage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Sign in required</CardTitle>
+            <CardTitle>{t("messManage.signInRequired")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>Sign in with a Mess Manager or Administrator account.</p>
+            <p>{t("messManage.signInManagerNote")}</p>
             <Link className="nb-btn nb-btn--primary" href="/login">
-              Go to sign in
+              {t("messManage.goToSignIn")}
             </Link>
           </CardContent>
         </Card>
@@ -190,12 +207,12 @@ export default function MessManagePage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Mess Manager access required</CardTitle>
+            <CardTitle>{t("messManage.accessRequired")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>This console is limited to Mess Managers and Administrators.</p>
+            <p>{t("messManage.accessNote")}</p>
             <Link className="nb-btn nb-btn--secondary" href="/dashboard">
-              Back to dashboard
+              {t("messManage.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -223,20 +240,20 @@ export default function MessManagePage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M2 - Mess</p>
-        <h1 className="text-3xl font-bold tracking-tight">Mess manager console</h1>
+        <p className="nb-tag nb-tag--yellow">{t("messManage.moduleTag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("messManage.consoleTitle")}</h1>
         <p className="text-sm font-medium text-muted-foreground">
-          Menus, rates, subscriptions, leaves and monthly billing for your mess.
+          {t("messManage.consoleSubtitle")}
         </p>
         <Link className="nb-link text-sm" href="/dashboard">
-          Back to dashboard
+          {t("messManage.backToDashboard")}
         </Link>
       </header>
 
       {isAdmin ? (
         <Card>
           <CardHeader>
-            <CardTitle>Select mess</CardTitle>
+            <CardTitle>{t("messManage.selectMess")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <select
@@ -244,7 +261,7 @@ export default function MessManagePage() {
               value={selectedMess}
               onChange={(event) => setSelectedMess(event.target.value)}
             >
-              <option value="">Choose a mess</option>
+              <option value="">{t("messManage.chooseMess")}</option>
               {(messes.data ?? []).map((mess) => (
                 <option key={mess.id} value={mess.id}>
                   {mess.name}
@@ -267,29 +284,34 @@ export default function MessManagePage() {
       ) : null}
 
       {isAdmin && !messId ? (
-        <p className="text-sm text-muted-foreground">Choose a mess to load its console.</p>
+        <p className="text-sm text-muted-foreground">{t("messManage.chooseMessNote")}</p>
       ) : null}
 
       {!isAdmin || messId ? (
         <Card>
           <CardHeader>
-            <CardTitle>CSV exports</CardTitle>
+            <CardTitle>{t("messManage.csvExports")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p className="text-muted-foreground">
-              Download {billMonth} data for {messId ? "this mess" : "your mess"}.
+              {t("messManage.csvDownloadNote", {
+                month: billMonth,
+                scope: messId
+                  ? t("messManage.thisMess")
+                  : t("messManage.yourMess"),
+              })}
             </p>
             <ExportLinks
               links={[
-                { type: "mess", dataset: "scans", label: "Meal scans CSV", month: billMonth, messId },
+                { type: "mess", dataset: "scans", label: t("messManage.mealScansCsv"), month: billMonth, messId },
                 {
                   type: "mess",
                   dataset: "subscriptions",
-                  label: "Subscriptions CSV",
+                  label: t("messManage.subscriptionsCsv"),
                   month: billMonth,
                   messId,
                 },
-                { type: "mess", dataset: "bills", label: "Bills CSV", month: billMonth, messId },
+                { type: "mess", dataset: "bills", label: t("messManage.billsCsv"), month: billMonth, messId },
               ]}
             />
           </CardContent>
@@ -299,20 +321,20 @@ export default function MessManagePage() {
       {overview.data ? (
         <Card>
           <CardHeader>
-            <CardTitle>Today at {overview.data.mess.name}</CardTitle>
+            <CardTitle>{t("messManage.todayAt", { mess: overview.data.mess.name })}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="grid gap-2 sm:grid-cols-3">
               <div className="border-2 border-nb-black p-3">
-                <p className="text-muted-foreground">Subscribers this month</p>
+                <p className="text-muted-foreground">{t("messManage.subscribersThisMonth")}</p>
                 <p className="text-2xl font-bold">{overview.data.subscriberCount}</p>
               </div>
               <div className="border-2 border-nb-black p-3">
-                <p className="text-muted-foreground">Pending leaves</p>
+                <p className="text-muted-foreground">{t("messManage.pendingLeaves")}</p>
                 <p className="text-2xl font-bold">{overview.data.pendingLeaves}</p>
               </div>
               <div className="border-2 border-nb-black p-3">
-                <p className="text-muted-foreground">Scans today</p>
+                <p className="text-muted-foreground">{t("messManage.scansToday")}</p>
                 <p className="text-2xl font-bold">
                   {overview.data.scansToday
                     .filter((row) => row.status === "ok" || row.status === "manual")
@@ -322,9 +344,9 @@ export default function MessManagePage() {
             </div>
 
             <div className="space-y-1">
-              <p className="font-bold">Scan breakdown</p>
+              <p className="font-bold">{t("messManage.scanBreakdown")}</p>
               {overview.data.scansToday.length === 0 ? (
-                <p className="text-muted-foreground">No scans yet today.</p>
+                <p className="text-muted-foreground">{t("messManage.noScansToday")}</p>
               ) : (
                 <ul className="space-y-1">
                   {overview.data.scansToday.map((row) => (
@@ -340,9 +362,9 @@ export default function MessManagePage() {
             </div>
 
             <div className="space-y-1">
-              <p className="font-bold">Recent scans</p>
+              <p className="font-bold">{t("messManage.recentScans")}</p>
               {overview.data.recent.length === 0 ? (
-                <p className="text-muted-foreground">No scans recorded.</p>
+                <p className="text-muted-foreground">{t("messManage.noScansRecorded")}</p>
               ) : (
                 overview.data.recent.map((row) => (
                   <div key={row.scan.id} className="nb-row">
@@ -363,16 +385,16 @@ export default function MessManagePage() {
       <section className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Rates and subscription</CardTitle>
+            <CardTitle>{t("messManage.ratesAndSubscription")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="rate">Daily rate (₹)</Label>
+                <Label htmlFor="rate">{t("messManage.dailyRate")}</Label>
                 <Input id="rate" value={rate} onChange={(event) => setRate(event.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="breakfast">Breakfast share (%)</Label>
+                <Label htmlFor="breakfast">{t("messManage.breakfastShare")}</Label>
                 <Input
                   id="breakfast"
                   value={breakfastShare}
@@ -380,7 +402,7 @@ export default function MessManagePage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="lunch">Lunch share (%)</Label>
+                <Label htmlFor="lunch">{t("messManage.lunchShare")}</Label>
                 <Input
                   id="lunch"
                   value={lunchShare}
@@ -388,7 +410,7 @@ export default function MessManagePage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="dinner">Dinner share (%)</Label>
+                <Label htmlFor="dinner">{t("messManage.dinnerShare")}</Label>
                 <Input
                   id="dinner"
                   value={dinnerShare}
@@ -402,7 +424,7 @@ export default function MessManagePage() {
                 checked={subscriptionOpen}
                 onChange={(event) => setSubscriptionOpen(event.target.checked)}
               />
-              Monthly subscription window open
+              {t("messManage.subscriptionOpen")}
             </label>
             <Button
               type="button"
@@ -418,14 +440,14 @@ export default function MessManagePage() {
                 })
               }
             >
-              {updateSettings.isPending ? "Saving..." : "Save rates"}
+              {updateSettings.isPending ? t("messManage.saving") : t("messManage.saveRates")}
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Meal windows</CardTitle>
+            <CardTitle>{t("messManage.mealWindows")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {slots.map((slot, index) => (
@@ -461,7 +483,7 @@ export default function MessManagePage() {
               disabled={updateSlots.isPending}
               onClick={() => updateSlots.mutate({ messId, slots })}
             >
-              {updateSlots.isPending ? "Saving..." : "Save meal windows"}
+              {updateSlots.isPending ? t("messManage.saving") : t("messManage.saveMealWindows")}
             </Button>
           </CardContent>
         </Card>
@@ -469,12 +491,12 @@ export default function MessManagePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Weekly menu</CardTitle>
+          <CardTitle>{t("messManage.weeklyMenu")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="menu-title">Menu title</Label>
+              <Label htmlFor="menu-title">{t("messManage.menuTitle")}</Label>
               <Input
                 id="menu-title"
                 value={menuTitle}
@@ -482,7 +504,7 @@ export default function MessManagePage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="week-start">Week start (optional)</Label>
+              <Label htmlFor="week-start">{t("messManage.weekStartOptional")}</Label>
               <Input
                 id="week-start"
                 type="date"
@@ -495,7 +517,7 @@ export default function MessManagePage() {
           <div className="space-y-2">
             {DAYS.map((day, dayIndex) => (
               <div key={day} className="border-2 border-nb-black p-2">
-                <p className="font-bold">{day}</p>
+                <p className="font-bold">{t(DAY_KEYS[dayIndex]!)}</p>
                 <div className="grid gap-2 md:grid-cols-3">
                   {MEALS.map((meal) => {
                     const key = `${dayIndex}|${meal}`;
@@ -507,7 +529,7 @@ export default function MessManagePage() {
                         </Label>
                         <Input
                           id={key}
-                          placeholder="Dish name"
+                          placeholder={t("messManage.dishName")}
                           value={item.name}
                           onChange={(event) =>
                             setMenuItems((current) => ({
@@ -527,7 +549,7 @@ export default function MessManagePage() {
                               }))
                             }
                           />
-                          Vegetarian
+                          {t("messManage.vegetarian")}
                         </label>
                       </div>
                     );
@@ -563,7 +585,7 @@ export default function MessManagePage() {
                 });
               }}
             >
-              {saveMenu.isPending ? "Saving..." : "Save menu draft"}
+              {saveMenu.isPending ? t("messManage.saving") : t("messManage.saveMenuDraft")}
             </Button>
             {latestMenu && !latestMenu.publishedAt ? (
               <Button
@@ -572,12 +594,14 @@ export default function MessManagePage() {
                 disabled={publishMenu.isPending}
                 onClick={() => publishMenu.mutate({ menuId: latestMenu.id })}
               >
-                {publishMenu.isPending ? "Publishing..." : "Publish menu"}
+                {publishMenu.isPending ? t("messManage.publishing") : t("messManage.publishMenu")}
               </Button>
             ) : null}
             {latestMenu?.publishedAt ? (
               <span className="nb-tag nb-tag--green">
-                published {new Date(latestMenu.publishedAt).toLocaleDateString()}
+                {t("messManage.published", {
+                  date: formatDate(latestMenu.publishedAt, locale),
+                })}
               </span>
             ) : null}
           </div>
@@ -587,11 +611,11 @@ export default function MessManagePage() {
       <section className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Leave requests</CardTitle>
+            <CardTitle>{t("messManage.leaveRequests")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {(leaves.data ?? []).length === 0 ? (
-              <p className="text-muted-foreground">No leave requests.</p>
+              <p className="text-muted-foreground">{t("messManage.noLeaveRequests")}</p>
             ) : (
               (leaves.data ?? []).map((row) => (
                 <div key={row.leave.id} className="space-y-1 border-2 border-nb-black p-2">
@@ -602,7 +626,10 @@ export default function MessManagePage() {
                     <span className="nb-tag">{row.leave.status}</span>
                   </div>
                   <p>
-                    {row.leave.fromDate} to {row.leave.toDate}
+                    {t("messManage.dateRange", {
+                      from: row.leave.fromDate,
+                      to: row.leave.toDate,
+                    })}
                   </p>
                   {row.leave.reason ? (
                     <p className="text-muted-foreground">{row.leave.reason}</p>
@@ -617,7 +644,7 @@ export default function MessManagePage() {
                           decideLeave.mutate({ leaveId: row.leave.id, decision: "approve" })
                         }
                       >
-                        Approve
+                        {t("messManage.approve")}
                       </Button>
                       <Button
                         type="button"
@@ -628,7 +655,7 @@ export default function MessManagePage() {
                           decideLeave.mutate({ leaveId: row.leave.id, decision: "reject" })
                         }
                       >
-                        Reject
+                        {t("messManage.reject")}
                       </Button>
                     </div>
                   ) : null}
@@ -640,12 +667,12 @@ export default function MessManagePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Monthly bills</CardTitle>
+            <CardTitle>{t("messManage.monthlyBills")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex flex-wrap items-end gap-2">
               <div className="space-y-1">
-                <Label htmlFor="bill-month">Month</Label>
+                <Label htmlFor="bill-month">{t("messManage.month")}</Label>
                 <Input
                   id="bill-month"
                   type="month"
@@ -658,7 +685,7 @@ export default function MessManagePage() {
                 disabled={generateBills.isPending}
                 onClick={() => generateBills.mutate({ messId, month: billMonth })}
               >
-                {generateBills.isPending ? "Generating..." : "Generate drafts"}
+                {generateBills.isPending ? t("messManage.generating") : t("messManage.generateDrafts")}
               </Button>
               <Button
                 type="button"
@@ -666,12 +693,14 @@ export default function MessManagePage() {
                 disabled={issueBills.isPending}
                 onClick={() => issueBills.mutate({ messId, month: billMonth })}
               >
-                {issueBills.isPending ? "Issuing..." : "Issue bills"}
+                {issueBills.isPending ? t("messManage.issuing") : t("messManage.issueBills")}
               </Button>
             </div>
 
             {(bills.data ?? []).length === 0 ? (
-              <p className="text-muted-foreground">No bills for {billMonth}.</p>
+              <p className="text-muted-foreground">
+                {t("messManage.noBillsFor", { month: billMonth })}
+              </p>
             ) : (
               <div className="space-y-2">
                 {(bills.data ?? []).map((row) => (
@@ -683,8 +712,11 @@ export default function MessManagePage() {
                       <span className="nb-tag">{row.bill.status}</span>
                     </div>
                     <p>
-                      payable ₹{row.bill.payable} · refund ₹{row.bill.refund} · {row.bill.daysInMonth}{" "}
-                      days
+                      {t("messManage.billLine", {
+                        payable: row.bill.payable,
+                        refund: row.bill.refund,
+                        days: row.bill.daysInMonth,
+                      })}
                     </p>
                     {row.bill.status !== "paid" ? (
                       <Button
@@ -696,7 +728,7 @@ export default function MessManagePage() {
                           setBillStatus.mutate({ billId: row.bill.id, status: "paid" })
                         }
                       >
-                        Mark paid
+                        {t("messManage.markPaid")}
                       </Button>
                     ) : null}
                   </div>

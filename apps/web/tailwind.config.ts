@@ -49,7 +49,14 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-space-grotesk)", "Space Grotesk", "system-ui", "sans-serif"],
+        sans: [
+          "var(--font-space-grotesk)",
+          "Space Grotesk",
+          "var(--font-noto-devanagari)",
+          "Noto Sans Devanagari",
+          "system-ui",
+          "sans-serif",
+        ],
       },
       boxShadow: {
         nb: "8px 8px 0 var(--nb-black)",

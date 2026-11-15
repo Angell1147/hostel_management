@@ -12,6 +12,8 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDate } from "@/lib/format";
 
 const VIEW_ROLES = ["mess_manager", "rector", "administrator"];
 type Target = "mess" | "hostel_service";
@@ -24,15 +26,8 @@ function todayInput() {
     .slice(0, 10);
 }
 
-function formatDate(value: string | Date) {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 export default function FeedbackPage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -57,7 +52,7 @@ export default function FeedbackPage() {
   );
   const create = trpc.complaints.feedbackCreate.useMutation({
     onSuccess: () => {
-      setMessage("Feedback submitted. Thank you.");
+      setMessage(t("feedback.submitted"));
       setComment("");
       setRating(4);
       utils.complaints.feedbackMine.invalidate();
@@ -66,7 +61,7 @@ export default function FeedbackPage() {
   });
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-6xl px-6 py-12">Loading feedback...</main>;
+    return <main className="mx-auto max-w-6xl px-6 py-12">{t("feedback.loading")}</main>;
   }
 
   if (me.error) {
@@ -74,12 +69,12 @@ export default function FeedbackPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Sign in required</CardTitle>
+            <CardTitle>{t("shared.signInRequired")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>Sign in to give or review food and hostel-service feedback.</p>
+            <p>{t("feedback.signInBody")}</p>
             <Link className="nb-btn nb-btn--primary" href="/login">
-              Go to sign in
+              {t("shared.goToSignIn")}
             </Link>
           </CardContent>
         </Card>
@@ -105,20 +100,18 @@ export default function FeedbackPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M5 - Feedback</p>
-        <h1 className="text-3xl font-bold tracking-tight">Food & service feedback</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          One mess-food rating per meal/day and one hostel-service feedback per day.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("feedback.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("feedback.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("feedback.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           <Link className="nb-link" href="/complaints">
-            Complaints desk
+            {t("feedback.complaintsLink")}
           </Link>
           <Link className="nb-link" href="/notices">
-            Notice board
+            {t("feedback.noticesLink")}
           </Link>
         </div>
       </header>
@@ -129,47 +122,45 @@ export default function FeedbackPage() {
         </p>
       ) : null}
       {create.error ? <p className="nb-alert">{create.error.message}</p> : null}
-      {!canGive && !canView ? (
-        <p className="nb-alert">Your account has no feedback access yet.</p>
-      ) : null}
+      {!canGive && !canView ? <p className="nb-alert">{t("feedback.noAccess")}</p> : null}
 
       {canGive ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Give feedback</CardTitle>
+              <CardTitle>{t("feedback.giveTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="space-y-1">
-                <Label htmlFor="feedbackTarget">Feedback type</Label>
+                <Label htmlFor="feedbackTarget">{t("feedback.type")}</Label>
                 <select
                   id="feedbackTarget"
                   className="nb-input"
                   value={target}
                   onChange={(event) => setTarget(event.target.value as Target)}
                 >
-                  <option value="mess">Mess food</option>
-                  <option value="hostel_service">Hostel service</option>
+                  <option value="mess">{t("feedback.messFood")}</option>
+                  <option value="hostel_service">{t("feedback.hostelService")}</option>
                 </select>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {target === "mess" ? (
                   <div className="space-y-1">
-                    <Label htmlFor="feedbackMeal">Meal</Label>
+                    <Label htmlFor="feedbackMeal">{t("feedback.meal")}</Label>
                     <select
                       id="feedbackMeal"
                       className="nb-input"
                       value={meal}
                       onChange={(event) => setMeal(event.target.value as Meal)}
                     >
-                      <option value="breakfast">Breakfast</option>
-                      <option value="lunch">Lunch</option>
-                      <option value="dinner">Dinner</option>
+                      <option value="breakfast">{t("feedback.breakfast")}</option>
+                      <option value="lunch">{t("feedback.lunch")}</option>
+                      <option value="dinner">{t("feedback.dinner")}</option>
                     </select>
                   </div>
                 ) : null}
                 <div className="space-y-1">
-                  <Label htmlFor="feedbackDate">Date</Label>
+                  <Label htmlFor="feedbackDate">{t("feedback.date")}</Label>
                   <Input
                     id="feedbackDate"
                     type="date"
@@ -179,7 +170,7 @@ export default function FeedbackPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="feedbackRating">Rating</Label>
+                  <Label htmlFor="feedbackRating">{t("feedback.rating")}</Label>
                   <select
                     id="feedbackRating"
                     className="nb-input"
@@ -195,7 +186,7 @@ export default function FeedbackPage() {
                 </div>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="feedbackComment">Comment (optional)</Label>
+                <Label htmlFor="feedbackComment">{t("feedback.comment")}</Label>
                 <textarea
                   id="feedbackComment"
                   className="nb-input min-h-20"
@@ -205,19 +196,19 @@ export default function FeedbackPage() {
                 />
               </div>
               <Button type="button" disabled={create.isPending || !date} onClick={submitFeedback}>
-                {create.isPending ? "Submitting..." : "Submit feedback"}
+                {create.isPending ? t("shared.submitting") : t("feedback.submit")}
               </Button>
             </CardContent>
           </Card>
 
           <Card className="nb-card--paper">
             <CardHeader>
-              <CardTitle>Your recent feedback</CardTitle>
+              <CardTitle>{t("feedback.recentTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {mine.error ? <p className="nb-alert">{mine.error.message}</p> : null}
               {mine.data?.length === 0 ? (
-                <p className="text-muted-foreground">No feedback submitted yet.</p>
+                <p className="text-muted-foreground">{t("feedback.noneMine")}</p>
               ) : null}
               {mine.data?.map((row) => (
                 <div key={row.id} className="space-y-1 border-2 border-nb-black bg-white p-3">
@@ -227,7 +218,7 @@ export default function FeedbackPage() {
                     {row.meal ? <span className="nb-tag">{row.meal}</span> : null}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {formatDate(row.date)}
+                    {formatDate(row.date, locale)}
                     {row.messName ? ` · ${row.messName}` : ""}
                   </p>
                   {row.comment ? <p className="whitespace-pre-wrap text-xs">{row.comment}</p> : null}
@@ -242,18 +233,22 @@ export default function FeedbackPage() {
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Feedback received</CardTitle>
+              <CardTitle>{t("feedback.receivedTitle")}</CardTitle>
               <div className="flex items-center gap-2">
-                {average ? <span className="nb-tag nb-tag--green">avg {average}</span> : null}
+                {average ? (
+                  <span className="nb-tag nb-tag--green">
+                    {t("feedback.average", { value: average })}
+                  </span>
+                ) : null}
                 <select
                   className="nb-input max-w-48"
                   value={targetFilter}
                   onChange={(event) => setTargetFilter(event.target.value as Target | "")}
-                  aria-label="Filter feedback type"
+                  aria-label={t("feedback.filterLabel")}
                 >
-                  <option value="">All feedback</option>
-                  <option value="mess">Mess food</option>
-                  <option value="hostel_service">Hostel service</option>
+                  <option value="">{t("feedback.allFeedback")}</option>
+                  <option value="mess">{t("feedback.messFood")}</option>
+                  <option value="hostel_service">{t("feedback.hostelService")}</option>
                 </select>
               </div>
             </div>
@@ -261,7 +256,7 @@ export default function FeedbackPage() {
           <CardContent className="space-y-2 text-sm">
             {list.error ? <p className="nb-alert">{list.error.message}</p> : null}
             {list.data?.length === 0 ? (
-              <p className="text-muted-foreground">No feedback matches this filter.</p>
+              <p className="text-muted-foreground">{t("feedback.noMatches")}</p>
             ) : null}
             {list.data?.map((row) => (
               <div key={row.id} className="space-y-1 border-2 border-nb-black bg-white p-3">
@@ -274,7 +269,7 @@ export default function FeedbackPage() {
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {formatDate(row.date)}
+                  {formatDate(row.date, locale)}
                   {row.messName ? ` · ${row.messName}` : ""}
                 </p>
                 {row.comment ? <p className="whitespace-pre-wrap text-xs">{row.comment}</p> : null}

@@ -14,18 +14,13 @@ import {
 import { ListingImageEditor } from "@/components/listing-image-editor";
 import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
+import { useLocale } from "@/lib/locale";
+import { formatDate, formatMoney } from "@/lib/format";
 
 const CATEGORIES = ["furniture", "electronics", "books", "other"] as const;
 const STATUSES = ["available", "reserved", "sold"] as const;
 type Category = (typeof CATEGORIES)[number];
 type OwnerStatus = (typeof STATUSES)[number];
-
-const CATEGORY_LABEL: Record<string, string> = {
-  furniture: "Furniture",
-  electronics: "Electronics & appliances",
-  books: "Books",
-  other: "Other",
-};
 
 const STATUS_CLASS: Record<string, string> = {
   available: "nb-tag nb-tag--green",
@@ -34,23 +29,8 @@ const STATUS_CLASS: Record<string, string> = {
   removed: "nb-tag nb-tag--red",
 };
 
-function formatMoney(value: string | number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(value));
-}
-
-function formatDate(value: string | Date) {
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 export default function MyListingsPage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -91,20 +71,20 @@ export default function MyListingsPage() {
 
   const update = trpc.marketplace.updateMine.useMutation({
     onSuccess: () => {
-      setMessage("Listing updated.");
+      setMessage(t("myListings.updated"));
       setEditingId(null);
       refresh();
     },
   });
   const renew = trpc.marketplace.renew.useMutation({
     onSuccess: () => {
-      setMessage("Listing renewed for another 30 days.");
+      setMessage(t("myListings.renewed"));
       refresh();
     },
   });
   const remove = trpc.marketplace.removeMine.useMutation({
     onSuccess: () => {
-      setMessage("Listing removed.");
+      setMessage(t("myListings.removed"));
       setEditingId(null);
       refresh();
     },
@@ -116,8 +96,15 @@ export default function MyListingsPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function categoryLabel(value: string) {
+    if (value === "furniture") return t("market.catFurniture");
+    if (value === "electronics") return t("market.catElectronics");
+    if (value === "books") return t("market.catBooks");
+    return t("market.catOther");
+  }
+
   if (me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Loading your listings...</main>;
+    return <main className="mx-auto max-w-5xl px-6 py-12">{t("myListings.loading")}</main>;
   }
 
   if (me.error || !isStudent) {
@@ -125,12 +112,14 @@ export default function MyListingsPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Student account required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("shared.signInRequired") : t("sell.studentRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>The marketplace is student-only.</p>
+            <p>{t("sell.studentOnly")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/marketplace"}>
-              {me.error ? "Go to sign in" : "Back to marketplace"}
+              {me.error ? t("shared.goToSignIn") : t("sell.backToMarket")}
             </Link>
           </CardContent>
         </Card>
@@ -144,23 +133,21 @@ export default function MyListingsPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M6 - Marketplace</p>
-        <h1 className="text-3xl font-bold tracking-tight">My listings</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Listings expire after 30 days. Renew, edit, mark reserved/sold, or remove them.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("myListings.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("myListings.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("myListings.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/marketplace">
-            Marketplace
+            {t("myListings.marketplace")}
           </Link>
           <Link className="nb-link" href="/marketplace/new">
-            Sell an item
+            {t("market.sellLink")}
           </Link>
           <Link className="nb-link" href="/marketplace/chats">
-            Chats
+            {t("myListings.chats")}
           </Link>
           <Link className="nb-link" href="/dashboard">
-            Dashboard
+            {t("myListings.dashboard")}
           </Link>
         </div>
       </header>
@@ -176,23 +163,23 @@ export default function MyListingsPage() {
         <Card className="nb-card--paper">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Edit listing</CardTitle>
+              <CardTitle>{t("myListings.editTitle")}</CardTitle>
               <Button
                 type="button"
                 className="nb-btn--secondary nb-btn--sm"
                 onClick={() => setEditingId(null)}
               >
-                Cancel
+                {t("myListings.cancel")}
               </Button>
             </div>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            {editing.isLoading ? <p>Loading listing...</p> : null}
+            {editing.isLoading ? <p>{t("myListings.loadingOne")}</p> : null}
             {editing.error ? <p className="nb-alert">{editing.error.message}</p> : null}
             {editing.data ? (
               <>
                 <div className="space-y-1">
-                  <Label htmlFor="editTitle">Product name</Label>
+                  <Label htmlFor="editTitle">{t("sell.productName")}</Label>
                   <Input
                     id="editTitle"
                     value={title}
@@ -201,7 +188,7 @@ export default function MyListingsPage() {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label htmlFor="editCategory">Category</Label>
+                    <Label htmlFor="editCategory">{t("market.category")}</Label>
                     <select
                       id="editCategory"
                       className="nb-input"
@@ -210,13 +197,13 @@ export default function MyListingsPage() {
                     >
                       {CATEGORIES.map((option) => (
                         <option key={option} value={option}>
-                          {CATEGORY_LABEL[option]}
+                          {categoryLabel(option)}
                         </option>
                       ))}
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="editPrice">Price (₹)</Label>
+                    <Label htmlFor="editPrice">{t("myListings.price")}</Label>
                     <Input
                       id="editPrice"
                       type="number"
@@ -228,7 +215,7 @@ export default function MyListingsPage() {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="editDescription">Description</Label>
+                  <Label htmlFor="editDescription">{t("sell.description")}</Label>
                   <textarea
                     id="editDescription"
                     className="nb-input min-h-28"
@@ -258,7 +245,7 @@ export default function MyListingsPage() {
                     })
                   }
                 >
-                  {update.isPending ? "Saving..." : "Save changes"}
+                  {update.isPending ? t("shared.saving") : t("myListings.saveChanges")}
                 </Button>
               </>
             ) : null}
@@ -270,12 +257,12 @@ export default function MyListingsPage() {
       {mine.data?.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>No listings yet</CardTitle>
+            <CardTitle>{t("myListings.none")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="text-muted-foreground">Post something you no longer need.</p>
+            <p className="text-muted-foreground">{t("myListings.noneBody")}</p>
             <Link className="nb-btn nb-btn--primary" href="/marketplace/new">
-              Sell an item
+              {t("market.sellLink")}
             </Link>
           </CardContent>
         </Card>
@@ -292,14 +279,16 @@ export default function MyListingsPage() {
               />
             ) : (
               <div className="flex h-40 items-center justify-center border-b-2 border-nb-black bg-nb-yellow/40 font-bold">
-                No photo
+                {t("market.noPhoto")}
               </div>
             )}
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{row.status}</span>
-                <span className="nb-tag">{CATEGORY_LABEL[row.category]}</span>
-                {row.expired ? <span className="nb-tag nb-tag--red">expired</span> : null}
+                <span className="nb-tag">{categoryLabel(row.category)}</span>
+                {row.expired ? (
+                  <span className="nb-tag nb-tag--red">{t("myListings.expired")}</span>
+                ) : null}
               </div>
               <CardTitle className="pt-1">{row.title}</CardTitle>
             </CardHeader>
@@ -307,14 +296,23 @@ export default function MyListingsPage() {
               <p className="text-xl font-bold">{formatMoney(row.price)}</p>
               <p className="line-clamp-2 text-muted-foreground">{row.description}</p>
               <p className="text-xs text-muted-foreground">
-                Block {row.hostelCode} · {row.expired ? "expired" : "expires"}{" "}
-                {formatDate(row.expiresAt)}
-                {row.imageCount > 1 ? ` · ${row.imageCount} photos` : ""}
+                {row.expired
+                  ? t("myListings.blockExpired", {
+                      code: row.hostelCode,
+                      date: formatDate(row.expiresAt, locale),
+                    })
+                  : t("myListings.blockExpiry", {
+                      code: row.hostelCode,
+                      date: formatDate(row.expiresAt, locale),
+                    })}
+                {row.imageCount > 1
+                  ? ` · ${t("market.photoCount", { count: row.imageCount })}`
+                  : ""}
               </p>
 
               <div className="flex flex-wrap gap-2">
                 <Link className="nb-btn nb-btn--secondary nb-btn--sm" href={`/marketplace/${row.id}`}>
-                  View
+                  {t("myListings.view")}
                 </Link>
                 {row.status !== "removed" ? (
                   <>
@@ -323,7 +321,7 @@ export default function MyListingsPage() {
                       className="nb-btn--secondary nb-btn--sm"
                       onClick={() => startEdit(row)}
                     >
-                      Edit
+                      {t("myListings.edit")}
                     </Button>
                     {row.status !== "sold" ? (
                       <Button
@@ -332,7 +330,7 @@ export default function MyListingsPage() {
                         disabled={renew.isPending}
                         onClick={() => renew.mutate({ listingId: row.id })}
                       >
-                        Renew 30d
+                        {t("myListings.renew")}
                       </Button>
                     ) : null}
                     <Button
@@ -340,12 +338,12 @@ export default function MyListingsPage() {
                       className="nb-btn--red nb-btn--sm"
                       disabled={remove.isPending}
                       onClick={() => {
-                        if (window.confirm("Remove this listing?")) {
+                        if (window.confirm(t("myListings.confirmRemove"))) {
                           remove.mutate({ listingId: row.id });
                         }
                       }}
                     >
-                      Remove
+                      {t("shared.remove")}
                     </Button>
                   </>
                 ) : null}
@@ -353,7 +351,7 @@ export default function MyListingsPage() {
 
               {row.status !== "removed" ? (
                 <div className="space-y-1">
-                  <Label htmlFor={`status-${row.id}`}>Status</Label>
+                  <Label htmlFor={`status-${row.id}`}>{t("myListings.status")}</Label>
                   <select
                     id={`status-${row.id}`}
                     className="nb-input"

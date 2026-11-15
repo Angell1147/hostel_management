@@ -14,17 +14,11 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
-
-function formatDateTime(value: string | Date) {
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 export default function MarketplaceChatPage() {
+  const { t, locale } = useLocale();
   const params = useParams<{ id: string }>();
   const threadId = params?.id ?? "";
   const utils = trpc.useUtils();
@@ -72,7 +66,7 @@ export default function MarketplaceChatPage() {
   }, [threadId, unreadMessages, markRead]);
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-4xl px-6 py-12">Loading chat...</main>;
+    return <main className="mx-auto max-w-4xl px-6 py-12">{t("chat.loading")}</main>;
   }
 
   if (me.error || !isStudent) {
@@ -80,12 +74,14 @@ export default function MarketplaceChatPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Student account required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("shared.signInRequired") : t("sell.studentRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>Marketplace chats are student-only.</p>
+            <p>{t("chats.studentOnly")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/marketplace"}>
-              {me.error ? "Go to sign in" : "Back to marketplace"}
+              {me.error ? t("shared.goToSignIn") : t("sell.backToMarket")}
             </Link>
           </CardContent>
         </Card>
@@ -94,7 +90,7 @@ export default function MarketplaceChatPage() {
   }
 
   if (messages.isLoading) {
-    return <main className="mx-auto max-w-4xl px-6 py-12">Loading chat...</main>;
+    return <main className="mx-auto max-w-4xl px-6 py-12">{t("chat.loading")}</main>;
   }
 
   if (messages.error) {
@@ -102,12 +98,12 @@ export default function MarketplaceChatPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Chat not available</CardTitle>
+            <CardTitle>{t("chat.unavailable")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>{messages.error.message}</p>
             <Link className="nb-btn nb-btn--primary" href="/marketplace/chats">
-              Back to chats
+              {t("chat.backToChats")}
             </Link>
           </CardContent>
         </Card>
@@ -129,43 +125,41 @@ export default function MarketplaceChatPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M6 - Marketplace chat</p>
+        <p className="nb-tag nb-tag--yellow">{t("chat.tag")}</p>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">{data.thread.listingTitle}</h1>
             <p className="text-sm font-medium text-muted-foreground">
-              With {data.thread.otherName} · Block {data.thread.hostelCode}
+              {t("chat.withBlock", {
+                name: data.thread.otherName,
+                code: data.thread.hostelCode,
+              })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link className="nb-btn nb-btn--ghost nb-btn--sm" href="/marketplace/chats">
-              Chats
+              {t("chat.chats")}
             </Link>
             <Link
               className="nb-btn nb-btn--secondary nb-btn--sm"
               href={`/marketplace/${data.thread.listingId}`}
             >
-              Listing
+              {t("chat.listing")}
             </Link>
           </div>
         </div>
       </header>
 
-      {!data.thread.chatOpen ? (
-        <p className="nb-alert">
-          This listing is removed or expired. You can read the history, but new messages are
-          disabled.
-        </p>
-      ) : null}
+      {!data.thread.chatOpen ? <p className="nb-alert">{t("chat.closedNote")}</p> : null}
       {send.error ? <p className="nb-alert">{send.error.message}</p> : null}
 
       <Card>
         <CardHeader>
-          <CardTitle>Messages</CardTitle>
+          <CardTitle>{t("chat.messages")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {data.messages.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No messages yet. Say hello.</p>
+            <p className="text-sm text-muted-foreground">{t("chat.none")}</p>
           ) : null}
           {data.messages.map((message) => (
             <div
@@ -182,13 +176,13 @@ export default function MarketplaceChatPage() {
                   <a href={message.imageUrl} target="_blank" rel="noreferrer">
                     <img
                       src={message.imageUrl}
-                      alt="Chat attachment"
+                      alt={t("chat.attachmentAlt")}
                       className="max-h-72 border-2 border-nb-black object-cover"
                     />
                   </a>
                 ) : null}
                 <p className="text-right text-[10px] font-medium text-muted-foreground">
-                  {message.senderName} · {formatDateTime(message.createdAt)}
+                  {message.senderName} · {formatDateTime(message.createdAt, locale)}
                 </p>
               </div>
             </div>
@@ -198,11 +192,11 @@ export default function MarketplaceChatPage() {
 
       <Card className="nb-card--paper">
         <CardHeader>
-          <CardTitle>Reply</CardTitle>
+          <CardTitle>{t("chat.reply")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <div className="space-y-1">
-            <Label htmlFor="chatBody">Message</Label>
+            <Label htmlFor="chatBody">{t("chat.message")}</Label>
             <textarea
               id="chatBody"
               className="nb-input min-h-20"
@@ -212,7 +206,7 @@ export default function MarketplaceChatPage() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="chatImage">Photo URL (optional)</Label>
+            <Label htmlFor="chatImage">{t("chat.photoUrl")}</Label>
             <Input
               id="chatImage"
               value={imageUrl}
@@ -230,7 +224,7 @@ export default function MarketplaceChatPage() {
             }
             onClick={submit}
           >
-            {send.isPending ? "Sending..." : "Send"}
+            {send.isPending ? t("chat.sending") : t("chat.send")}
           </Button>
         </CardContent>
       </Card>

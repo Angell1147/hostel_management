@@ -15,18 +15,13 @@ import {
 import { ListingImageEditor } from "@/components/listing-image-editor";
 import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
+import { useLocale } from "@/lib/locale";
 
 const CATEGORIES = ["furniture", "electronics", "books", "other"] as const;
 type Category = (typeof CATEGORIES)[number];
 
-const CATEGORY_LABEL: Record<string, string> = {
-  furniture: "Furniture",
-  electronics: "Electronics & appliances",
-  books: "Books",
-  other: "Other",
-};
-
 export default function NewListingPage() {
+  const { t } = useLocale();
   const router = useRouter();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -44,8 +39,15 @@ export default function NewListingPage() {
     },
   });
 
+  function categoryLabel(value: string) {
+    if (value === "furniture") return t("market.catFurniture");
+    if (value === "electronics") return t("market.catElectronics");
+    if (value === "books") return t("market.catBooks");
+    return t("market.catOther");
+  }
+
   if (me.isLoading) {
-    return <main className="mx-auto max-w-3xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-3xl px-6 py-12">{t("shared.checkingAccess")}</main>;
   }
 
   if (me.error || !isStudent) {
@@ -53,12 +55,14 @@ export default function NewListingPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Student account required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("shared.signInRequired") : t("sell.studentRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>The marketplace is student-only.</p>
+            <p>{t("sell.studentOnly")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/marketplace"}>
-              {me.error ? "Go to sign in" : "Back to marketplace"}
+              {me.error ? t("shared.goToSignIn") : t("sell.backToMarket")}
             </Link>
           </CardContent>
         </Card>
@@ -71,17 +75,15 @@ export default function NewListingPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M6 - Marketplace</p>
-        <h1 className="text-3xl font-bold tracking-tight">Sell an item</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Your hostel block is attached automatically. Listings expire after 30 days.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("sell.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("sell.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("sell.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/marketplace">
-            Back to marketplace
+            {t("sell.backToMarket")}
           </Link>
           <Link className="nb-link" href="/marketplace/mine">
-            My listings
+            {t("market.mineLink")}
           </Link>
         </div>
       </header>
@@ -90,21 +92,21 @@ export default function NewListingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Listing details</CardTitle>
+          <CardTitle>{t("sell.details")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="space-y-1">
-            <Label htmlFor="listingTitle">Product name</Label>
+            <Label htmlFor="listingTitle">{t("sell.productName")}</Label>
             <Input
               id="listingTitle"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Study table, cycle, textbook set..."
+              placeholder={t("sell.productPlaceholder")}
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="listingCategory">Category</Label>
+              <Label htmlFor="listingCategory">{t("market.category")}</Label>
               <select
                 id="listingCategory"
                 className="nb-input"
@@ -113,13 +115,13 @@ export default function NewListingPage() {
               >
                 {CATEGORIES.map((option) => (
                   <option key={option} value={option}>
-                    {CATEGORY_LABEL[option]}
+                    {categoryLabel(option)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="listingPrice">Price (₹, 0 allowed)</Label>
+              <Label htmlFor="listingPrice">{t("sell.price")}</Label>
               <Input
                 id="listingPrice"
                 type="number"
@@ -131,13 +133,13 @@ export default function NewListingPage() {
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="listingDescription">Description</Label>
+            <Label htmlFor="listingDescription">{t("sell.description")}</Label>
             <textarea
               id="listingDescription"
               className="nb-input min-h-32"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Condition, size, pickup details..."
+              placeholder={t("sell.descriptionPlaceholder")}
             />
           </div>
           <ListingImageEditor value={images} onChange={setImages} />
@@ -161,7 +163,7 @@ export default function NewListingPage() {
               })
             }
           >
-            {create.isPending ? "Posting..." : "Post listing"}
+            {create.isPending ? t("sell.posting") : t("sell.post")}
           </Button>
         </CardContent>
       </Card>

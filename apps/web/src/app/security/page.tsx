@@ -12,14 +12,16 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 import { ExportLinks } from "@/components/export-links";
 
 const TABS = [
-  ["attendance", "Attendance"],
-  ["outpass", "Outpasses"],
-  ["visitors", "Visitors"],
-  ["staff", "Staff leave"],
-  ["delegation", "Delegation"],
+  ["attendance", "sec.tabAttendance"],
+  ["outpass", "sec.tabOutpasses"],
+  ["visitors", "sec.tabVisitors"],
+  ["staff", "sec.tabStaffLeave"],
+  ["delegation", "sec.tabDelegation"],
 ] as const;
 
 type Tab = (typeof TABS)[number][0];
@@ -37,16 +39,6 @@ function toInputValue(date: Date) {
   return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 16);
 }
 
-function formatDateTime(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function statusClass(status: string) {
   if (status === "absent" || status === "rejected" || status === "overdue") {
     return "nb-tag nb-tag--red";
@@ -59,6 +51,7 @@ function statusClass(status: string) {
 }
 
 function AttendanceTab({ canMark }: { canMark: boolean }) {
+  const { t } = useLocale();
   const utils = trpc.useUtils();
   const [date, setDate] = useState(todayClient);
   const [hostelId, setHostelId] = useState("");
@@ -89,12 +82,12 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Nightly attendance board</CardTitle>
+          <CardTitle>{t("sec.attendanceBoard")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="attendanceDate">Night date</Label>
+              <Label htmlFor="attendanceDate">{t("sec.nightDate")}</Label>
               <Input
                 id="attendanceDate"
                 type="date"
@@ -103,14 +96,14 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="attendanceHostel">Hostel</Label>
+              <Label htmlFor="attendanceHostel">{t("shared.hostel")}</Label>
               <select
                 id="attendanceHostel"
                 className="nb-input"
                 value={hostelId}
                 onChange={(event) => setHostelId(event.target.value)}
               >
-                <option value="">All my hostels</option>
+                <option value="">{t("sec.allMyHostels")}</option>
                 {board.data?.hostels.map((hostel) => (
                   <option key={hostel.hostelId} value={hostel.hostelId}>
                     {hostel.hostelCode} - {hostel.hostelName}
@@ -119,15 +112,13 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
               </select>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Approved outpasses are pre-marked ON OUT. Save each hostel separately.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("sec.attendanceHint")}</p>
           {save.error ? <p className="nb-alert">{save.error.message}</p> : null}
           {board.error ? <p className="nb-alert">{board.error.message}</p> : null}
 
-          {board.isLoading ? <p className="text-sm">Loading board...</p> : null}
+          {board.isLoading ? <p className="text-sm">{t("sec.loadingBoard")}</p> : null}
           {board.data?.hostels.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No active residents found.</p>
+            <p className="text-sm text-muted-foreground">{t("sec.noResidents")}</p>
           ) : null}
 
           {board.data?.hostels.map((hostel) => {
@@ -144,7 +135,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
                     {hostel.hostelCode} - {hostel.hostelName}
                   </p>
                   <span className={hostel.marked ? "nb-tag nb-tag--green" : "nb-tag nb-tag--orange"}>
-                    {hostel.marked ? "saved" : "not saved"}
+                    {hostel.marked ? t("sec.saved") : t("sec.notSaved")}
                   </span>
                 </div>
                 <div className="space-y-1">
@@ -154,7 +145,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
                         <p className="truncate font-bold">{student.studentName}</p>
                         <p className="truncate text-xs text-muted-foreground">
                           {student.rollNumber} · {student.roomNumber}/{student.bedLabel}
-                          {student.autoOnOut ? " · auto on-out" : ""}
+                          {student.autoOnOut ? ` · ${t("sec.autoOnOut")}` : ""}
                         </p>
                       </div>
                       <select
@@ -170,9 +161,9 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
                           }))
                         }
                       >
-                        <option value="present">present</option>
-                        <option value="absent">absent</option>
-                        <option value="on_out">on out</option>
+                        <option value="present">{t("sec.present")}</option>
+                        <option value="absent">{t("sec.absent")}</option>
+                        <option value="on_out">{t("sec.onOut")}</option>
                       </select>
                     </div>
                   ))}
@@ -189,12 +180,10 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
                       })
                     }
                   >
-                    {save.isPending ? "Saving..." : "Save attendance"}
+                    {save.isPending ? t("shared.saving") : t("sec.saveAttendance")}
                   </Button>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
-                    View only. Nightly attendance is marked by the Warden.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("sec.viewOnly")}</p>
                 )}
               </div>
             );
@@ -204,11 +193,11 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
 
       <Card className="nb-card--paper">
         <CardHeader>
-          <CardTitle>Monthly attendance report</CardTitle>
+          <CardTitle>{t("sec.monthlyReport")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="max-w-xs space-y-1">
-            <Label htmlFor="reportMonth">Month</Label>
+            <Label htmlFor="reportMonth">{t("shared.month")}</Label>
             <Input
               id="reportMonth"
               type="month"
@@ -218,7 +207,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
           </div>
           {report.error ? <p className="nb-alert">{report.error.message}</p> : null}
           {report.data?.rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No attendance records for this month.</p>
+            <p className="text-sm text-muted-foreground">{t("sec.noRecords")}</p>
           ) : null}
           {report.data?.rows.map((row) => (
             <div key={row.studentId} className="nb-row flex-wrap gap-2 text-sm">
@@ -229,11 +218,17 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="nb-tag nb-tag--green">{row.present} present</span>
-                <span className="nb-tag nb-tag--red">{row.absent} absent</span>
-                <span className="nb-tag nb-tag--yellow">{row.onOut} on out</span>
+                <span className="nb-tag nb-tag--green">
+                  {t("sec.presentCount", { count: row.present })}
+                </span>
+                <span className="nb-tag nb-tag--red">
+                  {t("sec.absentCount", { count: row.absent })}
+                </span>
+                <span className="nb-tag nb-tag--yellow">
+                  {t("sec.onOutCount", { count: row.onOut })}
+                </span>
                 {row.flagged ? (
-                  <span className="nb-tag nb-tag--red">3+ absence flag</span>
+                  <span className="nb-tag nb-tag--red">{t("sec.absenceFlag")}</span>
                 ) : null}
               </div>
             </div>
@@ -245,6 +240,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
 }
 
 function OutpassTab() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const [remarks, setRemarks] = useState<Record<string, string>>({});
   const pending = trpc.security.outpass.list.useQuery({ status: "pending" }, { retry: false });
@@ -265,19 +261,27 @@ function OutpassTab() {
               {pass.studentName} · {pass.rollNumber}
             </p>
             <p className="text-xs text-muted-foreground">
-              {pass.hostelCode} · {pass.destination} · stay: {pass.placeOfStay}
+              {pass.hostelCode} · {pass.destination} ·{" "}
+              {t("sec.stay", { place: pass.placeOfStay })}
             </p>
             <p className="text-xs">
-              Leave {formatDateTime(pass.leaveAt)} · return {formatDateTime(pass.expectedReturnAt)}
+              {t("sec.leaveReturn", {
+                leaveTime: formatDateTime(pass.leaveAt, locale),
+                returnTime: formatDateTime(pass.expectedReturnAt, locale),
+              })}
             </p>
             <p className="text-xs text-muted-foreground">
-              {pass.reason} · guardian {pass.guardianName} ({pass.guardianPhone})
+              {t("sec.reasonGuardian", {
+                reason: pass.reason,
+                name: pass.guardianName,
+                phone: pass.guardianPhone,
+              })}
             </p>
           </div>
           <span className={statusClass(pass.status)}>{pass.status}</span>
         </div>
         {isOverdue ? (
-          <p className="nb-alert">Expected return has passed. Contact the student.</p>
+          <p className="nb-alert">{t("sec.overdueHint")}</p>
         ) : (
           <>
             <Input
@@ -285,7 +289,7 @@ function OutpassTab() {
               onChange={(event) =>
                 setRemarks((current) => ({ ...current, [pass.id]: event.target.value }))
               }
-              placeholder="Decision remark (optional)"
+              placeholder={t("sec.decisionRemark")}
             />
             <div className="flex flex-wrap gap-2">
               <Button
@@ -300,7 +304,7 @@ function OutpassTab() {
                   })
                 }
               >
-                Approve
+                {t("shared.approve")}
               </Button>
               <Button
                 type="button"
@@ -314,7 +318,7 @@ function OutpassTab() {
                   })
                 }
               >
-                Reject
+                {t("shared.reject")}
               </Button>
             </div>
           </>
@@ -327,23 +331,23 @@ function OutpassTab() {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Pending approval</CardTitle>
+          <CardTitle>{t("sec.pendingApproval")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {decide.error ? <p className="nb-alert">{decide.error.message}</p> : null}
           {pending.data?.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No pending outpasses.</p>
+            <p className="text-sm text-muted-foreground">{t("sec.noPendingOutpasses")}</p>
           ) : null}
           {pending.data?.map((pass) => requestRow(pass))}
         </CardContent>
       </Card>
       <Card className="nb-card--paper">
         <CardHeader>
-          <CardTitle>Overdue returns</CardTitle>
+          <CardTitle>{t("sec.overdueReturns")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {overdue.data?.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No overdue outpasses.</p>
+            <p className="text-sm text-muted-foreground">{t("sec.noOverdue")}</p>
           ) : null}
           {overdue.data?.map((pass) => requestRow(pass, true))}
         </CardContent>
@@ -353,6 +357,7 @@ function OutpassTab() {
 }
 
 function VisitorsTab() {
+  const { t, locale } = useLocale();
   const inside = trpc.security.visitor.inside.useQuery(undefined, { retry: false });
   const logs = trpc.security.visitor.list.useQuery({}, { retry: false });
 
@@ -360,46 +365,50 @@ function VisitorsTab() {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Currently inside</CardTitle>
+          <CardTitle>{t("sec.currentlyInside")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {inside.error ? <p className="nb-alert">{inside.error.message}</p> : null}
           {inside.data?.length === 0 ? (
-            <p className="text-muted-foreground">No visitors inside.</p>
+            <p className="text-muted-foreground">{t("sec.noVisitorsInside")}</p>
           ) : null}
           {inside.data?.map((visitor) => (
             <div key={visitor.id} className="nb-row flex-wrap">
               <div>
                 <p className="font-bold">{visitor.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {visitor.zoneCode} · host {visitor.hostName ?? "not linked"} ·{" "}
+                  {visitor.zoneCode} ·{" "}
+                  {t("sec.host", { name: visitor.hostName ?? t("shared.notLinked") })} ·{" "}
                   {visitor.idProofNumber}
                 </p>
               </div>
-              <span className="text-xs">{formatDateTime(visitor.inAt)}</span>
+              <span className="text-xs">{formatDateTime(visitor.inAt, locale)}</span>
             </div>
           ))}
         </CardContent>
       </Card>
       <Card className="nb-card--paper">
         <CardHeader>
-          <CardTitle>Visitor log</CardTitle>
+          <CardTitle>{t("sec.visitorLog")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {logs.data?.length === 0 ? (
-            <p className="text-muted-foreground">No visitor entries.</p>
+            <p className="text-muted-foreground">{t("sec.noVisitorEntries")}</p>
           ) : null}
           {logs.data?.map((visitor) => (
             <div key={visitor.id} className="nb-row flex-wrap">
               <div>
                 <p className="font-bold">{visitor.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {visitor.zoneCode} · in {formatDateTime(visitor.inAt)} · out{" "}
-                  {formatDateTime(visitor.outAt)}
+                  {visitor.zoneCode} ·{" "}
+                  {t("sec.inOut", {
+                    inTime: formatDateTime(visitor.inAt, locale),
+                    outTime: formatDateTime(visitor.outAt, locale),
+                  })}
                 </p>
               </div>
               <span className={visitor.outAt ? "nb-tag" : "nb-tag nb-tag--orange"}>
-                {visitor.outAt ? "left" : "inside"}
+                {visitor.outAt ? t("sec.left") : t("sec.inside")}
               </span>
             </div>
           ))}
@@ -410,6 +419,7 @@ function VisitorsTab() {
 }
 
 function StaffTab() {
+  const { t } = useLocale();
   const utils = trpc.useUtils();
   const list = trpc.security.staffLeave.list.useQuery({ status: "pending" }, { retry: false });
   const decide = trpc.security.staffLeave.decide.useMutation({
@@ -419,13 +429,13 @@ function StaffTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pending staff leave</CardTitle>
+        <CardTitle>{t("sec.pendingStaffLeave")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
         {decide.error ? <p className="nb-alert">{decide.error.message}</p> : null}
         {list.error ? <p className="nb-alert">{list.error.message}</p> : null}
         {list.data?.length === 0 ? (
-          <p className="text-muted-foreground">No pending staff leave.</p>
+          <p className="text-muted-foreground">{t("sec.noPendingStaffLeave")}</p>
         ) : null}
         {list.data?.map((request) => (
           <div key={request.id} className="space-y-2 border-2 border-nb-black bg-white p-3">
@@ -434,9 +444,15 @@ function StaffTab() {
                 <p className="font-bold">{request.userName}</p>
                 <p className="text-xs text-muted-foreground">{request.userEmail}</p>
                 <p className="text-xs">
-                  {request.fromDate} to {request.toDate} · level {request.level}
+                  {t("sec.dateRange", {
+                    from: request.fromDate,
+                    to: request.toDate,
+                    level: request.level,
+                  })}
                 </p>
-                <p className="text-xs text-muted-foreground">{request.reason ?? "No reason"}</p>
+                <p className="text-xs text-muted-foreground">
+                  {request.reason ?? t("shared.noReason")}
+                </p>
               </div>
               <span className={statusClass(request.status)}>{request.status}</span>
             </div>
@@ -447,7 +463,7 @@ function StaffTab() {
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ requestId: request.id, approve: true })}
               >
-                Approve
+                {t("shared.approve")}
               </Button>
               <Button
                 type="button"
@@ -455,7 +471,7 @@ function StaffTab() {
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ requestId: request.id, approve: false })}
               >
-                Reject
+                {t("shared.reject")}
               </Button>
             </div>
           </div>
@@ -466,6 +482,7 @@ function StaffTab() {
 }
 
 function DelegationTab() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const options = trpc.security.outpass.staffOptions.useQuery(undefined, { retry: false });
   const delegations = trpc.security.outpass.delegations.useQuery(undefined, { retry: false });
@@ -485,18 +502,16 @@ function DelegationTab() {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Delegate outpass approval</CardTitle>
+          <CardTitle>{t("sec.delegateTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <p className="text-muted-foreground">
-            Any staff member can be delegated for a limited period.
-          </p>
+          <p className="text-muted-foreground">{t("sec.delegateBody")}</p>
           <select
             className="nb-input"
             value={delegateId}
             onChange={(event) => setDelegateId(event.target.value)}
           >
-            <option value="">Choose staff member</option>
+            <option value="">{t("sec.chooseStaff")}</option>
             {options.data?.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.name} ({option.roles.join(", ")})
@@ -505,7 +520,7 @@ function DelegationTab() {
           </select>
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="delegateStart">Starts</Label>
+              <Label htmlFor="delegateStart">{t("sec.starts")}</Label>
               <Input
                 id="delegateStart"
                 type="datetime-local"
@@ -514,7 +529,7 @@ function DelegationTab() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="delegateEnd">Ends</Label>
+              <Label htmlFor="delegateEnd">{t("sec.ends")}</Label>
               <Input
                 id="delegateEnd"
                 type="datetime-local"
@@ -535,25 +550,26 @@ function DelegationTab() {
               })
             }
           >
-            {create.isPending ? "Saving..." : "Create delegation"}
+            {create.isPending ? t("shared.saving") : t("sec.createDelegation")}
           </Button>
         </CardContent>
       </Card>
       <Card className="nb-card--paper">
         <CardHeader>
-          <CardTitle>My delegations</CardTitle>
+          <CardTitle>{t("sec.myDelegations")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {remove.error ? <p className="nb-alert">{remove.error.message}</p> : null}
           {delegations.data?.length === 0 ? (
-            <p className="text-muted-foreground">No delegations.</p>
+            <p className="text-muted-foreground">{t("sec.noDelegations")}</p>
           ) : null}
           {delegations.data?.map((delegation) => (
             <div key={delegation.id} className="nb-row flex-wrap">
               <div>
                 <p className="font-bold">{delegation.delegateName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {formatDateTime(delegation.startsAt)} to {formatDateTime(delegation.endsAt)}
+                  {formatDateTime(delegation.startsAt, locale)} –{" "}
+                  {formatDateTime(delegation.endsAt, locale)}
                 </p>
               </div>
               <Button
@@ -562,7 +578,7 @@ function DelegationTab() {
                 disabled={remove.isPending}
                 onClick={() => remove.mutate({ delegationId: delegation.id })}
               >
-                Remove
+                {t("shared.remove")}
               </Button>
             </div>
           ))}
@@ -573,6 +589,7 @@ function DelegationTab() {
 }
 
 export default function SecurityPage() {
+  const { t } = useLocale();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const [tab, setTab] = useState<Tab>("attendance");
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -581,7 +598,9 @@ export default function SecurityPage() {
   const canStaff = roles.includes("rector") || roles.includes("administrator");
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Checking access...</main>;
+    return (
+      <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>
+    );
   }
 
   if (me.error || !canView) {
@@ -589,12 +608,14 @@ export default function SecurityPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Security desk access required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("shared.signInRequired") : t("sec.accessRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>This desk is limited to Wardens, Rectors and Administrators.</p>
+            <p>{t("sec.accessBody")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/dashboard"}>
-              {me.error ? "Go to sign in" : "Back to dashboard"}
+              {me.error ? t("shared.goToSignIn") : t("shared.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -605,20 +626,18 @@ export default function SecurityPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M4 - Security</p>
-        <h1 className="text-3xl font-bold tracking-tight">Security desk</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Nightly attendance, outpass approvals, visitor records, staff leave and delegation.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("sec.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("sec.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("sec.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           <Link className="nb-link" href="/gate">
-            Gate register
+            {t("sec.gateRegister")}
           </Link>
           <Link className="nb-link" href="/staff">
-            My staff leave
+            {t("sec.myStaffLeave")}
           </Link>
         </div>
       </header>
@@ -626,17 +645,15 @@ export default function SecurityPage() {
       {canStaff ? (
         <Card>
           <CardHeader>
-            <CardTitle>CSV exports</CardTitle>
+            <CardTitle>{t("sec.exportsTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="text-muted-foreground">
-              Download the general reports for your hostels.
-            </p>
+            <p className="text-muted-foreground">{t("sec.exportsBody")}</p>
             <ExportLinks
               links={[
-                { type: "general", dataset: "occupancy", label: "Occupancy CSV" },
-                { type: "general", dataset: "attendance", label: "Attendance CSV" },
-                { type: "general", dataset: "movements", label: "In/out history CSV" },
+                { type: "general", dataset: "occupancy", label: t("sec.occupancyCsv") },
+                { type: "general", dataset: "attendance", label: t("sec.attendanceCsv") },
+                { type: "general", dataset: "movements", label: t("sec.movementsCsv") },
               ]}
             />
           </CardContent>
@@ -651,7 +668,7 @@ export default function SecurityPage() {
             className={tab === value ? "nb-btn nb-btn--yellow nb-btn--sm" : "nb-btn nb-btn--secondary nb-btn--sm"}
             onClick={() => setTab(value)}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </nav>

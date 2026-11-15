@@ -16,6 +16,8 @@ import {
   type AttachmentDraft,
 } from "@/components/attachment-editor";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 const MANAGE_ROLES = ["administrator", "rector", "warden", "mess_manager"];
 const CATEGORIES = ["general", "urgent", "mess", "fees", "curfew"] as const;
@@ -27,18 +29,8 @@ function toInputValue(date: Date) {
   return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 16);
 }
 
-function formatDateTime(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export default function NoticeManagePage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -68,7 +60,7 @@ export default function NoticeManagePage() {
 
   const create = trpc.notices.create.useMutation({
     onSuccess: () => {
-      setMessage("Notice created.");
+      setMessage(t("noticeManage.created"));
       resetForm();
       utils.notices.manageList.invalidate();
       utils.notices.list.invalidate();
@@ -77,7 +69,7 @@ export default function NoticeManagePage() {
   });
   const update = trpc.notices.update.useMutation({
     onSuccess: () => {
-      setMessage("Notice updated.");
+      setMessage(t("noticeManage.updated"));
       resetForm();
       utils.notices.manageList.invalidate();
       utils.notices.list.invalidate();
@@ -85,14 +77,14 @@ export default function NoticeManagePage() {
   });
   const archive = trpc.notices.archive.useMutation({
     onSuccess: () => {
-      setMessage("Notice archived.");
+      setMessage(t("noticeManage.archived"));
       utils.notices.manageList.invalidate();
       utils.notices.list.invalidate();
     },
   });
   const restore = trpc.notices.restore.useMutation({
     onSuccess: () => {
-      setMessage("Notice restored.");
+      setMessage(t("noticeManage.restored"));
       utils.notices.manageList.invalidate();
       utils.notices.list.invalidate();
     },
@@ -106,8 +98,8 @@ export default function NoticeManagePage() {
     onSuccess: (data) => {
       setMessage(
         data.noticeId
-          ? "Curfew updated and a notice was published."
-          : "Curfew updated without a notice.",
+          ? t("noticeManage.curfewWithNotice")
+          : t("noticeManage.curfewWithoutNotice"),
       );
       utils.settings.getCurfew.invalidate();
       utils.notices.manageList.invalidate();
@@ -186,7 +178,7 @@ export default function NoticeManagePage() {
   }
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-6xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-6xl px-6 py-12">{t("shared.checkingAccess")}</main>;
   }
 
   if (me.error || !canManage) {
@@ -194,12 +186,14 @@ export default function NoticeManagePage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Notice manager access required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("shared.signInRequired") : t("noticeManage.accessRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>Only Administrators, Rectors, Wardens and Mess Managers can publish notices.</p>
+            <p>{t("noticeManage.accessBody")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/dashboard"}>
-              {me.error ? "Go to sign in" : "Back to dashboard"}
+              {me.error ? t("shared.goToSignIn") : t("shared.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -212,17 +206,15 @@ export default function NoticeManagePage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M5 - Notices</p>
-        <h1 className="text-3xl font-bold tracking-tight">Notice manager</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Draft, schedule, edit and archive notices. Read counts are passive receipts.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("noticeManage.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("noticeManage.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("noticeManage.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           <Link className="nb-link" href="/notices">
-            Notice board
+            {t("noticeManage.boardLink")}
           </Link>
         </div>
       </header>
@@ -236,25 +228,27 @@ export default function NoticeManagePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{editingId ? "Edit notice" : "New notice"}</CardTitle>
+          <CardTitle>
+            {editingId ? t("noticeManage.editTitle") : t("noticeManage.newTitle")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="noticeScope">Scope</Label>
+              <Label htmlFor="noticeScope">{t("noticeManage.scope")}</Label>
               <select
                 id="noticeScope"
                 className="nb-input"
                 value={scope}
                 onChange={(event) => setScope(event.target.value as Scope)}
               >
-                <option value="college">College</option>
-                <option value="hostel">Hostel block</option>
-                <option value="mess">Mess</option>
+                <option value="college">{t("noticeManage.scopeCollege")}</option>
+                <option value="hostel">{t("noticeManage.scopeHostel")}</option>
+                <option value="mess">{t("noticeManage.scopeMess")}</option>
               </select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="noticeCategory">Category</Label>
+              <Label htmlFor="noticeCategory">{t("noticeManage.category")}</Label>
               <select
                 id="noticeCategory"
                 className="nb-input"
@@ -270,14 +264,14 @@ export default function NoticeManagePage() {
             </div>
             {scope === "hostel" ? (
               <div className="space-y-1">
-                <Label htmlFor="noticeHostel">Hostel</Label>
+                <Label htmlFor="noticeHostel">{t("noticeManage.hostel")}</Label>
                 <select
                   id="noticeHostel"
                   className="nb-input"
                   value={hostelId}
                   onChange={(event) => setHostelId(event.target.value)}
                 >
-                  <option value="">Choose hostel</option>
+                  <option value="">{t("noticeManage.chooseHostel")}</option>
                   {hostels.data?.map((hostel) => (
                     <option key={hostel.id} value={hostel.id}>
                       {hostel.code} - {hostel.name}
@@ -288,14 +282,14 @@ export default function NoticeManagePage() {
             ) : null}
             {scope === "mess" ? (
               <div className="space-y-1">
-                <Label htmlFor="noticeMess">Mess</Label>
+                <Label htmlFor="noticeMess">{t("noticeManage.mess")}</Label>
                 <select
                   id="noticeMess"
                   className="nb-input"
                   value={messId}
                   onChange={(event) => setMessId(event.target.value)}
                 >
-                  <option value="">Choose mess</option>
+                  <option value="">{t("noticeManage.chooseMess")}</option>
                   {messes.data?.map((mess) => (
                     <option key={mess.id} value={mess.id}>
                       {mess.code} - {mess.name}
@@ -305,7 +299,7 @@ export default function NoticeManagePage() {
               </div>
             ) : null}
             <div className="space-y-1">
-              <Label htmlFor="noticePublish">Publish at</Label>
+              <Label htmlFor="noticePublish">{t("noticeManage.publishAt")}</Label>
               <Input
                 id="noticePublish"
                 type="datetime-local"
@@ -314,7 +308,7 @@ export default function NoticeManagePage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="noticeExpiry">Expires at (optional)</Label>
+              <Label htmlFor="noticeExpiry">{t("noticeManage.expiresAt")}</Label>
               <Input
                 id="noticeExpiry"
                 type="datetime-local"
@@ -324,11 +318,11 @@ export default function NoticeManagePage() {
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="noticeTitle">Title</Label>
+            <Label htmlFor="noticeTitle">{t("noticeManage.titleLabel")}</Label>
             <Input id="noticeTitle" value={title} onChange={(event) => setTitle(event.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="noticeBody">Body</Label>
+            <Label htmlFor="noticeBody">{t("noticeManage.bodyLabel")}</Label>
             <textarea
               id="noticeBody"
               className="nb-input min-h-32"
@@ -342,7 +336,7 @@ export default function NoticeManagePage() {
               checked={pinned}
               onChange={(event) => setPinned(event.target.checked)}
             />
-            Pin to the top
+            {t("noticeManage.pinTop")}
           </label>
           <AttachmentEditor value={attachments} onChange={setAttachments} />
           <div className="flex flex-wrap gap-2">
@@ -352,14 +346,14 @@ export default function NoticeManagePage() {
               onClick={submit}
             >
               {create.isPending || update.isPending
-                ? "Saving..."
+                ? t("shared.saving")
                 : editingId
-                  ? "Update notice"
-                  : "Publish notice"}
+                  ? t("noticeManage.update")
+                  : t("noticeManage.publish")}
             </Button>
             {editingId ? (
               <Button type="button" className="nb-btn--secondary" onClick={resetForm}>
-                Cancel edit
+                {t("noticeManage.cancelEdit")}
               </Button>
             ) : null}
           </div>
@@ -369,15 +363,13 @@ export default function NoticeManagePage() {
       {isAdmin ? (
         <Card className="nb-card--paper">
           <CardHeader>
-            <CardTitle>Curfew settings</CardTitle>
+            <CardTitle>{t("noticeManage.curfewSettings")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="text-muted-foreground">
-              Changing curfew prompts a college notice. Times use IST.
-            </p>
+            <p className="text-muted-foreground">{t("noticeManage.curfewBody")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="curfewWeekday">Weekday curfew (HH:MM)</Label>
+                <Label htmlFor="curfewWeekday">{t("noticeManage.weekdayCurfew")}</Label>
                 <Input
                   id="curfewWeekday"
                   value={curfewWeekday}
@@ -385,7 +377,7 @@ export default function NoticeManagePage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="curfewWeekend">Weekend curfew (HH:MM)</Label>
+                <Label htmlFor="curfewWeekend">{t("noticeManage.weekendCurfew")}</Label>
                 <Input
                   id="curfewWeekend"
                   value={curfewWeekend}
@@ -399,7 +391,7 @@ export default function NoticeManagePage() {
                 checked={sendCurfewNotice}
                 onChange={(event) => setSendCurfewNotice(event.target.checked)}
               />
-              Publish a curfew notice
+              {t("noticeManage.publishCurfew")}
             </label>
             <Button
               type="button"
@@ -413,7 +405,7 @@ export default function NoticeManagePage() {
                 })
               }
             >
-              {updateCurfew.isPending ? "Saving..." : "Update curfew"}
+              {updateCurfew.isPending ? t("shared.saving") : t("noticeManage.updateCurfew")}
             </Button>
           </CardContent>
         </Card>
@@ -422,19 +414,21 @@ export default function NoticeManagePage() {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>{archived ? "Archived notices" : "Active notices"}</CardTitle>
+            <CardTitle>
+              {archived ? t("noticeManage.archivedTitle") : t("noticeManage.activeTitle")}
+            </CardTitle>
             <Button
               type="button"
               className="nb-btn--secondary nb-btn--sm"
               onClick={() => setArchived((current) => !current)}
             >
-              {archived ? "Show active" : "Show archived"}
+              {archived ? t("noticeManage.showActive") : t("noticeManage.showArchived")}
             </Button>
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {notices.data?.length === 0 ? (
-            <p className="text-muted-foreground">No notices here.</p>
+            <p className="text-muted-foreground">{t("noticeManage.none")}</p>
           ) : null}
           {notices.data?.map((notice) => (
             <div key={notice.id} className="space-y-2 border-2 border-nb-black bg-white p-3">
@@ -443,12 +437,19 @@ export default function NoticeManagePage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="nb-tag">{notice.scope}</span>
                     <span className="nb-tag nb-tag--yellow">{notice.category}</span>
-                    {notice.pinned ? <span className="nb-tag nb-tag--orange">pinned</span> : null}
+                    {notice.pinned ? (
+                      <span className="nb-tag nb-tag--orange">{t("notices.pinned")}</span>
+                    ) : null}
                   </div>
                   <p className="mt-1 font-bold">{notice.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDateTime(notice.publishAt ?? notice.createdAt)} · {notice.readCount} read
-                    {notice.editedAt ? ` · edited ${formatDateTime(notice.editedAt)}` : ""}
+                    {formatDateTime(notice.publishAt ?? notice.createdAt, locale, true)} ·{" "}
+                    {t("noticeManage.readCount", { count: notice.readCount })}
+                    {notice.editedAt
+                      ? ` · ${t("noticeManage.editedAt", {
+                          time: formatDateTime(notice.editedAt, locale, true),
+                        })}`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -458,7 +459,7 @@ export default function NoticeManagePage() {
                       className="nb-btn--secondary nb-btn--sm"
                       onClick={() => editNotice(notice)}
                     >
-                      Edit
+                      {t("noticeManage.edit")}
                     </Button>
                   ) : null}
                   {notice.archivedAt ? (
@@ -468,7 +469,7 @@ export default function NoticeManagePage() {
                       disabled={restore.isPending}
                       onClick={() => restore.mutate({ noticeId: notice.id })}
                     >
-                      Restore
+                      {t("noticeManage.restore")}
                     </Button>
                   ) : (
                     <Button
@@ -477,7 +478,7 @@ export default function NoticeManagePage() {
                       disabled={archive.isPending}
                       onClick={() => archive.mutate({ noticeId: notice.id })}
                     >
-                      Archive
+                      {t("noticeManage.archive")}
                     </Button>
                   )}
                 </div>

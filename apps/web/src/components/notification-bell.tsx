@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLocale } from "@/lib/locale";
 import { trpc } from "@/lib/trpc";
 
 const PUBLIC_PATHS = ["/", "/login", "/verify-email", "/forgot-password"];
 
 // Floating bell on every signed-in page (D-125). Polls like the marketplace chat.
 export function NotificationBell() {
+  const { t } = useLocale();
   const pathname = usePathname();
   const isPublic = PUBLIC_PATHS.includes(pathname) || pathname === "/notifications";
   const unread = trpc.notifications.unreadCount.useQuery(undefined, {
@@ -23,7 +25,9 @@ export function NotificationBell() {
     <Link
       href="/notifications"
       className="nb-btn nb-btn--yellow fixed bottom-4 right-4 z-50 gap-2"
-      aria-label={count > 0 ? `${count} unread notifications` : "Notifications"}
+      aria-label={
+        count > 0 ? t("unreadNotifications", { count }) : t("notifications")
+      }
     >
       <span aria-hidden="true">🔔</span>
       <span>{count > 99 ? "99+" : count}</span>

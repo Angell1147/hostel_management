@@ -26,26 +26,31 @@ export const dynamic = "force-dynamic";
 type Caller = ReturnType<typeof createCaller>;
 
 // Only the open tab's data is loaded.
-async function renderPanel(caller: Caller, tab: TabId) {
+async function renderPanel(
+  caller: Caller,
+  tab: TabId,
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string,
+  locale: Locale,
+) {
   switch (tab) {
     case "student":
-      return <StudentPanel data={await caller.dashboard.student()} />;
+      return <StudentPanel data={await caller.dashboard.student()} t={t} locale={locale} />;
     case "warden":
-      return <WardenPanel data={await caller.dashboard.warden()} />;
+      return <WardenPanel data={await caller.dashboard.warden()} t={t} locale={locale} />;
     case "rector":
-      return <RectorPanel data={await caller.dashboard.rector()} />;
+      return <RectorPanel data={await caller.dashboard.rector()} t={t} locale={locale} />;
     case "mess_manager":
-      return <MessManagerPanel data={await caller.dashboard.messManager()} />;
+      return <MessManagerPanel data={await caller.dashboard.messManager()} t={t} locale={locale} />;
     case "mess_staff":
-      return <MessStaffPanel data={await caller.dashboard.messStaff()} />;
+      return <MessStaffPanel data={await caller.dashboard.messStaff()} t={t} locale={locale} />;
     case "watchman":
-      return <WatchmanPanel data={await caller.dashboard.watchman()} />;
+      return <WatchmanPanel data={await caller.dashboard.watchman()} t={t} locale={locale} />;
     case "allocator":
-      return <AllocatorPanel data={await caller.dashboard.allocator()} />;
+      return <AllocatorPanel data={await caller.dashboard.allocator()} t={t} locale={locale} />;
     case "accountant":
-      return <AccountantPanel data={await caller.dashboard.accountant()} />;
+      return <AccountantPanel data={await caller.dashboard.accountant()} t={t} locale={locale} />;
     case "administrator":
-      return <AdminPanel data={await caller.dashboard.admin()} />;
+      return <AdminPanel data={await caller.dashboard.admin()} t={t} locale={locale} />;
   }
 }
 
@@ -82,7 +87,8 @@ export default async function DashboardPage({
       : isLocale(cookieLocale)
         ? cookieLocale
         : defaultLocale;
-  const t = (key: MessageKey) => translate(locale, key);
+  const t = (key: MessageKey, vars?: Record<string, string | number>) =>
+    translate(locale, key, vars);
   const needsLanguage = me.user.locale === null && isStudent && !isStaff;
 
   // ?tab= wins, then the remembered tab, then the first tab the user holds.
@@ -110,7 +116,7 @@ export default async function DashboardPage({
       {needsLanguage ? <LanguagePicker current={locale} firstTime /> : null}
 
       {available.length > 1 ? (
-        <nav className="nb-tabs" aria-label="Dashboard roles">
+        <nav className="nb-tabs" aria-label={t("dashboardRoles")}>
           {available.map((id) => (
             <Link
               key={id}
@@ -118,7 +124,7 @@ export default async function DashboardPage({
               className={`nb-tab ${id === active ? "nb-tab--active" : ""}`}
               aria-current={id === active ? "page" : undefined}
             >
-              {TABS.find((entry) => entry.id === id)!.label}
+              {t(TABS.find((entry) => entry.id === id)!.label)}
             </Link>
           ))}
         </nav>
@@ -127,22 +133,22 @@ export default async function DashboardPage({
 
       {tab.scanner ? (
         <Link className="nb-btn nb-btn--primary nb-btn--lg w-full justify-center" href={tab.scanner.href}>
-          {tab.scanner.label}
+          {t(tab.scanner.label)}
         </Link>
       ) : null}
 
-      {await renderPanel(caller, active)}
+      {await renderPanel(caller, active, t, locale)}
 
       <section className="space-y-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider">Tools</h2>
+        <h2 className="text-sm font-bold uppercase tracking-wider">{t("tools")}</h2>
         <div className="flex flex-wrap gap-2">
           {tab.tools.map((tool) => (
             <Link key={tool.href} className="nb-btn nb-btn--secondary nb-btn--sm" href={tool.href}>
-              {tool.label}
+              {t(tool.label)}
             </Link>
           ))}
           <Link className="nb-btn nb-btn--secondary nb-btn--sm" href="/notifications">
-            Notifications
+            {t("notifications")}
           </Link>
         </div>
       </section>

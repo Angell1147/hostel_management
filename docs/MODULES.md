@@ -30,6 +30,8 @@ CSV columns: `name,email,rollNumber,branch,admissionYear,studyYear,isDsy,gender,
 
 Import rules: existing accounts are matched by email; new accounts are created with the temporary password in the form (default `ChangeMe123!`) and get the Student role. Block gender must match the resident, occupied beds are rejected, each row reports allocated/skipped/error, and successful rows create an allocation, room history entry and audit log entry. Resident application status becomes `allotted` if an application exists for the active year.
 
+Step-by-step guide for staff (room layout check, sheet format, reading results): `docs/DATA-IMPORT.md`.
+
 For quick local testing, `pnpm db:seed-residents` removes and re-imports five residents across A, E, C, D and PG with password `ChangeMe123!`.
 
 Run the resident-import smoke test after seeding:
@@ -191,7 +193,9 @@ Verification (D-123): Better-Auth `emailOTP` plugin with `requireEmailVerificati
 
 Password reset (D-124): `emailOtp.requestPasswordReset` then `emailOtp.resetPassword` with the same limits.
 
-Language (D-02/D-122/D-98): `user.locale` (null until chosen) is returned by `auth.me` and saved by `auth.setLocale`. The cookie `hostel_locale` mirrors it (`apps/web/src/lib/locale.ts`, `useLocale()`), so pages that render before the account loads (login, verify, reset) use it. Staff default to English and only students see the first-login card. Full string extraction across all screens is M7.6.
+Email codes (D-135/D-136): Better Auth still handles passwords, sessions and roles. Signup verification, resend and password reset all call Supabase Auth `/auth/v1/otp` and `/auth/v1/verify` (type `email`) from `packages/auth/src/supabase-mail.ts`; after the code checks out the app sets `user.email_verified` or re-hashes the Better Auth password and drops existing sessions. The UI still collects a 6-digit code. Hosted Supabase needs custom SMTP to reach non-team addresses; without Supabase env vars the console fallback stays. Full setup and templates: `docs/EMAIL.md`. Check the setup with `pnpm email:check [address]`; `m7-auth-smoke` always uses the console transport.
+
+Language (D-02/D-122/D-98): `user.locale` (null until chosen) is returned by `auth.me` and saved by `auth.setLocale`. The cookie `hostel_locale` mirrors it (`apps/web/src/lib/locale.ts`, `useLocale()`), so pages that render before the account loads (login, verify, reset) use it. Staff default to English and only students see the first-login card. Full string extraction across all screens landed in M7.6 (see below).
 
 Run the auth smoke test (it captures codes from the console transport):
 
@@ -248,6 +252,34 @@ Run the dashboard smoke test (it creates and cleans up temporary complaints and 
 ```bash
 pnpm exec tsx scripts/m7-dashboard-smoke.ts
 ```
+
+## M7.6 i18n (EN / MR / HI)
+
+All static UI copy now lives in `packages/i18n` (D-98/D-111). `MessageKey` is inferred from the English catalog and `mr.ts` / `hi.ts` are `Record<MessageKey, string>`, so missing translations fail typecheck.
+
+- **Catalogs:** `packages/i18n/src/messages/modules/{shared,allocator,allotment,fees,mess,security,community,marketplace,admin,dashboard}.ts`, each exporting `{ en, mr, hi }` and spread into `messages/{en,mr,hi}.ts`. Keys are flat and namespaced (`"gate.logVisitorIn"`, `"dash.occupancyBeds"`); `{var}` placeholders are substituted by `translate()`.
+- **Usage:** client components call `useLocale()` (`apps/web/src/lib/locale.ts`); server components call `getTranslator()` (`apps/web/src/lib/locale-server.ts`). Locale = `user.locale` → `hostel_locale` cookie → `en`. Staff default to English; students get the first-login language card.
+- **Coverage:** every route and component, including all eight dashboard role panels (`panels.tsx` takes `t` + `locale` props), marketplace, admin tools, notifications and the shared chrome (`admin-gate`, `export-links`, `sign-out-button`).
+- **Formatting:** `apps/web/src/lib/format.ts` provides `formatMoney` (`₹`, en-IN grouping in every locale) and `formatDate` / `formatDateTime` / `intlLocale` (`en-IN` / `mr-IN` / `hi-IN`, `Asia/Kolkata`). Date `<input>` values (`en-CA`) are data, not display text, and stay unchanged.
+- **Not translated by design:** enum/status values shown raw (existing precedent), fee-receipt body (FR-11.2 — chrome only), API error strings, user-entered content, audit action identifiers, and the internal `"Administrator takedown"` chat close reason.
+- **Font:** Noto Sans Devanagari is loaded with `next/font` and appended to the Tailwind font stack.
+- **Review:** `docs/i18n-review.md` lists coverage, the catalog layout, formatting rules, the EN/MR/HI glossary and an owner checklist. Owner reviews the AI-written Marathi/Hindi.
+
+## M7.7 polish and release check ✅ (2026-11-14)
+
+Release verification is green: `pnpm typecheck` (6/6) and `pnpm build` pass, and all 12 smoke scripts pass in sequence after a fresh `pnpm db:seed`.
+
+- **Route states:** the root `app/error.tsx` and `app/loading.tsx` boundaries cover server-rendered routes (notably `/dashboard`, which awaits its panel). Every client page already guards its queries with loading/unauthorized/error and empty states; the audit found no unguarded page.
+- **Phone width:** `/mess/scan`, `/gate` and `/outpass` reviewed at 390px — cards stack via `md:`/`sm:` breakpoints, QR readers use `max-w-sm`, and long lists scroll inside `overflow-auto`.
+- **Keyboard/contrast:** `.nb-btn`, `.nb-input`, `.nb-tab` and `.nb-link` have 4px black `:focus-visible` outlines on offset; the black/white/yellow palette meets AA for body text. `@media (prefers-reduced-motion: reduce)` disables button transitions and transforms.
+- **Docs:** `README.md` has no stale "in progress" line; this file and `docs/HANDOFF.md` are updated.
+
+### Original M7.7 checklist
+
+- Loading/empty/error states on every page, a phone-width pass (especially `/mess/scan`, `/gate`, `/outpass`), a keyboard/contrast pass.
+- `pnpm build` passes. All smoke scripts (M1–M7) pass in sequence after a fresh `pnpm db:seed`.
+- Remove the "In progress" line from `README.md`, and update `docs/MODULES.md` and this file.
+- Deferred to v2: Expo/native mobile apps, native push, defaulter lists, partial payments / gateway, marketplace reports, guardian notifications, overnight visitors, captcha/Turnstile, SMS OTP, rotating QR, staff attendance, CR role, automatic year rollover, signup confirmation email.
 
 ## M7.5 CSV exports
 

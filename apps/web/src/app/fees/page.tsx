@@ -14,6 +14,8 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDate, formatMoney } from "@/lib/format";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 
 type Outputs = inferRouterOutputs<AppRouter>;
@@ -31,23 +33,6 @@ function statusClass(status: string) {
   return STATUS_CLASS[status] ?? "nb-tag";
 }
 
-function formatMoney(value: string | number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(value));
-}
-
-function formatDate(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 function todayClient() {
   return new Date().toLocaleDateString("en-CA");
 }
@@ -59,6 +44,7 @@ function PaymentForm({
   assignment: NonNullable<Mine["assignment"]>;
   onDone: () => void;
 }) {
+  const { t } = useLocale();
   const [payerName, setPayerName] = useState("");
   const [amount, setAmount] = useState(assignment.amount);
   const [paidAt, setPaidAt] = useState(todayClient());
@@ -77,25 +63,24 @@ function PaymentForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Submit payment proof</CardTitle>
+        <CardTitle>{t("fees.submitPaymentProof")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm font-medium text-muted-foreground">
-          Pay the exact amount through SB Collect, then submit the payer name,
-          payment date and a link to the receipt or screenshot.
+          {t("fees.paymentInstructions")}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="payerName">Name on payment</Label>
+            <Label htmlFor="payerName">{t("fees.nameOnPayment")}</Label>
             <Input
               id="payerName"
               value={payerName}
               onChange={(event) => setPayerName(event.target.value)}
-              placeholder="Student or guardian name"
+              placeholder={t("fees.payerNamePlaceholder")}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="amount">Amount (₹)</Label>
+            <Label htmlFor="amount">{t("fees.amountLabel")}</Label>
             <Input
               id="amount"
               type="number"
@@ -105,7 +90,7 @@ function PaymentForm({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="paidAt">Payment date</Label>
+            <Label htmlFor="paidAt">{t("fees.paymentDate")}</Label>
             <Input
               id="paidAt"
               type="date"
@@ -115,16 +100,16 @@ function PaymentForm({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="transactionRef">Transaction reference</Label>
+            <Label htmlFor="transactionRef">{t("fees.transactionReference")}</Label>
             <Input
               id="transactionRef"
               value={transactionRef}
               onChange={(event) => setTransactionRef(event.target.value)}
-              placeholder="Optional SB Collect reference"
+              placeholder={t("fees.transactionRefPlaceholder")}
             />
           </div>
           <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="receiptUrl">Receipt / screenshot URL</Label>
+            <Label htmlFor="receiptUrl">{t("fees.receiptUrlLabel")}</Label>
             <Input
               id="receiptUrl"
               type="url"
@@ -154,7 +139,7 @@ function PaymentForm({
             })
           }
         >
-          {submit.isPending ? "Submitting..." : "Submit for verification"}
+          {submit.isPending ? t("fees.submitting") : t("fees.submitForVerification")}
         </Button>
       </CardContent>
     </Card>
@@ -162,14 +147,15 @@ function PaymentForm({
 }
 
 function PaymentHistory({ payments }: { payments: PaymentRow[] }) {
+  const { t, locale } = useLocale();
   if (payments.length === 0) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Payment history</CardTitle>
+          <CardTitle>{t("fees.paymentHistory")}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          No payments submitted yet.
+          {t("fees.noPaymentsYet")}
         </CardContent>
       </Card>
     );
@@ -178,19 +164,21 @@ function PaymentHistory({ payments }: { payments: PaymentRow[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Payment history</CardTitle>
+        <CardTitle>{t("fees.paymentHistory")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {payments.map((payment) => (
           <div key={payment.id} className="nb-row">
             <div className="min-w-0 space-y-1">
               <p className="text-sm font-bold">
-                {formatMoney(payment.amount)} · {formatDate(payment.paidAt)}
+                {formatMoney(payment.amount)} · {formatDate(payment.paidAt, locale)}
               </p>
               <p className="truncate text-xs font-medium text-muted-foreground">
-                {payment.payerName ?? "Payer name missing"}
+                {payment.payerName ?? t("fees.payerNameMissing")}
                 {payment.transactionRef
-                  ? ` · ref ${payment.transactionRef}`
+                  ? t("fees.transactionRefSuffix", {
+                      ref: payment.transactionRef,
+                    })
                   : ""}
               </p>
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -202,7 +190,9 @@ function PaymentHistory({ payments }: { payments: PaymentRow[] }) {
                     className="nb-link"
                     href={`/fees/receipts/${payment.receiptId}`}
                   >
-                    Receipt {payment.receiptNumber}
+                    {t("fees.receiptLink", {
+                      number: payment.receiptNumber ?? "",
+                    })}
                   </Link>
                 ) : null}
                 {payment.receiptUrl ? (
@@ -212,7 +202,7 @@ function PaymentHistory({ payments }: { payments: PaymentRow[] }) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Proof
+                    {t("fees.proof")}
                   </a>
                 ) : null}
               </div>
@@ -225,6 +215,7 @@ function PaymentHistory({ payments }: { payments: PaymentRow[] }) {
 }
 
 export default function FeesPage() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const mine = trpc.fees.mine.useQuery(undefined, { retry: false });
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
@@ -232,7 +223,7 @@ export default function FeesPage() {
   if (mine.isLoading || me.isLoading) {
     return (
       <main className="mx-auto max-w-5xl px-6 py-12">
-        Loading fee account...
+        {t("fees.loadingAccount")}
       </main>
     );
   }
@@ -244,20 +235,24 @@ export default function FeesPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {unauthorized ? "Sign in required" : "Could not load fees"}
+              {unauthorized
+                ? t("fees.signInRequired")
+                : t("fees.couldNotLoad")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>
               {unauthorized
-                ? "Sign in to view your hostel fee account."
+                ? t("fees.signInToView")
                 : mine.error.message}
             </p>
             <Link
               className="nb-btn nb-btn--primary"
               href={unauthorized ? "/login" : "/dashboard"}
             >
-              {unauthorized ? "Go to sign in" : "Back to dashboard"}
+              {unauthorized
+                ? t("fees.goToSignIn")
+                : t("fees.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -288,22 +283,22 @@ export default function FeesPage() {
     <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <p className="nb-tag nb-tag--yellow">Hostel fees</p>
+          <p className="nb-tag nb-tag--yellow">{t("fees.hostelFees")}</p>
           <h1 className="text-3xl font-bold tracking-tight">
-            {data.year.label} fee account
+            {t("fees.yearFeeAccount", { year: data.year.label })}
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
             {data.profile
               ? `${data.profile.rollNumber} · ${data.profile.branch}`
-              : "No student profile linked to this account"}
+              : t("fees.noStudentProfile")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className="nb-btn nb-btn--secondary" href="/documents">
-            Documents
+            {t("fees.documents")}
           </Link>
           <Link className="nb-btn nb-btn--ghost" href="/dashboard">
-            Dashboard
+            {t("fees.dashboard")}
           </Link>
         </div>
       </header>
@@ -311,16 +306,13 @@ export default function FeesPage() {
       {isStaff ? (
         <Card>
           <CardHeader>
-            <CardTitle>Staff account</CardTitle>
+            <CardTitle>{t("fees.staffAccount")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>
-              Staff accounts do not have a student fee assignment. Use the fee
-              manager to configure structures and verify payments.
-            </p>
+            <p>{t("fees.staffAccountMessage")}</p>
             {canManage ? (
               <Link className="nb-btn nb-btn--primary" href="/fees/manage">
-                Open fee manager
+                {t("fees.openFeeManager")}
               </Link>
             ) : null}
           </CardContent>
@@ -330,15 +322,12 @@ export default function FeesPage() {
       {!data.profile && !isStaff ? (
         <Card>
           <CardHeader>
-            <CardTitle>Complete your student profile</CardTitle>
+            <CardTitle>{t("fees.completeProfileTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>
-              Add your roll number, branch, year and reservation category before
-              fees can be assigned.
-            </p>
+            <p>{t("fees.completeProfileMessage")}</p>
             <Link className="nb-btn nb-btn--primary" href="/apply">
-              Complete profile
+              {t("fees.completeProfile")}
             </Link>
           </CardContent>
         </Card>
@@ -348,14 +337,16 @@ export default function FeesPage() {
         <section className="grid gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Fee window</CardTitle>
+              <CardTitle>{t("fees.feeWindow")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {data.window ? (
                 <>
                   <p>
-                    Opens {formatDate(data.window.feeOpensAt)} · closes{" "}
-                    {formatDate(data.window.feeClosesAt)}
+                    {t("fees.windowOpensCloses", {
+                      opens: formatDate(data.window.feeOpensAt, locale),
+                      closes: formatDate(data.window.feeClosesAt, locale),
+                    })}
                   </p>
                   <span
                     className={
@@ -364,12 +355,14 @@ export default function FeesPage() {
                         : "nb-tag nb-tag--orange"
                     }
                   >
-                    {data.window.open ? "Open for submissions" : "Closed"}
+                    {data.window.open
+                      ? t("fees.openForSubmissions")
+                      : t("fees.closed")}
                   </span>
                 </>
               ) : (
                 <p className="text-muted-foreground">
-                  Fee window is not configured yet.
+                  {t("fees.windowNotConfigured")}
                 </p>
               )}
             </CardContent>
@@ -377,7 +370,7 @@ export default function FeesPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Allocation</CardTitle>
+              <CardTitle>{t("fees.allocation")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {data.allocation ? (
@@ -386,24 +379,26 @@ export default function FeesPage() {
                     {data.allocation.hostelName} ({data.allocation.hostelCode})
                   </p>
                   <p className="text-muted-foreground">
-                    Room {data.allocation.roomNumber} · bed{" "}
-                    {data.allocation.bedLabel}
+                    {t("fees.roomBed", {
+                      room: data.allocation.roomNumber,
+                      bed: data.allocation.bedLabel,
+                    })}
                   </p>
                 </>
               ) : (
                 <p className="text-muted-foreground">
-                  No active hostel allocation. Hostel fees apply to resident
-                  students.
+                  {t("fees.noAllocation")}
                 </p>
               )}
               {data.category ? (
                 <p className="text-xs font-bold">
-                  Reservation category: {data.category.name}
+                  {t("fees.reservationCategory", {
+                    name: data.category.name,
+                  })}
                 </p>
               ) : (
                 <p className="nb-alert text-xs">
-                  Reservation category not set. Contact the Accountant so the
-                  correct fee can be assigned.
+                  {t("fees.categoryNotSet")}
                 </p>
               )}
             </CardContent>
@@ -414,7 +409,7 @@ export default function FeesPage() {
       {data.assignment ? (
         <Card>
           <CardHeader>
-            <CardTitle>Assigned fee</CardTitle>
+            <CardTitle>{t("fees.assignedFee")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -434,14 +429,12 @@ export default function FeesPage() {
             </div>
             {data.assignment.status === "rejected" ? (
               <p className="nb-alert" role="status">
-                Your last submission was rejected. Check the details and submit
-                a corrected proof.
+                {t("fees.rejectedMessage")}
               </p>
             ) : null}
             {pendingPayment ? (
               <p className="nb-alert nb-alert--success" role="status">
-                Payment submitted. The Accountant will verify it and issue a
-                receipt.
+                {t("fees.paymentSubmittedMessage")}
               </p>
             ) : null}
           </CardContent>
@@ -449,11 +442,10 @@ export default function FeesPage() {
       ) : data.profile && !isStaff ? (
         <Card>
           <CardHeader>
-            <CardTitle>No fee assigned yet</CardTitle>
+            <CardTitle>{t("fees.noFeeAssignedTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            The Accountant generates fee assignments for allocated students.
-            Check back after the fee window opens.
+            {t("fees.noFeeAssignedMessage")}
           </CardContent>
         </Card>
       ) : null}

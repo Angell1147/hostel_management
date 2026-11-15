@@ -2,31 +2,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@hostel/api";
+import type { Locale, MessageKey } from "@hostel/i18n";
+import { formatMoney, intlLocale } from "@/lib/format";
 
 type Dashboard = inferRouterOutputs<AppRouter>["dashboard"];
+type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
+export type PanelProps<T> = { data: T; t: Translate; locale: Locale };
 
-const MEAL_LABEL: Record<string, string> = {
-  breakfast: "Breakfast",
-  lunch: "Lunch",
-  dinner: "Dinner",
-};
-
-const OUTPASS_LABEL: Record<string, string> = {
-  pending: "awaiting approval",
-  approved: "approved, not left yet",
-  out: "out",
-  overdue: "overdue",
-};
-
-const FEE_LABEL: Record<string, string> = {
-  unpaid: "unpaid",
-  submitted: "proof submitted, awaiting verification",
-  verified: "paid and verified",
-  rejected: "proof rejected, resubmit",
-};
-
-function formatDateTime(value: string | Date) {
-  return new Date(value).toLocaleString("en-IN", {
+function formatDateTime(value: string | Date, locale: Locale) {
+  return new Date(value).toLocaleString(intlLocale(locale), {
     timeZone: "Asia/Kolkata",
     day: "2-digit",
     month: "short",
@@ -35,33 +19,53 @@ function formatDateTime(value: string | Date) {
   });
 }
 
-function formatDate(value: string | Date) {
-  return new Date(value).toLocaleDateString("en-IN", {
+function formatDate(value: string | Date, locale: Locale) {
+  return new Date(value).toLocaleDateString(intlLocale(locale), {
     timeZone: "Asia/Kolkata",
     day: "2-digit",
     month: "short",
   });
 }
 
-function formatMoney(value: string | number) {
-  return `₹${Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+function mealLabel(meal: string, t: Translate) {
+  if (meal === "breakfast") return t("dash.mealBreakfast");
+  if (meal === "lunch") return t("dash.mealLunch");
+  return t("dash.mealDinner");
 }
 
-function inMinutes(minutes: number) {
-  if (minutes < 60) return `in ${minutes} min`;
+function outpassLabel(status: string, t: Translate) {
+  if (status === "pending") return t("dash.outpassPending");
+  if (status === "approved") return t("dash.outpassApproved");
+  if (status === "out") return t("dash.outpassOut");
+  if (status === "overdue") return t("dash.outpassOverdue");
+  return status;
+}
+
+function feeLabel(status: string, t: Translate) {
+  if (status === "unpaid") return t("dash.feeUnpaid");
+  if (status === "submitted") return t("dash.feeSubmitted");
+  if (status === "verified") return t("dash.feeVerified");
+  if (status === "rejected") return t("dash.feeRejected");
+  return status;
+}
+
+function inMinutes(minutes: number, t: Translate) {
+  if (minutes < 60) return t("dash.inMinutes", { minutes });
   const hours = Math.floor(minutes / 60);
-  return `in ${hours} h ${minutes % 60} min`;
+  return t("dash.inHours", { hours, minutes: minutes % 60 });
 }
 
 function Widget({
   title,
   href,
+  openLabel,
   children,
   wide = false,
   paper = false,
 }: {
   title: string;
   href?: string;
+  openLabel: string;
   children: ReactNode;
   wide?: boolean;
   paper?: boolean;
@@ -72,7 +76,7 @@ function Widget({
         <h2 className="text-lg font-bold">{title}</h2>
         {href ? (
           <Link className="nb-link text-sm" href={href}>
-            open
+            {openLabel}
           </Link>
         ) : null}
       </header>
@@ -102,14 +106,22 @@ function Grid({ children }: { children: ReactNode }) {
   return <div className="grid gap-6 sm:grid-cols-2">{children}</div>;
 }
 
-function NoticesWidget({ notices }: { notices: Dashboard["student"]["notices"] }) {
+function NoticesWidget({
+  notices,
+  t,
+  locale,
+}: {
+  notices: Dashboard["student"]["notices"];
+  t: Translate;
+  locale: Locale;
+}) {
   return (
-    <Widget title="Notices" href="/notices">
+    <Widget title={t("dash.noticesTitle")} href="/notices" openLabel={t("dash.openLink")}>
       <Stats>
-        <Stat value={notices.unread} label="unread" alert={notices.unread > 0} />
+        <Stat value={notices.unread} label={t("dash.unread")} alert={notices.unread > 0} />
       </Stats>
       {notices.latest.length === 0 ? (
-        <Muted>No notices right now.</Muted>
+        <Muted>{t("dash.noNotices")}</Muted>
       ) : (
         <ul className="space-y-2">
           {notices.latest.map((notice) => (
@@ -119,8 +131,10 @@ function NoticesWidget({ notices }: { notices: Dashboard["student"]["notices"] }
                 {notice.title}
               </span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                {!notice.readAt ? <span className="nb-tag nb-tag--red">new</span> : null}
-                {formatDate(notice.createdAt)}
+                {!notice.readAt ? (
+                  <span className="nb-tag nb-tag--red">{t("dash.new")}</span>
+                ) : null}
+                {formatDate(notice.createdAt, locale)}
               </span>
             </li>
           ))}
@@ -130,13 +144,23 @@ function NoticesWidget({ notices }: { notices: Dashboard["student"]["notices"] }
   );
 }
 
-function CurfewWidget({ curfew }: { curfew: Dashboard["student"]["curfew"] }) {
+function CurfewWidget({
+  curfew,
+  t,
+}: {
+  curfew: Dashboard["student"]["curfew"];
+  t: Translate;
+}) {
   return (
-    <Widget title="Today's in-time" paper>
+    <Widget title={t("dash.curfewTitle")} openLabel={t("dash.openLink")} paper>
       <p className="text-3xl font-bold">{curfew.curfewTime}</p>
       <Muted>
-        {curfew.isWeekend ? "Weekend" : "Weekday"} curfew (weekdays {curfew.weekdayTime}, weekends{" "}
-        {curfew.weekendTime}).{curfew.afterCurfew ? " Curfew has passed." : ""}
+        {t("dash.curfewLine", {
+          day: curfew.isWeekend ? t("dash.curfewWeekend") : t("dash.curfewWeekday"),
+          weekday: curfew.weekdayTime,
+          weekend: curfew.weekendTime,
+        })}
+        {curfew.afterCurfew ? ` ${t("dash.curfewPassed")}` : ""}
       </Muted>
     </Widget>
   );
@@ -145,16 +169,20 @@ function CurfewWidget({ curfew }: { curfew: Dashboard["student"]["curfew"] }) {
 function ComplaintsWidget({
   complaints,
   scope,
+  t,
+  locale,
 }: {
   complaints: Dashboard["warden"]["complaints"];
   scope: string;
+  t: Translate;
+  locale: Locale;
 }) {
   return (
-    <Widget title="Complaints" href="/complaints">
+    <Widget title={t("dash.complaintsTitle")} href="/complaints" openLabel={t("dash.openLink")}>
       <Muted>{scope}</Muted>
       <Stats>
-        <Stat value={complaints.open} label="open" alert={complaints.open > 0} />
-        <Stat value={complaints.inProgress} label="in progress" />
+        <Stat value={complaints.open} label={t("dash.openLabel")} alert={complaints.open > 0} />
+        <Stat value={complaints.inProgress} label={t("dash.inProgress")} />
       </Stats>
       {complaints.latest.length > 0 ? (
         <ul className="space-y-2">
@@ -165,7 +193,7 @@ function ComplaintsWidget({
                 {complaint.body}
               </span>
               <span className="shrink-0 text-xs text-muted-foreground">
-                {complaint.hostelCode ?? ""} {formatDate(complaint.createdAt)}
+                {complaint.hostelCode ?? ""} {formatDate(complaint.createdAt, locale)}
               </span>
             </li>
           ))}
@@ -175,11 +203,17 @@ function ComplaintsWidget({
   );
 }
 
-function AttendanceWidget({ attendance }: { attendance: Dashboard["warden"]["attendance"] }) {
+function AttendanceWidget({
+  attendance,
+  t,
+}: {
+  attendance: Dashboard["warden"]["attendance"];
+  t: Translate;
+}) {
   return (
-    <Widget title="Tonight's attendance" href="/security">
+    <Widget title={t("dash.attendanceTitle")} href="/security" openLabel={t("dash.openLink")}>
       {attendance.length === 0 ? (
-        <Muted>No hostel is assigned to you.</Muted>
+        <Muted>{t("dash.noHostel")}</Muted>
       ) : (
         <ul className="space-y-2">
           {attendance.map((row) => (
@@ -187,10 +221,16 @@ function AttendanceWidget({ attendance }: { attendance: Dashboard["warden"]["att
               <span className="font-bold">{row.hostelName}</span>
               {row.marked ? (
                 <span className="text-xs">
-                  {row.present} present · {row.absent} absent · {row.onOut} on outpass
+                  {t("dash.attendanceLine", {
+                    present: row.present,
+                    absent: row.absent,
+                    onOut: row.onOut,
+                  })}
                 </span>
               ) : (
-                <span className="nb-tag nb-tag--orange">not marked · {row.residents} residents</span>
+                <span className="nb-tag nb-tag--orange">
+                  {t("dash.notMarked", { residents: row.residents })}
+                </span>
               )}
             </li>
           ))}
@@ -200,12 +240,18 @@ function AttendanceWidget({ attendance }: { attendance: Dashboard["warden"]["att
   );
 }
 
-function FlaggedWidget({ flagged }: { flagged: Dashboard["warden"]["flagged"] }) {
+function FlaggedWidget({
+  flagged,
+  t,
+}: {
+  flagged: Dashboard["warden"]["flagged"];
+  t: Translate;
+}) {
   return (
-    <Widget title="Flagged absences" href="/security">
-      <Muted>3 or more nights absent in a row (last 30 days).</Muted>
+    <Widget title={t("dash.flaggedTitle")} href="/security" openLabel={t("dash.openLink")}>
+      <Muted>{t("dash.flaggedHint")}</Muted>
       {flagged.total === 0 ? (
-        <Muted>Nobody is flagged.</Muted>
+        <Muted>{t("dash.nobodyFlagged")}</Muted>
       ) : (
         <ul className="space-y-2">
           {flagged.latest.map((row) => (
@@ -216,11 +262,15 @@ function FlaggedWidget({ flagged }: { flagged: Dashboard["warden"]["flagged"] })
                   {row.rollNumber} · {row.hostelCode}
                 </span>
               </span>
-              <span className="nb-tag nb-tag--red">{row.streak} nights</span>
+              <span className="nb-tag nb-tag--red">
+                {t("dash.nights", { count: row.streak })}
+              </span>
             </li>
           ))}
           {flagged.total > flagged.latest.length ? (
-            <li className="text-xs text-muted-foreground">and {flagged.total - flagged.latest.length} more</li>
+            <li className="text-xs text-muted-foreground">
+              {t("dash.moreCount", { count: flagged.total - flagged.latest.length })}
+            </li>
           ) : null}
         </ul>
       )}
@@ -228,15 +278,26 @@ function FlaggedWidget({ flagged }: { flagged: Dashboard["warden"]["flagged"] })
   );
 }
 
-function OccupancyList({ hostels }: { hostels: Dashboard["allocator"]["occupancy"] }) {
+function OccupancyList({
+  hostels,
+  t,
+}: {
+  hostels: Dashboard["allocator"]["occupancy"];
+  t: Translate;
+}) {
   return (
     <ul className="space-y-2">
       {hostels.map((hostel) => (
         <li key={hostel.hostelId} className="nb-row text-sm">
           <span className="font-bold">{hostel.hostelName}</span>
           <span className="text-xs">
-            {hostel.occupied} / {hostel.beds} beds ({hostel.beds ? Math.round((hostel.occupied / hostel.beds) * 100) : 0}
-            %)
+            {t("dash.occupancyBeds", {
+              occupied: hostel.occupied,
+              beds: hostel.beds,
+              percent: hostel.beds
+                ? Math.round((hostel.occupied / hostel.beds) * 100)
+                : 0,
+            })}
           </span>
         </li>
       ))}
@@ -244,19 +305,17 @@ function OccupancyList({ hostels }: { hostels: Dashboard["allocator"]["occupancy
   );
 }
 
-export function StudentPanel({ data }: { data: Dashboard["student"] }) {
+export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"]>) {
   if (!data.hasProfile) {
     return (
       <Grid>
-        <Widget title="Get started" href="/apply" paper>
-          <Muted>
-            Fill in your profile and hostel application to unlock your mess card, fees and outpasses.
-          </Muted>
+        <Widget title={t("dash.getStarted")} href="/apply" openLabel={t("dash.openLink")} paper>
+          <Muted>{t("dash.getStartedBody")}</Muted>
           <Link className="nb-btn nb-btn--primary" href="/apply">
-            Open my application
+            {t("dash.openApplication")}
           </Link>
         </Widget>
-        <NoticesWidget notices={data.notices} />
+        <NoticesWidget notices={data.notices} t={t} locale={locale} />
       </Grid>
     );
   }
@@ -264,109 +323,152 @@ export function StudentPanel({ data }: { data: Dashboard["student"] }) {
   const { mess, outpass, fee, marketplace, complaints } = data;
   return (
     <Grid>
-      <Widget title="Mess card" href="/mess" paper>
+      <Widget title={t("dash.messCard")} href="/mess" openLabel={t("dash.openLink")} paper>
         <p className="text-sm font-bold">
-          {mess.name ?? "No mess yet"}
-          {mess.name && !mess.subscribed ? " · not subscribed this month" : ""}
+          {mess.name ?? t("dash.noMessYet")}
+          {mess.name && !mess.subscribed ? t("dash.notSubscribed") : ""}
         </p>
         {mess.nextMeal ? (
           <p className="text-sm">
-            {mess.nextMeal.windowOpen ? "Now serving" : "Next meal"}:{" "}
-            <span className="font-bold">{MEAL_LABEL[mess.nextMeal.meal]}</span> {mess.nextMeal.startTime}–
-            {mess.nextMeal.endTime}
-            {!mess.nextMeal.windowOpen ? ` (${inMinutes(mess.nextMeal.startsInMinutes)})` : ""}
+            {mess.nextMeal.windowOpen ? t("dash.nowServing") : t("dash.nextMeal")}:{" "}
+            <span className="font-bold">{mealLabel(mess.nextMeal.meal, t)}</span>{" "}
+            {mess.nextMeal.startTime}–{mess.nextMeal.endTime}
+            {!mess.nextMeal.windowOpen
+              ? ` (${inMinutes(mess.nextMeal.startsInMinutes, t)})`
+              : ""}
           </p>
         ) : null}
         <Stats>
-          <Stat value={mess.pendingLeaves} label="leaves pending" />
+          <Stat value={mess.pendingLeaves} label={t("dash.leavesPending")} />
         </Stats>
         <Link className="nb-btn nb-btn--primary" href="/mess">
-          Show my mess card
+          {t("dash.showMessCard")}
         </Link>
       </Widget>
 
-      <CurfewWidget curfew={data.curfew} />
+      <CurfewWidget curfew={data.curfew} t={t} />
 
-      <Widget title="Outpass" href="/outpass">
+      <Widget title={t("dash.outpass")} href="/outpass" openLabel={t("dash.openLink")}>
         {outpass.active ? (
           <p className="text-sm">
-            <span className="nb-tag nb-tag--yellow mr-2">{OUTPASS_LABEL[outpass.active.status] ?? outpass.active.status}</span>
-            {outpass.active.destination}, back by {formatDateTime(outpass.active.expectedReturnAt)}
+            <span className="nb-tag nb-tag--yellow mr-2">
+              {outpassLabel(outpass.active.status, t)}
+            </span>
+            {t("dash.outpassLine", {
+              destination: outpass.active.destination,
+              when: formatDateTime(outpass.active.expectedReturnAt, locale),
+            })}
           </p>
         ) : (
-          <Muted>No active outpass.</Muted>
+          <Muted>{t("dash.noActiveOutpass")}</Muted>
         )}
         <Stats>
-          <Stat value={outpass.pending} label="awaiting approval" />
+          <Stat value={outpass.pending} label={t("dash.awaitingApproval")} />
         </Stats>
-        {outpass.lastReturnAt ? <Muted>Last return: {formatDateTime(outpass.lastReturnAt)}</Muted> : null}
+        {outpass.lastReturnAt ? (
+          <Muted>
+            {t("dash.lastReturn", { when: formatDateTime(outpass.lastReturnAt, locale) })}
+          </Muted>
+        ) : null}
       </Widget>
 
-      <Widget title="Hostel fee" href="/fees">
+      <Widget title={t("dash.hostelFee")} href="/fees" openLabel={t("dash.openLink")}>
         {fee.status ? (
           <p className="text-sm">
-            <span className="font-bold">{formatMoney(fee.amount ?? 0)}</span> · {FEE_LABEL[fee.status]}
+            <span className="font-bold">{formatMoney(fee.amount ?? 0)}</span> ·{" "}
+            {feeLabel(fee.status, t)}
           </p>
         ) : (
-          <Muted>No fee assigned yet.</Muted>
+          <Muted>{t("dash.noFee")}</Muted>
         )}
         <Muted>
-          Payment window {fee.windowOpen ? "open" : "closed"}
-          {fee.windowOpen && fee.closesAt ? `, closes ${formatDate(fee.closesAt)}` : ""}.
+          {fee.windowOpen
+            ? fee.closesAt
+              ? t("dash.paymentWindowOpenCloses", {
+                  date: formatDate(fee.closesAt, locale),
+                })
+              : t("dash.paymentWindowOpen")
+            : t("dash.paymentWindowClosed")}
         </Muted>
       </Widget>
 
-      <NoticesWidget notices={data.notices} />
+      <NoticesWidget notices={data.notices} t={t} locale={locale} />
 
-      <Widget title="Complaints" href="/complaints">
-        <Muted>Anonymous complaints are followed with your tracking code.</Muted>
+      <Widget title={t("dash.complaintsTitle")} href="/complaints" openLabel={t("dash.openLink")}>
+        <Muted>{t("dash.anonymousNote")}</Muted>
         <Stats>
-          <Stat value={complaints.openRequests} label="open maintenance requests" />
+          <Stat value={complaints.openRequests} label={t("dash.openMaintenance")} />
         </Stats>
       </Widget>
 
-      <Widget title="Marketplace" href="/marketplace">
+      <Widget title={t("dash.marketplace")} href="/marketplace" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={marketplace.unreadMessages} label="unread messages" alert={marketplace.unreadMessages > 0} />
-          <Stat value={marketplace.activeListings} label="my listings" />
+          <Stat
+            value={marketplace.unreadMessages}
+            label={t("dash.unreadMessages")}
+            alert={marketplace.unreadMessages > 0}
+          />
+          <Stat value={marketplace.activeListings} label={t("dash.myListings")} />
         </Stats>
         <Link className="nb-link text-sm" href="/marketplace/chats">
-          Open chats
+          {t("dash.openChats")}
         </Link>
       </Widget>
     </Grid>
   );
 }
 
-export function WardenPanel({ data }: { data: Dashboard["warden"] }) {
+export function WardenPanel({ data, t, locale }: PanelProps<Dashboard["warden"]>) {
   return (
     <Grid>
-      <CurfewWidget curfew={data.curfew} />
-      <Widget title="Outpasses" href="/security">
+      <CurfewWidget curfew={data.curfew} t={t} />
+      <Widget title={t("dash.outpassesTitle")} href="/security" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.outpass.pending} label="to approve" alert={data.outpass.pending > 0} />
-          <Stat value={data.outpass.out} label="out now" />
-          <Stat value={data.outpass.overdue} label="overdue" alert={data.outpass.overdue > 0} />
+          <Stat
+            value={data.outpass.pending}
+            label={t("dash.toApprove")}
+            alert={data.outpass.pending > 0}
+          />
+          <Stat value={data.outpass.out} label={t("dash.outNow")} />
+          <Stat
+            value={data.outpass.overdue}
+            label={t("dash.overdue")}
+            alert={data.outpass.overdue > 0}
+          />
         </Stats>
       </Widget>
-      <AttendanceWidget attendance={data.attendance} />
-      <ComplaintsWidget complaints={data.complaints} scope="Non-mess complaints from your hostel." />
-      <NoticesWidget notices={data.notices} />
-      <FlaggedWidget flagged={data.flagged} />
+      <AttendanceWidget attendance={data.attendance} t={t} />
+      <ComplaintsWidget
+        complaints={data.complaints}
+        scope={t("dash.scopeNonMess")}
+        t={t}
+        locale={locale}
+      />
+      <NoticesWidget notices={data.notices} t={t} locale={locale} />
+      <FlaggedWidget flagged={data.flagged} t={t} />
     </Grid>
   );
 }
 
-export function RectorPanel({ data }: { data: Dashboard["rector"] }) {
+export function RectorPanel({ data, t, locale }: PanelProps<Dashboard["rector"]>) {
   return (
     <Grid>
-      <NoticesWidget notices={data.notices} />
-      <ComplaintsWidget complaints={data.complaints} scope="All complaints from your hostel." />
-      <AttendanceWidget attendance={data.attendance} />
-      <Widget title="Staff on leave" href="/staff">
+      <NoticesWidget notices={data.notices} t={t} locale={locale} />
+      <ComplaintsWidget
+        complaints={data.complaints}
+        scope={t("dash.scopeAll")}
+        t={t}
+        locale={locale}
+      />
+      <AttendanceWidget attendance={data.attendance} t={t} />
+      <Widget title={t("dash.staffOnLeave")} href="/staff" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.staffLeave.onLeaveToday.length} label="on leave today" />
-          <Stat value={data.staffLeave.pending} label="to decide" alert={data.staffLeave.pending > 0} />
+          <Stat value={data.staffLeave.onLeaveToday.length} label={t("dash.onLeaveToday")} />
+          <Stat
+            value={data.staffLeave.pending}
+            label={t("dash.toDecide")}
+            alert={data.staffLeave.pending > 0}
+          />
         </Stats>
         {data.staffLeave.onLeaveToday.length > 0 ? (
           <ul className="space-y-2">
@@ -374,31 +476,52 @@ export function RectorPanel({ data }: { data: Dashboard["rector"] }) {
               <li key={row.id} className="nb-row text-sm">
                 <span className="font-bold">{row.name}</span>
                 <span className="text-xs">
-                  {formatDate(row.fromDate)} – {formatDate(row.toDate)}
+                  {formatDate(row.fromDate, locale)} – {formatDate(row.toDate, locale)}
                 </span>
               </li>
             ))}
           </ul>
         ) : null}
       </Widget>
-      <FlaggedWidget flagged={data.flagged} />
+      <FlaggedWidget flagged={data.flagged} t={t} />
     </Grid>
   );
 }
 
-export function MessManagerPanel({ data }: { data: Dashboard["messManager"] }) {
+export function MessManagerPanel({
+  data,
+  t,
+  locale,
+}: PanelProps<Dashboard["messManager"]>) {
   return (
     <Grid>
-      <Widget title={`Today at ${data.mess.name}`} href="/mess/manage" paper>
+      <Widget
+        title={t("dash.todayAt", { mess: data.mess.name })}
+        href="/mess/manage"
+        openLabel={t("dash.openLink")}
+        paper
+      >
         <Stats>
-          <Stat value={data.scansToday} label="meals served" />
-          <Stat value={data.absentToday} label="on leave today" />
-          <Stat value={data.subscribers} label="subscribers" />
-          <Stat value={data.pendingLeaves} label="leaves to decide" alert={data.pendingLeaves > 0} />
+          <Stat value={data.scansToday} label={t("dash.mealsServed")} />
+          <Stat value={data.absentToday} label={t("dash.onLeaveToday")} />
+          <Stat value={data.subscribers} label={t("dash.subscribers")} />
+          <Stat
+            value={data.pendingLeaves}
+            label={t("dash.leavesToDecide")}
+            alert={data.pendingLeaves > 0}
+          />
         </Stats>
       </Widget>
-      <Widget title="Today's menu" href="/mess/manage">
-        {data.menu.title ? <Muted>{data.menu.title}</Muted> : <Muted>No published menu yet.</Muted>}
+      <Widget
+        title={t("dash.todaysMenu")}
+        href="/mess/manage"
+        openLabel={t("dash.openLink")}
+      >
+        {data.menu.title ? (
+          <Muted>{data.menu.title}</Muted>
+        ) : (
+          <Muted>{t("dash.noMenu")}</Muted>
+        )}
         {data.menu.today.length > 0 ? (
           <ul className="space-y-2">
             {(["breakfast", "lunch", "dinner"] as const).map((meal) => {
@@ -406,45 +529,48 @@ export function MessManagerPanel({ data }: { data: Dashboard["messManager"] }) {
               if (items.length === 0) return null;
               return (
                 <li key={meal} className="nb-row items-start text-sm">
-                  <span className="font-bold">{MEAL_LABEL[meal]}</span>
-                  <span className="text-right">{items.map((item) => item.name).join(", ")}</span>
+                  <span className="font-bold">{mealLabel(meal, t)}</span>
+                  <span className="text-right">
+                    {items.map((item) => item.name).join(", ")}
+                  </span>
                 </li>
               );
             })}
           </ul>
         ) : null}
         <Link className="nb-btn nb-btn--secondary nb-btn--sm" href="/mess/manage">
-          Edit menu
+          {t("dash.editMenu")}
         </Link>
       </Widget>
-      <ComplaintsWidget complaints={data.complaints} scope="Mess complaints." />
+      <ComplaintsWidget
+        complaints={data.complaints}
+        scope={t("dash.scopeMess")}
+        t={t}
+        locale={locale}
+      />
     </Grid>
   );
 }
 
-export function MessStaffPanel({ data }: { data: Dashboard["messStaff"] }) {
+export function MessStaffPanel({ data, t }: PanelProps<Dashboard["messStaff"]>) {
   if (!data.mess) {
-    return <Muted>No mess is assigned to you yet. Ask the Administrator.</Muted>;
+    return <Muted>{t("dash.noMessAssigned")}</Muted>;
   }
   return (
     <Grid>
-      <Widget title={data.mess.name} paper>
+      <Widget title={data.mess.name} openLabel={t("dash.openLink")} paper>
         <p className="text-sm">
-          {data.currentMeal ? (
-            <>
-              Now serving: <span className="font-bold">{MEAL_LABEL[data.currentMeal]}</span>
-            </>
-          ) : (
-            "No meal window is open."
-          )}
+          {data.currentMeal
+            ? t("dash.nowServingLine", { meal: mealLabel(data.currentMeal, t) })
+            : t("dash.noMealWindow")}
         </p>
         <Stats>
-          <Stat value={data.scansToday} label="meals served today" />
+          <Stat value={data.scansToday} label={t("dash.mealsServedToday")} />
         </Stats>
         <ul className="space-y-1 text-xs">
           {data.slots.map((slot) => (
             <li key={slot.meal}>
-              {MEAL_LABEL[slot.meal]}: {slot.startTime}–{slot.endTime}
+              {mealLabel(slot.meal, t)}: {slot.startTime}–{slot.endTime}
             </li>
           ))}
         </ul>
@@ -453,40 +579,60 @@ export function MessStaffPanel({ data }: { data: Dashboard["messStaff"] }) {
   );
 }
 
-export function WatchmanPanel({ data }: { data: Dashboard["watchman"] }) {
+export function WatchmanPanel({
+  data,
+  t,
+  locale,
+}: PanelProps<Dashboard["watchman"]>) {
   if (data.zones.length === 0) {
-    return <Muted>No security zone is assigned to you yet. Ask the Administrator.</Muted>;
+    return <Muted>{t("dash.noZone")}</Muted>;
   }
   return (
     <Grid>
-      <Widget title="Gate register today" href="/gate" paper>
-        <Muted>Zones: {data.zones.map((zone) => zone.name).join(", ")}</Muted>
+      <Widget
+        title={t("dash.gateRegister")}
+        href="/gate"
+        openLabel={t("dash.openLink")}
+        paper
+      >
+        <Muted>{t("dash.zones", { zones: data.zones.map((zone) => zone.name).join(", ") })}</Muted>
         <Stats>
-          <Stat value={data.gate.outToday} label="went out" />
-          <Stat value={data.gate.inToday} label="came in" />
-          <Stat value={data.outNow.out} label="still out" />
-          <Stat value={data.outNow.overdue} label="overdue" alert={data.outNow.overdue > 0} />
+          <Stat value={data.gate.outToday} label={t("dash.wentOut")} />
+          <Stat value={data.gate.inToday} label={t("dash.cameIn")} />
+          <Stat value={data.outNow.out} label={t("dash.stillOut")} />
+          <Stat
+            value={data.outNow.overdue}
+            label={t("dash.overdue")}
+            alert={data.outNow.overdue > 0}
+          />
         </Stats>
         {data.gate.recent.length > 0 ? (
           <ul className="space-y-2">
             {data.gate.recent.map((row) => (
               <li key={row.id} className="nb-row text-sm">
                 <span>
-                  <span className={`nb-tag mr-2 ${row.direction === "in" ? "nb-tag--green" : "nb-tag--yellow"}`}>
+                  <span
+                    className={`nb-tag mr-2 ${row.direction === "in" ? "nb-tag--green" : "nb-tag--yellow"}`}
+                  >
                     {row.direction}
                   </span>
-                  {row.studentName} <span className="text-muted-foreground">{row.hostelCode}</span>
+                  {row.studentName}{" "}
+                  <span className="text-muted-foreground">{row.hostelCode}</span>
                 </span>
-                <span className="text-xs">{formatDateTime(row.scannedAt)}</span>
+                <span className="text-xs">{formatDateTime(row.scannedAt, locale)}</span>
               </li>
             ))}
           </ul>
         ) : null}
       </Widget>
-      <Widget title="Visitors" href="/gate">
+      <Widget title={t("dash.visitors")} href="/gate" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.visitors.insideCount} label="inside now" alert={data.visitors.insideCount > 0} />
-          <Stat value={data.visitors.today} label="today" />
+          <Stat
+            value={data.visitors.insideCount}
+            label={t("dash.insideNow")}
+            alert={data.visitors.insideCount > 0}
+          />
+          <Stat value={data.visitors.today} label={t("dash.today")} />
         </Stats>
         {data.visitors.inside.length > 0 ? (
           <ul className="space-y-2">
@@ -496,7 +642,9 @@ export function WatchmanPanel({ data }: { data: Dashboard["watchman"] }) {
                   <span className="font-bold">{visitor.name}</span>{" "}
                   <span className="text-muted-foreground">{visitor.purpose ?? ""}</span>
                 </span>
-                <span className="text-xs">since {formatDateTime(visitor.inAt)}</span>
+                <span className="text-xs">
+                  {t("dash.since", { when: formatDateTime(visitor.inAt, locale) })}
+                </span>
               </li>
             ))}
           </ul>
@@ -506,21 +654,34 @@ export function WatchmanPanel({ data }: { data: Dashboard["watchman"] }) {
   );
 }
 
-export function AllocatorPanel({ data }: { data: Dashboard["allocator"] }) {
+export function AllocatorPanel({
+  data,
+  t,
+  locale,
+}: PanelProps<Dashboard["allocator"]>) {
   return (
     <Grid>
-      <Widget title={`Ranklist ${data.year.label}`} href="/allocator" paper>
+      <Widget
+        title={t("dash.ranklist", { label: data.year.label })}
+        href="/allocator"
+        openLabel={t("dash.openLink")}
+        paper
+      >
         <Stats>
-          <Stat value={data.toVerify} label="to verify" alert={data.toVerify > 0} />
-          <Stat value={data.ranklist.verified} label="verified" />
-          <Stat value={data.ranklist.generated} label="ranked" />
-          <Stat value={data.ranklist.published} label="published" />
+          <Stat value={data.toVerify} label={t("dash.toVerify")} alert={data.toVerify > 0} />
+          <Stat value={data.ranklist.verified} label={t("dash.verified")} />
+          <Stat value={data.ranklist.generated} label={t("dash.ranked")} />
+          <Stat value={data.ranklist.published} label={t("dash.published")} />
         </Stats>
       </Widget>
-      <Widget title="Offers" href="/allocator">
+      <Widget title={t("dash.offers")} href="/allocator" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.offers.pending} label="pending" />
-          <Stat value={data.offers.expiringSoon} label="expire in 24 h" alert={data.offers.expiringSoon > 0} />
+          <Stat value={data.offers.pending} label={t("dash.pending")} />
+          <Stat
+            value={data.offers.expiringSoon}
+            label={t("dash.expire24")}
+            alert={data.offers.expiringSoon > 0}
+          />
         </Stats>
         {data.offers.next.length > 0 ? (
           <ul className="space-y-2">
@@ -532,26 +693,46 @@ export function AllocatorPanel({ data }: { data: Dashboard["allocator"] }) {
                     {offer.hostelCode}-{offer.roomNumber}
                   </span>
                 </span>
-                <span className="text-xs">expires {formatDateTime(offer.expiresAt)}</span>
+                <span className="text-xs">
+                  {t("dash.expires", { when: formatDateTime(offer.expiresAt, locale) })}
+                </span>
               </li>
             ))}
           </ul>
         ) : null}
       </Widget>
-      <Widget title="Occupancy" href="/structure" wide>
-        <OccupancyList hostels={data.occupancy} />
+      <Widget
+        title={t("dash.occupancy")}
+        href="/structure"
+        openLabel={t("dash.openLink")}
+        wide
+      >
+        <OccupancyList hostels={data.occupancy} t={t} />
       </Widget>
     </Grid>
   );
 }
 
-export function AccountantPanel({ data }: { data: Dashboard["accountant"] }) {
+export function AccountantPanel({
+  data,
+  t,
+  locale,
+}: PanelProps<Dashboard["accountant"]>) {
   return (
     <Grid>
-      <Widget title="Verification queue" href="/fees/manage" paper>
+      <Widget
+        title={t("dash.verificationQueue")}
+        href="/fees/manage"
+        openLabel={t("dash.openLink")}
+        paper
+      >
         <Stats>
-          <Stat value={data.queue.submitted} label="payments to verify" alert={data.queue.submitted > 0} />
-          <Stat value={data.feeProofsToVerify} label="fee proofs to verify" />
+          <Stat
+            value={data.queue.submitted}
+            label={t("dash.paymentsToVerify")}
+            alert={data.queue.submitted > 0}
+          />
+          <Stat value={data.feeProofsToVerify} label={t("dash.feeProofsToVerify")} />
         </Stats>
         {data.queue.oldest.length > 0 ? (
           <ul className="space-y-2">
@@ -562,29 +743,34 @@ export function AccountantPanel({ data }: { data: Dashboard["accountant"] }) {
                   <span className="text-muted-foreground">{payment.rollNumber}</span>
                 </span>
                 <span className="text-xs">
-                  {formatMoney(payment.amount)} · paid {formatDate(payment.paidAt)}
+                  {formatMoney(payment.amount)} ·{" "}
+                  {t("dash.paidOn", { date: formatDate(payment.paidAt, locale) })}
                 </span>
               </li>
             ))}
           </ul>
         ) : null}
       </Widget>
-      <Widget title="Fee window" href="/fees/manage">
+      <Widget title={t("dash.feeWindow")} href="/fees/manage" openLabel={t("dash.openLink")}>
         {data.window ? (
           <p className="text-sm">
-            <span className={`nb-tag mr-2 ${data.window.open ? "nb-tag--green" : "nb-tag--red"}`}>
-              {data.window.open ? "open" : "closed"}
+            <span
+              className={`nb-tag mr-2 ${data.window.open ? "nb-tag--green" : "nb-tag--red"}`}
+            >
+              {data.window.open ? t("dash.open") : t("dash.closed")}
             </span>
-            {data.window.opensAt ? `${formatDate(data.window.opensAt)} – ` : ""}
-            {data.window.closesAt ? formatDate(data.window.closesAt) : "no end date"}
+            {data.window.opensAt ? `${formatDate(data.window.opensAt, locale)} – ` : ""}
+            {data.window.closesAt
+              ? formatDate(data.window.closesAt, locale)
+              : t("dash.noEndDate")}
           </p>
         ) : (
-          <Muted>No fee window set for {data.year.label}.</Muted>
+          <Muted>{t("dash.noFeeWindow", { label: data.year.label })}</Muted>
         )}
       </Widget>
-      <Widget title="Receipts" href="/fees/manage">
+      <Widget title={t("dash.receipts")} href="/fees/manage" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.receipts.thisYear} label="issued this year" />
+          <Stat value={data.receipts.thisYear} label={t("dash.issuedThisYear")} />
         </Stats>
         {data.receipts.latest.length > 0 ? (
           <ul className="space-y-2">
@@ -592,7 +778,7 @@ export function AccountantPanel({ data }: { data: Dashboard["accountant"] }) {
               <li key={receipt.id} className="nb-row text-sm">
                 <span className="font-bold">{receipt.number}</span>
                 <span className="text-xs">
-                  {formatMoney(receipt.amount)} · {formatDate(receipt.issuedAt)}
+                  {formatMoney(receipt.amount)} · {formatDate(receipt.issuedAt, locale)}
                 </span>
               </li>
             ))}
@@ -603,40 +789,67 @@ export function AccountantPanel({ data }: { data: Dashboard["accountant"] }) {
   );
 }
 
-export function AdminPanel({ data }: { data: Dashboard["admin"] }) {
+export function AdminPanel({ data, t, locale }: PanelProps<Dashboard["admin"]>) {
   const { counts, occupancy } = data;
   return (
     <Grid>
-      <Widget title={`College today · ${data.year.label}`} paper wide>
+      <Widget
+        title={t("dash.collegeToday", { label: data.year.label })}
+        openLabel={t("dash.openLink")}
+        paper
+        wide
+      >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat value={counts.applicationsToVerify} label="applications to verify" alert={counts.applicationsToVerify > 0} />
-          <Stat value={counts.pendingOffers} label="pending offers" />
-          <Stat value={counts.feePaymentsToVerify} label="fee payments to verify" alert={counts.feePaymentsToVerify > 0} />
-          <Stat value={counts.openComplaints} label="open complaints" alert={counts.openComplaints > 0} />
-          <Stat value={counts.pendingOutpasses} label="outpasses to approve" />
-          <Stat value={counts.overdueOutpasses} label="overdue returns" alert={counts.overdueOutpasses > 0} />
-          <Stat value={counts.pendingStaffLeave} label="staff leave pending" />
-          <Stat value={counts.disabledAccounts} label="disabled accounts" />
+          <Stat
+            value={counts.applicationsToVerify}
+            label={t("dash.applicationsToVerify")}
+            alert={counts.applicationsToVerify > 0}
+          />
+          <Stat value={counts.pendingOffers} label={t("dash.pendingOffers")} />
+          <Stat
+            value={counts.feePaymentsToVerify}
+            label={t("dash.feePaymentsToVerify")}
+            alert={counts.feePaymentsToVerify > 0}
+          />
+          <Stat
+            value={counts.openComplaints}
+            label={t("dash.openComplaints")}
+            alert={counts.openComplaints > 0}
+          />
+          <Stat value={counts.pendingOutpasses} label={t("dash.outpassesToApprove")} />
+          <Stat
+            value={counts.overdueOutpasses}
+            label={t("dash.overdueReturns")}
+            alert={counts.overdueOutpasses > 0}
+          />
+          <Stat value={counts.pendingStaffLeave} label={t("dash.staffLeavePending")} />
+          <Stat value={counts.disabledAccounts} label={t("dash.disabledAccounts")} />
         </div>
       </Widget>
-      <Widget title="Occupancy" href="/structure">
+      <Widget title={t("dash.occupancy")} href="/structure" openLabel={t("dash.openLink")}>
         <p className="text-sm font-bold">
-          {occupancy.occupied} / {occupancy.beds} beds filled
+          {t("dash.bedsFilled", { occupied: occupancy.occupied, beds: occupancy.beds })}
         </p>
-        <OccupancyList hostels={occupancy.hostels} />
+        <OccupancyList hostels={occupancy.hostels} t={t} />
       </Widget>
-      <Widget title="Latest audit entries" href="/admin/audit">
+      <Widget
+        title={t("dash.latestAudit")}
+        href="/admin/audit"
+        openLabel={t("dash.openLink")}
+      >
         {data.audit.length === 0 ? (
-          <Muted>Nothing logged yet.</Muted>
+          <Muted>{t("dash.nothingLogged")}</Muted>
         ) : (
           <ul className="space-y-2">
             {data.audit.map((entry) => (
               <li key={entry.id} className="nb-row text-sm">
                 <span>
                   <span className="font-bold">{entry.action}</span>{" "}
-                  <span className="text-muted-foreground">{entry.actorName ?? "system"}</span>
+                  <span className="text-muted-foreground">
+                    {entry.actorName ?? t("dash.system")}
+                  </span>
                 </span>
-                <span className="text-xs">{formatDateTime(entry.createdAt)}</span>
+                <span className="text-xs">{formatDateTime(entry.createdAt, locale)}</span>
               </li>
             ))}
           </ul>

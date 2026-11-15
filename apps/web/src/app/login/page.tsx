@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -29,6 +29,12 @@ export default function LoginPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("verified") === "1") {
+      setNotice(t("emailVerifiedSignIn"));
+    }
+  }, [t]);
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -45,9 +51,7 @@ export default function LoginPage() {
           password,
         });
         if (signUpError) {
-          throw new Error(
-            signUpError.message ?? "Could not create the account",
-          );
+          throw new Error(signUpError.message ?? t("errorSignUp"));
         }
         // New accounts verify their email with a 6-digit code first (D-123).
         router.push(`/verify-email?email=${encodeURIComponent(cleanEmail)}`);
@@ -63,15 +67,13 @@ export default function LoginPage() {
             );
             return;
           }
-          throw new Error(signInError.message ?? "Could not sign in");
+          throw new Error(signInError.message ?? t("errorSignIn"));
         }
         router.push("/dashboard");
         router.refresh();
       }
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Something went wrong",
-      );
+      setError(caught instanceof Error ? caught.message : t("errorGeneric"));
     } finally {
       setBusy(false);
     }

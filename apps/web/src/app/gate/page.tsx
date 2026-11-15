@@ -13,22 +13,15 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 function todayClient() {
   return new Date().toLocaleDateString("en-CA");
 }
 
-function formatDateTime(value: string | Date | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function GateScanner() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const [manualToken, setManualToken] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -72,7 +65,7 @@ function GateScanner() {
       );
       setScanning(true);
     } catch (error) {
-      setCameraError(error instanceof Error ? error.message : "Camera could not start");
+      setCameraError(error instanceof Error ? error.message : t("gate.cameraError"));
       setScanning(false);
     }
   }
@@ -85,32 +78,30 @@ function GateScanner() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Outpass gate scanner</CardTitle>
+        <CardTitle>{t("gate.scannerTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          First scan records OUT, second scan records RETURN. The signed QR is checked server-side.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("gate.scannerBody")}</p>
         <div id="gate-qr-reader" className="max-w-sm border-4 border-nb-black bg-white" />
         <div className="flex flex-wrap gap-2">
           {scanning ? (
             <Button type="button" className="nb-btn--red" onClick={() => void stopCamera()}>
-              Stop camera
+              {t("gate.stopCamera")}
             </Button>
           ) : (
             <Button type="button" className="nb-btn--yellow" onClick={() => void startCamera()}>
-              Start camera
+              {t("gate.startCamera")}
             </Button>
           )}
         </div>
         {cameraError ? <p className="nb-alert">{cameraError}</p> : null}
         <div className="space-y-1">
-          <Label htmlFor="manualOutpassToken">Manual QR token</Label>
+          <Label htmlFor="manualOutpassToken">{t("gate.manualToken")}</Label>
           <Input
             id="manualOutpassToken"
             value={manualToken}
             onChange={(event) => setManualToken(event.target.value)}
-            placeholder="Paste signed token if camera is unavailable"
+            placeholder={t("gate.manualTokenPlaceholder")}
           />
         </div>
         {scan.error ? <p className="nb-alert">{scan.error.message}</p> : null}
@@ -122,7 +113,7 @@ function GateScanner() {
             </p>
             <p className="text-xs text-muted-foreground">
               {scan.data.zone.code} · {scan.data.outpass.destination} ·{" "}
-              {formatDateTime(scan.data.scannedAt)}
+              {formatDateTime(scan.data.scannedAt, locale)}
             </p>
           </div>
         ) : null}
@@ -132,7 +123,7 @@ function GateScanner() {
           disabled={scan.isPending || !manualToken.trim()}
           onClick={() => submitToken(manualToken)}
         >
-          {scan.isPending ? "Recording..." : "Record scan"}
+          {scan.isPending ? t("gate.recording") : t("gate.recordScan")}
         </Button>
       </CardContent>
     </Card>
@@ -140,6 +131,7 @@ function GateScanner() {
 }
 
 function VisitorDesk() {
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const zones = trpc.security.visitor.zones.useQuery(undefined, { retry: false });
   const inside = trpc.security.visitor.inside.useQuery(undefined, { retry: false });
@@ -184,11 +176,11 @@ function VisitorDesk() {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>New visitor entry</CardTitle>
+          <CardTitle>{t("gate.newVisitor")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="space-y-1">
-            <Label htmlFor="visitorZone">Security zone</Label>
+            <Label htmlFor="visitorZone">{t("gate.securityZone")}</Label>
             <select
               id="visitorZone"
               className="nb-input"
@@ -208,34 +200,34 @@ function VisitorDesk() {
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="visitorName">Visitor name</Label>
+              <Label htmlFor="visitorName">{t("gate.visitorName")}</Label>
               <Input id="visitorName" value={name} onChange={(event) => setName(event.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="visitorPhone">Phone</Label>
+              <Label htmlFor="visitorPhone">{t("gate.phone")}</Label>
               <Input id="visitorPhone" value={phone} onChange={(event) => setPhone(event.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="visitorId">ID proof number</Label>
+              <Label htmlFor="visitorId">{t("gate.idProof")}</Label>
               <Input
                 id="visitorId"
                 value={idProofNumber}
                 onChange={(event) => setIdProofNumber(event.target.value)}
-                placeholder="Aadhaar / ID"
+                placeholder={t("gate.idProofPlaceholder")}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="visitorPhoto">Photo URL</Label>
+              <Label htmlFor="visitorPhoto">{t("gate.photoUrl")}</Label>
               <Input
                 id="visitorPhoto"
                 value={photoUrl}
                 onChange={(event) => setPhotoUrl(event.target.value)}
-                placeholder="Optional https://..."
+                placeholder={t("gate.photoUrlPlaceholder")}
               />
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="visitorHost">Host resident</Label>
+            <Label htmlFor="visitorHost">{t("gate.hostResident")}</Label>
             <Input
               id="visitorHost"
               value={hostQuery}
@@ -244,7 +236,7 @@ function VisitorDesk() {
                 setHostStudentId("");
                 setHostLabel("");
               }}
-              placeholder="Search name or roll number"
+              placeholder={t("gate.hostSearchPlaceholder")}
             />
             {hostSearch.data && hostSearch.data.length > 0 ? (
               <div className="max-h-40 space-y-1 overflow-auto">
@@ -267,12 +259,12 @@ function VisitorDesk() {
             {hostLabel ? <p className="text-xs font-bold">{hostLabel}</p> : null}
           </div>
           <div className="space-y-1">
-            <Label htmlFor="visitorPurpose">Purpose</Label>
+            <Label htmlFor="visitorPurpose">{t("gate.purpose")}</Label>
             <Input
               id="visitorPurpose"
               value={purpose}
               onChange={(event) => setPurpose(event.target.value)}
-              placeholder="Optional"
+              placeholder={t("shared.optional")}
             />
           </div>
           {create.error ? <p className="nb-alert">{create.error.message}</p> : null}
@@ -298,19 +290,19 @@ function VisitorDesk() {
               })
             }
           >
-            {create.isPending ? "Saving..." : "Log visitor in"}
+            {create.isPending ? t("shared.saving") : t("gate.logVisitorIn")}
           </Button>
         </CardContent>
       </Card>
 
       <Card className="nb-card--paper">
         <CardHeader>
-          <CardTitle>Visitors inside</CardTitle>
+          <CardTitle>{t("gate.visitorsInside")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {checkout.error ? <p className="nb-alert">{checkout.error.message}</p> : null}
           {inside.data?.length === 0 ? (
-            <p className="text-muted-foreground">No visitors inside.</p>
+            <p className="text-muted-foreground">{t("gate.noVisitorsInside")}</p>
           ) : null}
           {inside.data?.map((visitor) => (
             <div key={visitor.id} className="space-y-1 border-2 border-nb-black bg-white p-2">
@@ -318,10 +310,10 @@ function VisitorDesk() {
                 <div>
                   <p className="font-bold">{visitor.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {visitor.zoneCode} · {visitor.idProofNumber} · host{" "}
-                    {visitor.hostName ?? "not linked"}
+                    {visitor.zoneCode} · {visitor.idProofNumber} ·{" "}
+                    {t("sec.host", { name: visitor.hostName ?? t("shared.notLinked") })}
                   </p>
-                  <p className="text-xs">In {formatDateTime(visitor.inAt)}</p>
+                  <p className="text-xs">{t("gate.inAt", { time: formatDateTime(visitor.inAt, locale) })}</p>
                 </div>
                 <Button
                   type="button"
@@ -329,7 +321,7 @@ function VisitorDesk() {
                   disabled={checkout.isPending}
                   onClick={() => checkout.mutate({ visitorId: visitor.id })}
                 >
-                  Check out
+                  {t("gate.checkOut")}
                 </Button>
               </div>
             </div>
@@ -341,6 +333,7 @@ function VisitorDesk() {
 }
 
 function GateRegister() {
+  const { t, locale } = useLocale();
   const [date, setDate] = useState(todayClient);
   const [direction, setDirection] = useState<"" | "in" | "out">("");
   const register = trpc.security.outpass.register.useQuery(
@@ -351,12 +344,12 @@ function GateRegister() {
   return (
     <Card className="nb-card--paper">
       <CardHeader>
-        <CardTitle>Gate register</CardTitle>
+        <CardTitle>{t("gate.registerTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="gateDate">Date</Label>
+            <Label htmlFor="gateDate">{t("shared.date")}</Label>
             <Input
               id="gateDate"
               type="date"
@@ -365,14 +358,14 @@ function GateRegister() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="gateDirection">Direction</Label>
+            <Label htmlFor="gateDirection">{t("shared.direction")}</Label>
             <select
               id="gateDirection"
               className="nb-input"
               value={direction}
               onChange={(event) => setDirection(event.target.value as "" | "in" | "out")}
             >
-              <option value="">All</option>
+              <option value="">{t("shared.all")}</option>
               <option value="out">OUT</option>
               <option value="in">RETURN</option>
             </select>
@@ -380,7 +373,7 @@ function GateRegister() {
         </div>
         {register.error ? <p className="nb-alert">{register.error.message}</p> : null}
         {register.data?.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No gate scans for this date.</p>
+          <p className="text-sm text-muted-foreground">{t("gate.noScans")}</p>
         ) : null}
         {register.data?.map((log) => (
           <div key={log.id} className="nb-row flex-wrap text-sm">
@@ -389,14 +382,18 @@ function GateRegister() {
                 {log.studentName} · {log.rollNumber}
               </p>
               <p className="text-xs text-muted-foreground">
-                {log.hostelCode} · {log.destination} · expected {formatDateTime(log.expectedReturnAt)}
+                {t("gate.logLine", {
+                  hostel: log.hostelCode,
+                  destination: log.destination,
+                  time: formatDateTime(log.expectedReturnAt, locale),
+                })}
               </p>
             </div>
             <div className="text-right">
               <span className={log.direction === "out" ? "nb-tag nb-tag--orange" : "nb-tag nb-tag--green"}>
                 {log.direction === "out" ? "OUT" : "RETURN"}
               </span>
-              <p className="text-xs">{formatDateTime(log.scannedAt)}</p>
+              <p className="text-xs">{formatDateTime(log.scannedAt, locale)}</p>
             </div>
           </div>
         ))}
@@ -406,6 +403,7 @@ function GateRegister() {
 }
 
 export default function GatePage() {
+  const { t } = useLocale();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
   const canScan = roles.includes("watchman") || roles.includes("administrator");
@@ -413,7 +411,7 @@ export default function GatePage() {
     canScan || roles.includes("warden") || roles.includes("rector");
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>;
   }
 
   if (me.error || !canView) {
@@ -421,12 +419,12 @@ export default function GatePage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Gate access required"}</CardTitle>
+            <CardTitle>{me.error ? t("shared.signInRequired") : t("gate.accessRequired")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>Gate operations are limited to Watchmen, Wardens, Rectors and Administrators.</p>
+            <p>{t("gate.accessBody")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/dashboard"}>
-              {me.error ? "Go to sign in" : "Back to dashboard"}
+              {me.error ? t("shared.goToSignIn") : t("shared.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -437,22 +435,20 @@ export default function GatePage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M4 - Security</p>
-        <h1 className="text-3xl font-bold tracking-tight">Gate desk</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Scan outpass QR codes, log visitors and review gate movements.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("gate.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("gate.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("gate.subtitle")}</p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           {canScan ? (
             <Link className="nb-link" href="/security">
-              Security desk
+              {t("gate.securityDesk")}
             </Link>
           ) : null}
           <Link className="nb-link" href="/staff">
-            My staff leave
+            {t("gate.myStaffLeave")}
           </Link>
         </div>
       </header>

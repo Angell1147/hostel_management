@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import type { MessageKey } from "@hostel/i18n";
 import {
   Button,
   Card,
@@ -12,6 +13,7 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
 
 const TEMPLATE =
   "name,email,rollNumber,branch,admissionYear,studyYear,isDsy,gender,hostelCode,roomNumber,bedLabel,phone,password,startDate\n" +
@@ -34,6 +36,8 @@ type ImportField =
   | "startDate";
 
 type ParsedResident = Partial<Record<ImportField, string>>;
+
+type Translator = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 const HEADER_ALIASES: Record<string, ImportField> = {
   name: "name",
@@ -140,14 +144,14 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-function parseResidentsCsv(text: string) {
+function parseResidentsCsv(text: string, t: Translator) {
   if (!text.trim()) {
     return { rows: [] as ParsedResident[], error: null as string | null, headerError: null as string | null };
   }
 
   const csvRows = parseCsv(text);
   if (csvRows.length === 0) {
-    return { rows: [], error: "CSV is empty", headerError: null as string | null };
+    return { rows: [], error: t("import.csvEmpty"), headerError: null as string | null };
   }
 
   const headers = csvRows[0]!.map(normalizeHeader);
@@ -159,7 +163,7 @@ function parseResidentsCsv(text: string) {
     return {
       rows: [] as ParsedResident[],
       error: null,
-      headerError: `Missing required column(s): ${missing.join(", ")}`,
+      headerError: t("import.missingColumns", { columns: missing.join(", ") }),
     };
   }
 
@@ -174,7 +178,7 @@ function parseResidentsCsv(text: string) {
 
   return {
     rows,
-    error: rows.length === 0 ? "No resident rows found below the header" : null,
+    error: rows.length === 0 ? t("import.noRows") : null,
     headerError: null as string | null,
   };
 }
@@ -184,6 +188,7 @@ function field(row: ParsedResident, key: ImportField) {
 }
 
 export default function ResidentImportPage() {
+  const { t } = useLocale();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
   const canManage = roles.includes("allocator") || roles.includes("administrator");
@@ -193,7 +198,7 @@ export default function ResidentImportPage() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
 
-  const parsed = useMemo(() => parseResidentsCsv(csv), [csv]);
+  const parsed = useMemo(() => parseResidentsCsv(csv, t), [csv, t]);
   const rows = parsed.rows;
   const tooManyRows = rows.length > 500;
 
@@ -209,14 +214,14 @@ export default function ResidentImportPage() {
   async function copyTemplate() {
     try {
       await navigator.clipboard.writeText(TEMPLATE);
-      setCopyMessage("Template copied to clipboard.");
+      setCopyMessage(t("import.templateCopied"));
     } catch {
-      setCopyMessage("Could not copy automatically. Select the template text and copy it.");
+      setCopyMessage(t("import.templateCopyFailed"));
     }
   }
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-5xl px-6 py-12">{t("import.checkingAccess")}</main>;
   }
 
   if (me.error || !canManage) {
@@ -225,13 +230,13 @@ export default function ResidentImportPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {me.error ? "Sign in required" : "Allocator access required"}
+              {me.error ? t("import.signInRequired") : t("import.allocatorAccessRequired")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>Resident import is limited to Allocators and Administrators.</p>
+            <p>{t("import.accessBody")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/allocator"}>
-              {me.error ? "Go to sign in" : "Back to allocator console"}
+              {me.error ? t("import.goToSignIn") : t("import.backToAllocator")}
             </Link>
           </CardContent>
         </Card>
@@ -245,21 +250,20 @@ export default function ResidentImportPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">Allotment - Resident import</p>
-        <h1 className="text-3xl font-bold tracking-tight">Import existing residents</h1>
+        <p className="nb-tag nb-tag--yellow">{t("import.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("import.title")}</h1>
         <p className="text-sm font-medium text-muted-foreground">
-          Upload current hostel residents directly into rooms and beds. This bypasses the
-          application, ranklist and offer flow.
+          {t("import.subtitle")}
         </p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/allocator">
-            Allocator console
+            {t("import.allocatorConsole")}
           </Link>
           <Link className="nb-link" href="/dashboard">
-            Dashboard
+            {t("import.dashboard")}
           </Link>
           <Link className="nb-link" href="/structure">
-            Hostel structure
+            {t("import.hostelStructure")}
           </Link>
         </div>
       </header>
@@ -267,11 +271,11 @@ export default function ResidentImportPage() {
       <section className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle>CSV upload</CardTitle>
+            <CardTitle>{t("import.csvUpload")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="space-y-1">
-              <Label htmlFor="residentCsvFile">CSV file</Label>
+              <Label htmlFor="residentCsvFile">{t("import.csvFile")}</Label>
               <input
                 id="residentCsvFile"
                 type="file"
@@ -282,7 +286,7 @@ export default function ResidentImportPage() {
               {fileName ? <p className="text-xs text-muted-foreground">{fileName}</p> : null}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="residentCsvText">Or paste CSV</Label>
+              <Label htmlFor="residentCsvText">{t("import.orPasteCsv")}</Label>
               <textarea
                 id="residentCsvText"
                 className="nb-input min-h-64 font-mono text-xs"
@@ -298,11 +302,13 @@ export default function ResidentImportPage() {
             {parsed.headerError ? <p className="nb-alert">{parsed.headerError}</p> : null}
             {parsed.error ? <p className="nb-alert">{parsed.error}</p> : null}
             {tooManyRows ? (
-              <p className="nb-alert">Import at most 500 residents at a time.</p>
+              <p className="nb-alert">{t("import.tooManyRows")}</p>
             ) : null}
             {rows.length > 0 ? (
               <p className="text-xs text-muted-foreground">
-                {rows.length} resident row{rows.length === 1 ? "" : "s"} ready.
+                {rows.length === 1
+                  ? t("import.rowReady", { count: rows.length })
+                  : t("import.rowsReady", { count: rows.length })}
               </p>
             ) : null}
           </CardContent>
@@ -311,18 +317,18 @@ export default function ResidentImportPage() {
         <div className="space-y-4">
           <Card className="nb-card--paper">
             <CardHeader>
-              <CardTitle>Import settings</CardTitle>
+              <CardTitle>{t("import.importSettings")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="space-y-1">
-                <Label htmlFor="defaultPassword">Temporary password for new accounts</Label>
+                <Label htmlFor="defaultPassword">{t("import.temporaryPassword")}</Label>
                 <Input
                   id="defaultPassword"
                   value={defaultPassword}
                   onChange={(event) => setDefaultPassword(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Used only when an email does not already have an account. Share it securely.
+                  {t("import.temporaryPasswordHelp")}
                 </p>
               </div>
               <Button
@@ -350,7 +356,7 @@ export default function ResidentImportPage() {
                   })
                 }
               >
-                {importResidents.isPending ? "Importing..." : "Import residents"}
+                {importResidents.isPending ? t("import.importing") : t("import.importResidents")}
               </Button>
               {importResidents.error ? (
                 <p className="nb-alert">{importResidents.error.message}</p>
@@ -360,20 +366,18 @@ export default function ResidentImportPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Template</CardTitle>
+              <CardTitle>{t("import.template")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-xs">
               <pre className="overflow-x-auto whitespace-pre-wrap border-2 border-nb-black bg-white p-2 font-mono text-[11px]">
                 {TEMPLATE}
               </pre>
               <Button type="button" variant="secondary" size="sm" onClick={() => void copyTemplate()}>
-                Copy template
+                {t("import.copyTemplate")}
               </Button>
               {copyMessage ? <p className="text-muted-foreground">{copyMessage}</p> : null}
               <p className="text-muted-foreground">
-                Required: name, email, rollNumber, branch, admissionYear, studyYear, gender,
-                hostelCode. If roomNumber/bedLabel are blank, the first free bed in that block is
-                used.
+                {t("import.templateHelp")}
               </p>
             </CardContent>
           </Card>
@@ -383,7 +387,7 @@ export default function ResidentImportPage() {
       {rows.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>Preview</CardTitle>
+            <CardTitle>{t("import.preview")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div className="overflow-x-auto">
@@ -391,13 +395,13 @@ export default function ResidentImportPage() {
                 <thead>
                   <tr className="border-b-2 border-nb-black">
                     <th className="py-1 pr-2">#</th>
-                    <th className="py-1 pr-2">Name</th>
-                    <th className="py-1 pr-2">Email</th>
-                    <th className="py-1 pr-2">Roll</th>
-                    <th className="py-1 pr-2">Gender</th>
-                    <th className="py-1 pr-2">Block</th>
-                    <th className="py-1 pr-2">Room</th>
-                    <th className="py-1 pr-2">Bed</th>
+                    <th className="py-1 pr-2">{t("import.name")}</th>
+                    <th className="py-1 pr-2">{t("import.email")}</th>
+                    <th className="py-1 pr-2">{t("import.roll")}</th>
+                    <th className="py-1 pr-2">{t("import.gender")}</th>
+                    <th className="py-1 pr-2">{t("import.block")}</th>
+                    <th className="py-1 pr-2">{t("import.room")}</th>
+                    <th className="py-1 pr-2">{t("import.bed")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -409,15 +413,17 @@ export default function ResidentImportPage() {
                       <td className="py-1 pr-2">{field(row, "rollNumber")}</td>
                       <td className="py-1 pr-2">{field(row, "gender")}</td>
                       <td className="py-1 pr-2">{field(row, "hostelCode")}</td>
-                      <td className="py-1 pr-2">{field(row, "roomNumber") || "auto"}</td>
-                      <td className="py-1 pr-2">{field(row, "bedLabel") || "auto"}</td>
+                      <td className="py-1 pr-2">{field(row, "roomNumber") || t("import.auto")}</td>
+                      <td className="py-1 pr-2">{field(row, "bedLabel") || t("import.auto")}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             {rows.length > 10 ? (
-              <p className="text-xs text-muted-foreground">Showing first 10 of {rows.length}.</p>
+              <p className="text-xs text-muted-foreground">
+                {t("import.showingFirst", { count: rows.length })}
+              </p>
             ) : null}
           </CardContent>
         </Card>
@@ -426,25 +432,33 @@ export default function ResidentImportPage() {
       {response ? (
         <Card>
           <CardHeader>
-            <CardTitle>Import results</CardTitle>
+            <CardTitle>{t("import.importResults")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex flex-wrap gap-2">
-              <span className="nb-tag nb-tag--green">{response.summary.allocated} allocated</span>
-              <span className="nb-tag nb-tag--yellow">{response.summary.skipped} skipped</span>
-              <span className="nb-tag nb-tag--red">{response.summary.errors} errors</span>
-              <span className="nb-tag">{response.summary.processed} processed</span>
+              <span className="nb-tag nb-tag--green">
+                {t("import.allocated", { count: response.summary.allocated })}
+              </span>
+              <span className="nb-tag nb-tag--yellow">
+                {t("import.skipped", { count: response.summary.skipped })}
+              </span>
+              <span className="nb-tag nb-tag--red">
+                {t("import.errors", { count: response.summary.errors })}
+              </span>
+              <span className="nb-tag">
+                {t("import.processed", { count: response.summary.processed })}
+              </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b-2 border-nb-black">
                     <th className="py-1 pr-2">#</th>
-                    <th className="py-1 pr-2">Status</th>
-                    <th className="py-1 pr-2">Name</th>
-                    <th className="py-1 pr-2">Email</th>
-                    <th className="py-1 pr-2">Allocation</th>
-                    <th className="py-1 pr-2">Message</th>
+                    <th className="py-1 pr-2">{t("import.status")}</th>
+                    <th className="py-1 pr-2">{t("import.name")}</th>
+                    <th className="py-1 pr-2">{t("import.email")}</th>
+                    <th className="py-1 pr-2">{t("import.allocation")}</th>
+                    <th className="py-1 pr-2">{t("import.message")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -468,7 +482,11 @@ export default function ResidentImportPage() {
                       <td className="py-1 pr-2">{row.email || "-"}</td>
                       <td className="py-1 pr-2">
                         {row.hostelCode
-                          ? `Block ${row.hostelCode} room ${row.roomNumber} bed ${row.bedLabel}`
+                          ? t("import.allocationSummary", {
+                              block: row.hostelCode,
+                              room: row.roomNumber ?? "",
+                              bed: row.bedLabel ?? "",
+                            })
                           : "-"}
                       </td>
                       <td className="py-1 pr-2">{row.message}</td>

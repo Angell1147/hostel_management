@@ -1,5 +1,8 @@
 // One dashboard tab per role (D-130), in this order. Each tab's widgets live in
 // panels.tsx; `tools` are the pages that have no widget of their own (D-129).
+// Labels are i18n keys; the dashboard translates them for the active locale.
+
+import type { MessageKey } from "@hostel/i18n";
 
 export const DASHBOARD_TAB_COOKIE = "hostel_dashboard_tab";
 
@@ -14,106 +17,106 @@ export type TabId =
   | "accountant"
   | "administrator";
 
-type Tool = { href: string; label: string };
+type Tool = { href: string; label: MessageKey };
 
 export const TABS: Array<{
   id: TabId;
-  label: string;
+  label: MessageKey;
   // Large button shown first on the tab (D-132).
   scanner?: Tool;
   tools: Tool[];
 }> = [
   {
     id: "student",
-    label: "Student",
+    label: "tabStudent",
     tools: [
-      { href: "/apply", label: "My application" },
-      { href: "/offers", label: "My offers" },
-      { href: "/documents", label: "Document vault" },
-      { href: "/feedback", label: "Food & service feedback" },
+      { href: "/apply", label: "toolMyApplication" },
+      { href: "/offers", label: "toolMyOffers" },
+      { href: "/documents", label: "toolDocumentVault" },
+      { href: "/feedback", label: "toolFoodFeedback" },
     ],
   },
   {
     id: "warden",
-    label: "Warden",
+    label: "tabWarden",
     tools: [
-      { href: "/security", label: "Security desk" },
-      { href: "/notices/manage", label: "Notice manager" },
-      { href: "/staff", label: "Staff leave" },
+      { href: "/security", label: "toolSecurityDesk" },
+      { href: "/notices/manage", label: "toolNoticeManager" },
+      { href: "/staff", label: "toolStaffLeave" },
     ],
   },
   {
     id: "rector",
-    label: "Rector",
+    label: "tabRector",
     tools: [
-      { href: "/security", label: "Security desk" },
-      { href: "/notices/manage", label: "Notice manager" },
-      { href: "/structure", label: "Structure manager" },
-      { href: "/fees/manage", label: "Fee manager" },
-      { href: "/allocator/reallotment", label: "Re-allotment" },
-      { href: "/feedback", label: "Feedback" },
+      { href: "/security", label: "toolSecurityDesk" },
+      { href: "/notices/manage", label: "toolNoticeManager" },
+      { href: "/structure", label: "toolStructureManager" },
+      { href: "/fees/manage", label: "toolFeeManager" },
+      { href: "/allocator/reallotment", label: "toolReallotment" },
+      { href: "/feedback", label: "toolFeedback" },
     ],
   },
   {
     id: "mess_manager",
-    label: "Mess manager",
-    scanner: { href: "/mess/scan", label: "Open mess scanner" },
+    label: "tabMessManager",
+    scanner: { href: "/mess/scan", label: "toolOpenMessScanner" },
     tools: [
-      { href: "/mess/manage", label: "Mess manager" },
-      { href: "/notices/manage", label: "Notice manager" },
-      { href: "/feedback", label: "Feedback" },
-      { href: "/staff", label: "Staff leave" },
+      { href: "/mess/manage", label: "toolMessManager" },
+      { href: "/notices/manage", label: "toolNoticeManager" },
+      { href: "/feedback", label: "toolFeedback" },
+      { href: "/staff", label: "toolStaffLeave" },
     ],
   },
   {
     id: "mess_staff",
-    label: "Mess staff",
-    scanner: { href: "/mess/scan", label: "Open mess scanner" },
-    tools: [{ href: "/staff", label: "Staff leave" }],
+    label: "tabMessStaff",
+    scanner: { href: "/mess/scan", label: "toolOpenMessScanner" },
+    tools: [{ href: "/staff", label: "toolStaffLeave" }],
   },
   {
     id: "watchman",
-    label: "Watchman",
-    scanner: { href: "/gate", label: "Open gate scanner" },
-    tools: [{ href: "/staff", label: "Staff leave" }],
+    label: "tabWatchman",
+    scanner: { href: "/gate", label: "toolOpenGateScanner" },
+    tools: [{ href: "/staff", label: "toolStaffLeave" }],
   },
   {
     id: "allocator",
-    label: "Allocator",
+    label: "tabAllocator",
     tools: [
-      { href: "/allocator", label: "Allocator console" },
-      { href: "/allocator/import", label: "Resident import" },
-      { href: "/allocator/reallotment", label: "Re-allotment" },
-      { href: "/staff", label: "Staff leave" },
+      { href: "/allocator", label: "toolAllocatorConsole" },
+      { href: "/allocator/import", label: "toolResidentImport" },
+      { href: "/allocator/reallotment", label: "toolReallotment" },
+      { href: "/staff", label: "toolStaffLeave" },
     ],
   },
   {
     id: "accountant",
-    label: "Accountant",
+    label: "tabAccountant",
     tools: [
-      { href: "/fees/manage", label: "Fee manager" },
-      { href: "/staff", label: "Staff leave" },
+      { href: "/fees/manage", label: "toolFeeManager" },
+      { href: "/staff", label: "toolStaffLeave" },
     ],
   },
   {
     id: "administrator",
-    label: "Admin",
+    label: "tabAdmin",
     tools: [
-      { href: "/admin", label: "Admin tools" },
-      { href: "/admin/roles", label: "Roles & accounts" },
-      { href: "/admin/years", label: "Academic years" },
-      { href: "/allocator", label: "Allocator console" },
-      { href: "/structure", label: "Structure manager" },
-      { href: "/fees/manage", label: "Fee manager" },
-      { href: "/mess/manage", label: "Mess manager" },
-      { href: "/mess/scan", label: "Mess scanner" },
-      { href: "/security", label: "Security desk" },
-      { href: "/gate", label: "Gate desk" },
-      { href: "/notices/manage", label: "Notice manager" },
-      { href: "/complaints", label: "Complaints" },
-      { href: "/feedback", label: "Feedback" },
-      { href: "/marketplace/admin", label: "Marketplace takedown" },
-      { href: "/staff", label: "Staff leave" },
+      { href: "/admin", label: "toolAdminTools" },
+      { href: "/admin/roles", label: "toolRolesAccounts" },
+      { href: "/admin/years", label: "toolAcademicYears" },
+      { href: "/allocator", label: "toolAllocatorConsole" },
+      { href: "/structure", label: "toolStructureManager" },
+      { href: "/fees/manage", label: "toolFeeManager" },
+      { href: "/mess/manage", label: "toolMessManager" },
+      { href: "/mess/scan", label: "toolMessScanner" },
+      { href: "/security", label: "toolSecurityDesk" },
+      { href: "/gate", label: "toolGateDesk" },
+      { href: "/notices/manage", label: "toolNoticeManager" },
+      { href: "/complaints", label: "toolComplaints" },
+      { href: "/feedback", label: "toolFeedback" },
+      { href: "/marketplace/admin", label: "toolMarketplaceTakedown" },
+      { href: "/staff", label: "toolStaffLeave" },
     ],
   },
 ];

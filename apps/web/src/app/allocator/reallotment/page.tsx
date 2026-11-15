@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
 
 const STATUS_CLASS: Record<string, string> = {
   forming: "nb-tag",
@@ -13,6 +14,7 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 export default function ReallotmentPage() {
+  const { t } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -37,33 +39,39 @@ export default function ReallotmentPage() {
   const refresh = () => utils.reallotment.overview.invalidate();
   const save = trpc.reallotment.updateSettings.useMutation({
     onSuccess: () => {
-      setMessage("Re-allotment settings saved.");
+      setMessage(t("reallot.settingsSaved"));
       refresh();
     },
   });
   const evaluate = trpc.reallotment.evaluate.useMutation({
     onSuccess: (result) => {
       setMessage(
-        `Evaluated: ${result.retained} kept their room, ${result.denied} moved to the ranklist, ${result.waiting} waiting for verification.`,
+        t("reallot.evaluated", {
+          retained: result.retained,
+          denied: result.denied,
+          waiting: result.waiting,
+        }),
       );
       refresh();
     },
   });
   const decide = trpc.reallotment.decide.useMutation({
     onSuccess: (_data, variables) => {
-      setMessage(variables.approve ? "Room retained." : "Request denied; the group joins the ranklist.");
+      setMessage(
+        variables.approve ? t("reallot.roomRetained") : t("reallot.requestDenied"),
+      );
       refresh();
     },
   });
   const runVacate = trpc.reallotment.runVacate.useMutation({
     onSuccess: (result) => {
-      setMessage(`${result.vacated} resident(s) vacated.`);
+      setMessage(t("reallot.vacated", { count: result.vacated }));
       refresh();
     },
   });
 
   if (me.isLoading) {
-    return <main className="mx-auto max-w-5xl px-6 py-12">Checking access...</main>;
+    return <main className="mx-auto max-w-5xl px-6 py-12">{t("reallot.checkingAccess")}</main>;
   }
 
   if (me.error || !canView) {
@@ -71,12 +79,14 @@ export default function ReallotmentPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>{me.error ? "Sign in required" : "Allocator access required"}</CardTitle>
+            <CardTitle>
+              {me.error ? t("reallot.signInRequired") : t("reallot.allocatorAccessRequired")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p>Year-end re-allotment is managed by the Allocator.</p>
+            <p>{t("reallot.accessBody")}</p>
             <Link className="nb-btn nb-btn--primary" href={me.error ? "/login" : "/dashboard"}>
-              {me.error ? "Go to sign in" : "Back to dashboard"}
+              {me.error ? t("reallot.goToSignIn") : t("reallot.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -90,18 +100,17 @@ export default function ReallotmentPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M7 - Re-allotment</p>
-        <h1 className="text-3xl font-bold tracking-tight">Year-end re-allotment</h1>
+        <p className="nb-tag nb-tag--yellow">{t("reallot.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("reallot.title")}</h1>
         <p className="text-sm font-medium text-muted-foreground">
-          {data ? `${data.year.label} · ` : ""}Carry-forward requests, retention threshold and the
-          vacate date for residents who are not re-allotted.
+          {data ? `${data.year.label} · ` : ""}{t("reallot.subtitle")}
         </p>
         <div className="flex flex-wrap gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Dashboard
+            {t("reallot.dashboard")}
           </Link>
           <Link className="nb-link" href="/allocator">
-            Allocator console
+            {t("reallot.allocatorConsole")}
           </Link>
         </div>
       </header>
@@ -113,12 +122,12 @@ export default function ReallotmentPage() {
       ) : null}
       {data && data.vacatedNow > 0 ? (
         <p className="nb-alert nb-alert--success" role="status">
-          The vacate date has passed: {data.vacatedNow} resident(s) were vacated just now.
+          {t("reallot.vacatePassed", { count: data.vacatedNow })}
         </p>
       ) : null}
       {mutationError ? <p className="nb-alert">{mutationError.message}</p> : null}
       {overview.error ? <p className="nb-alert">{overview.error.message}</p> : null}
-      {overview.isLoading ? <p className="text-sm">Loading re-allotment...</p> : null}
+      {overview.isLoading ? <p className="text-sm">{t("reallot.loading")}</p> : null}
 
       {data ? (
         <>
@@ -128,7 +137,7 @@ export default function ReallotmentPage() {
                 <CardTitle>{data.carriedOver}</CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground">
-                Residents carried over and not yet re-allotted for {data.year.label}
+                {t("reallot.carriedOverBody", { year: data.year.label })}
               </CardContent>
             </Card>
             <Card>
@@ -136,7 +145,7 @@ export default function ReallotmentPage() {
                 <CardTitle>{data.renewed}</CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground">
-                Residents allotted for {data.year.label} (kept or new rooms)
+                {t("reallot.renewedBody", { year: data.year.label })}
               </CardContent>
             </Card>
             <Card>
@@ -146,21 +155,18 @@ export default function ReallotmentPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground">
-                Carry-forward requests waiting for a decision
+                {t("reallot.requestsWaiting")}
               </CardContent>
             </Card>
           </section>
 
           <Card>
             <CardHeader>
-              <CardTitle>Rules for this year</CardTitle>
+              <CardTitle>{t("reallot.rulesTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
               <p className="text-muted-foreground">
-                Carry-forward groups whose members are all verified are decided when you press
-                Evaluate or generate the ranklist. Average CGPA at or above the threshold keeps the
-                room; below it the group joins the ranklist. On the vacate date, everyone still
-                carried over is vacated in bulk.
+                {t("reallot.rulesBody")}
               </p>
               <form
                 className="flex flex-wrap items-end gap-3"
@@ -171,7 +177,7 @@ export default function ReallotmentPage() {
                 }}
               >
                 <div className="space-y-1">
-                  <Label htmlFor="retentionThreshold">Retention CGPA threshold</Label>
+                  <Label htmlFor="retentionThreshold">{t("reallot.retentionThreshold")}</Label>
                   <Input
                     id="retentionThreshold"
                     type="number"
@@ -185,7 +191,7 @@ export default function ReallotmentPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="vacateOn">Vacate date</Label>
+                  <Label htmlFor="vacateOn">{t("reallot.vacateDate")}</Label>
                   <Input
                     id="vacateOn"
                     type="date"
@@ -196,7 +202,7 @@ export default function ReallotmentPage() {
                 </div>
                 {canManage ? (
                   <Button type="submit" disabled={save.isPending}>
-                    {save.isPending ? "Saving..." : "Save"}
+                    {save.isPending ? t("reallot.saving") : t("reallot.save")}
                   </Button>
                 ) : null}
               </form>
@@ -211,7 +217,7 @@ export default function ReallotmentPage() {
                       evaluate.mutate();
                     }}
                   >
-                    {evaluate.isPending ? "Evaluating..." : "Evaluate carry-forward requests"}
+                    {evaluate.isPending ? t("reallot.evaluating") : t("reallot.evaluate")}
                   </Button>
                   <Button
                     type="button"
@@ -220,7 +226,10 @@ export default function ReallotmentPage() {
                     onClick={() => {
                       if (
                         window.confirm(
-                          `Vacate all ${data.carriedOver} resident(s) who were not re-allotted for ${data.year.label}?`,
+                          t("reallot.confirmVacate", {
+                            count: data.carriedOver,
+                            year: data.year.label,
+                          }),
                         )
                       ) {
                         setMessage(null);
@@ -228,7 +237,7 @@ export default function ReallotmentPage() {
                       }
                     }}
                   >
-                    Vacate non-re-allotted residents now
+                    {t("reallot.vacateNow")}
                   </Button>
                 </div>
               ) : null}
@@ -236,11 +245,11 @@ export default function ReallotmentPage() {
           </Card>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold">Carry-forward groups</h2>
+            <h2 className="text-xl font-bold">{t("reallot.groupsTitle")}</h2>
             {data.groups.length === 0 ? (
               <Card>
                 <CardContent className="pt-6 text-sm text-muted-foreground">
-                  No carry-forward groups yet. Residents start one from their application page.
+                  {t("reallot.noGroups")}
                 </CardContent>
               </Card>
             ) : null}
@@ -252,7 +261,12 @@ export default function ReallotmentPage() {
                       {group.status.replaceAll("_", " ")}
                     </span>
                     <span className="nb-tag">
-                      avg CGPA {group.avgCgpa === null ? "missing" : group.avgCgpa.toFixed(2)}
+                      {t("reallot.avgCgpa", {
+                        value:
+                          group.avgCgpa === null
+                            ? t("reallot.missing")
+                            : group.avgCgpa.toFixed(2),
+                      })}
                     </span>
                   </div>
                   <CardTitle className="pt-1">{group.room}</CardTitle>
@@ -265,7 +279,10 @@ export default function ReallotmentPage() {
                           <span className="font-bold">{member.name}</span> · {member.rollNumber}
                         </span>
                         <span className="text-muted-foreground">
-                          CGPA {member.cgpa ?? "—"} · application {member.applicationStatus}
+                          {t("reallot.memberMeta", {
+                            cgpa: member.cgpa ?? "—",
+                            status: member.applicationStatus,
+                          })}
                         </span>
                       </li>
                     ))}
@@ -281,7 +298,7 @@ export default function ReallotmentPage() {
                           decide.mutate({ groupId: group.id, approve: true });
                         }}
                       >
-                        Keep room (override)
+                        {t("reallot.keepRoom")}
                       </Button>
                       {group.status === "retention_requested" ? (
                         <Button
@@ -293,7 +310,7 @@ export default function ReallotmentPage() {
                             decide.mutate({ groupId: group.id, approve: false });
                           }}
                         >
-                          Deny
+                          {t("reallot.deny")}
                         </Button>
                       ) : null}
                     </div>

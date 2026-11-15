@@ -13,6 +13,7 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
+import { useLocale } from "@/lib/locale";
 
 const DOCUMENT_TYPES = [
   "fee_proof",
@@ -24,18 +25,19 @@ const DOCUMENT_TYPES = [
   "other",
 ] as const;
 
-const TYPE_LABEL: Record<string, string> = {
-  fee_proof: "Fee payment proof",
-  admission_letter: "Admission letter",
-  marksheet: "Marksheet",
-  id_proof: "ID proof",
-  photo: "Photo",
-  medical: "Medical certificate",
-  other: "Other",
+const TYPE_KEY: Record<string, string> = {
+  fee_proof: "doc.typeFeeProof",
+  admission_letter: "doc.typeAdmissionLetter",
+  marksheet: "doc.typeMarksheet",
+  id_proof: "doc.typeIdProof",
+  photo: "doc.typePhoto",
+  medical: "doc.typeMedical",
+  other: "doc.typeOther",
 };
 
 export default function DocumentsPage() {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const profile = trpc.students.myProfile.useQuery(undefined, { retry: false });
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const [type, setType] =
@@ -43,24 +45,31 @@ export default function DocumentsPage() {
   const [fileUrl, setFileUrl] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
+  const typeLabel = (value: string) => {
+    const key = TYPE_KEY[value];
+    return key ? t(key as Parameters<typeof t>[0]) : value;
+  };
+
   const add = trpc.students.addDocument.useMutation({
     onSuccess: () => {
       setFileUrl("");
-      setMessage("Document saved. It is now waiting for verification.");
+      setMessage(t("doc.documentSaved"));
       utils.students.myProfile.invalidate();
     },
   });
 
   const remove = trpc.students.removeDocument.useMutation({
     onSuccess: () => {
-      setMessage("Document removed.");
+      setMessage(t("doc.documentRemoved"));
       utils.students.myProfile.invalidate();
     },
   });
 
   if (profile.isLoading || me.isLoading) {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-12">Loading documents...</main>
+      <main className="mx-auto max-w-4xl px-6 py-12">
+        {t("doc.loading")}
+      </main>
     );
   }
 
@@ -71,20 +80,20 @@ export default function DocumentsPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {unauthorized ? "Sign in required" : "Could not load documents"}
+              {unauthorized ? t("doc.signInRequired") : t("doc.loadError")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <p>
               {unauthorized
-                ? "Sign in to open your document vault."
+                ? t("doc.unauthorized")
                 : profile.error.message}
             </p>
             <Link
               className="nb-btn nb-btn--primary"
               href={unauthorized ? "/login" : "/dashboard"}
             >
-              {unauthorized ? "Go to sign in" : "Back to dashboard"}
+              {unauthorized ? t("doc.goToSignIn") : t("doc.backToDashboard")}
             </Link>
           </CardContent>
         </Card>
@@ -106,21 +115,20 @@ export default function DocumentsPage() {
     <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <p className="nb-tag nb-tag--yellow">Document vault</p>
+          <p className="nb-tag nb-tag--yellow">{t("doc.vaultTag")}</p>
           <h1 className="text-3xl font-bold tracking-tight">
-            Personal & fee documents
+            {t("doc.title")}
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
-            Fee proofs go to the Accountant. Personal documents go to the
-            Rector.
+            {t("doc.subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className="nb-btn nb-btn--secondary" href="/fees">
-            Fees
+            {t("doc.fees")}
           </Link>
           <Link className="nb-btn nb-btn--ghost" href="/dashboard">
-            Dashboard
+            {t("doc.dashboard")}
           </Link>
         </div>
       </header>
@@ -128,16 +136,15 @@ export default function DocumentsPage() {
       {isStaff ? (
         <Card>
           <CardHeader>
-            <CardTitle>Staff account</CardTitle>
+            <CardTitle>{t("doc.staffAccount")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p>
-              Staff do not have student documents. Use the fee manager to verify
-              fee proofs and personal documents.
+              {t("doc.staffNotice")}
             </p>
             {canManage ? (
               <Link className="nb-btn nb-btn--primary" href="/fees/manage">
-                Open verification queue
+                {t("doc.openVerificationQueue")}
               </Link>
             ) : null}
           </CardContent>
@@ -147,12 +154,12 @@ export default function DocumentsPage() {
       {!data.profile && !isStaff ? (
         <Card>
           <CardHeader>
-            <CardTitle>Student profile required</CardTitle>
+            <CardTitle>{t("doc.profileRequiredTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>Complete your profile before uploading documents.</p>
+            <p>{t("doc.profileRequiredNotice")}</p>
             <Link className="nb-btn nb-btn--primary" href="/apply">
-              Complete profile
+              {t("doc.completeProfile")}
             </Link>
           </CardContent>
         </Card>
@@ -162,12 +169,12 @@ export default function DocumentsPage() {
         <>
           <Card>
             <CardHeader>
-              <CardTitle>Add a document</CardTitle>
+              <CardTitle>{t("doc.addDocument")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="type">Document type</Label>
+                  <Label htmlFor="type">{t("doc.documentType")}</Label>
                   <select
                     id="type"
                     className="nb-input"
@@ -180,13 +187,13 @@ export default function DocumentsPage() {
                   >
                     {DOCUMENT_TYPES.map((item) => (
                       <option key={item} value={item}>
-                        {TYPE_LABEL[item]}
+                        {typeLabel(item)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="fileUrl">Document URL</Label>
+                  <Label htmlFor="fileUrl">{t("doc.documentUrl")}</Label>
                   <Input
                     id="fileUrl"
                     type="url"
@@ -213,26 +220,26 @@ export default function DocumentsPage() {
                 disabled={add.isPending}
                 onClick={() => add.mutate({ type, fileUrl })}
               >
-                {add.isPending ? "Saving..." : "Save document"}
+                {add.isPending ? t("doc.saving") : t("doc.saveDocument")}
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>My documents</CardTitle>
+              <CardTitle>{t("doc.myDocuments")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {data.documents.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No documents uploaded yet.
+                  {t("doc.empty")}
                 </p>
               ) : null}
               {data.documents.map((document) => (
                 <div key={document.id} className="nb-row">
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-bold">
-                      {TYPE_LABEL[document.type] ?? document.type}
+                      {typeLabel(document.type)}
                     </p>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span
@@ -242,7 +249,9 @@ export default function DocumentsPage() {
                             : "nb-tag nb-tag--orange"
                         }
                       >
-                        {document.verified ? "Verified" : "Pending"}
+                        {document.verified
+                          ? t("doc.verified")
+                          : t("doc.pending")}
                       </span>
                       <a
                         className="nb-link"
@@ -250,7 +259,7 @@ export default function DocumentsPage() {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Open
+                        {t("doc.open")}
                       </a>
                     </div>
                   </div>
@@ -262,7 +271,7 @@ export default function DocumentsPage() {
                       disabled={remove.isPending}
                       onClick={() => remove.mutate({ documentId: document.id })}
                     >
-                      Remove
+                      {t("doc.remove")}
                     </Button>
                   ) : null}
                 </div>

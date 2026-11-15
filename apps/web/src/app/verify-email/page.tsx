@@ -13,7 +13,7 @@ import {
   Input,
   Label,
 } from "@hostel/ui";
-import { authClient } from "@/lib/auth-client";
+import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 
 function VerifyEmailForm() {
@@ -27,6 +27,8 @@ function VerifyEmailForm() {
     params.get("resent") ? t("verifyNeeded") : null,
   );
   const [busy, setBusy] = useState(false);
+  const verifyCode = trpc.auth.verifyEmailCode.useMutation();
+  const sendCode = trpc.auth.resendEmailCode.useMutation();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,29 +36,29 @@ function VerifyEmailForm() {
     setError(null);
     setNotice(null);
 
-    const { error: verifyError } = await authClient.emailOtp.verifyEmail({
-      email: email.trim().toLowerCase(),
-      otp: code.trim(),
-    });
-
-    setBusy(false);
-    if (verifyError) {
-      setError(verifyError.message ?? "That code did not work");
+    try {
+      await verifyCode.mutateAsync({
+        email: email.trim().toLowerCase(),
+        token: code.trim(),
+      });
+    } catch (caught) {
+      setBusy(false);
+      setError(caught instanceof Error ? caught.message : t("errorCode"));
       return;
     }
-    router.push("/dashboard");
+
+    setBusy(false);
+    router.push("/login?verified=1");
     router.refresh();
   }
 
   async function resend() {
     setError(null);
     setNotice(null);
-    const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
-      email: email.trim().toLowerCase(),
-      type: "email-verification",
-    });
-    if (sendError) {
-      setError(sendError.message ?? "Could not send a new code");
+    try {
+      await sendCode.mutateAsync({ email: email.trim().toLowerCase() });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("errorSendCode"));
       return;
     }
     setNotice(t("codeSent"));
@@ -86,8 +88,8 @@ function VerifyEmailForm() {
             <Input
               id="verifyCode"
               inputMode="numeric"
-              pattern="\d{6}"
-              maxLength={6}
+              pattern="\d{6,10}"
+              maxLength={10}
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
               autoComplete="one-time-code"
@@ -106,7 +108,7 @@ function VerifyEmailForm() {
             </p>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>
+          <Button type="submit" className="w-full" disabled={busy || code.length < 6}>
             {busy ? t("loading") : t("verify")}
           </Button>
         </form>
@@ -125,9 +127,11 @@ function VerifyEmailForm() {
 }
 
 export default function VerifyEmailPage() {
+  const { t } = useLocale();
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
-      <Suspense fallback={<p className="text-sm">Loading...</p>}>
+      <Suspense fallback={<p className="text-sm">{t("loading")}</p>}>
         <VerifyEmailForm />
       </Suspense>
     </main>

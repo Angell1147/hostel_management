@@ -7,6 +7,13 @@ import { user, verification } from "@hostel/db/schema";
 
 // Email OTP verification (D-123), OTP password reset (D-124) and saved language (D-122).
 
+// Always use the console transport here so the smoke never sends real mail
+// through Supabase (D-135). `pnpm email:check` tests the Supabase path.
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_ANON_KEY;
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
 const STUDENT_EMAIL = "msmoke_b24@it.vjti.ac.in";
 const STAFF_EMAIL = "m7.authstaff@vjti.ac.in";
 const PASSWORD = "ChangeMe123!";

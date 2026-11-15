@@ -117,7 +117,7 @@ const RESERVATION_CATEGORIES = [
 const SETTINGS: Array<{ key: string; value: unknown }> = [
   { key: "curfew.weekday", value: "22:00" },
   { key: "curfew.weekend", value: "23:00" },
-  { key: "allotment.offerExpiryHours", value: 72 },
+  { key: "offer_expiry_hours", value: 72 },
   { key: "mess.skipCaps", value: { breakfast: 10, lunchDinner: 5 } },
   { key: "mess.rateSplit", value: { breakfast: 20, lunch: 40, dinner: 40 } },
   { key: "platform.defaultLocale", value: "en" },

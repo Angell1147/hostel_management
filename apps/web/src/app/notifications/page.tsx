@@ -5,36 +5,30 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/lib/locale";
+import { formatDateTime } from "@/lib/format";
 
 const PAGE_SIZE = 20;
 
-const CATEGORY_LABEL: Record<string, string> = {
-  allotment: "Allotment",
-  outpass: "Outpass",
-  mess: "Mess",
-  fees: "Fees",
-  documents: "Documents",
-  notice: "Notice",
-  complaint: "Complaint",
-  marketplace: "Marketplace",
-  approval: "Approval",
-  attendance: "Attendance",
-};
-
-function formatDateTime(value: string | Date) {
-  return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export default function NotificationsPage() {
+  const { t, locale } = useLocale();
   const router = useRouter();
   const utils = trpc.useUtils();
   const [page, setPage] = useState(0);
   const [unreadOnly, setUnreadOnly] = useState(false);
+
+  function categoryLabel(value: string) {
+    if (value === "allotment") return t("notifications.catAllotment");
+    if (value === "outpass") return t("notifications.catOutpass");
+    if (value === "mess") return t("notifications.catMess");
+    if (value === "fees") return t("notifications.catFees");
+    if (value === "documents") return t("notifications.catDocuments");
+    if (value === "notice") return t("notifications.catNotice");
+    if (value === "complaint") return t("notifications.catComplaint");
+    if (value === "marketplace") return t("notifications.catMarketplace");
+    if (value === "approval") return t("notifications.catApproval");
+    return t("notifications.catAttendance");
+  }
 
   const list = trpc.notifications.list.useQuery(
     { page, pageSize: PAGE_SIZE, unreadOnly },
@@ -52,11 +46,11 @@ export default function NotificationsPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
         <Card>
           <CardHeader>
-            <CardTitle>Sign in required</CardTitle>
+            <CardTitle>{t("shared.signInRequired")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Link className="nb-btn nb-btn--primary" href="/login">
-              Go to sign in
+              {t("shared.goToSignIn")}
             </Link>
           </CardContent>
         </Card>
@@ -70,14 +64,12 @@ export default function NotificationsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <header className="space-y-2">
-        <p className="nb-tag nb-tag--yellow">M7 - Notifications</p>
-        <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
-        <p className="text-sm font-medium text-muted-foreground">
-          Updates about your hostel, mess, fees and requests. Kept for 90 days.
-        </p>
+        <p className="nb-tag nb-tag--yellow">{t("notifications.tag")}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("notifications.title")}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{t("notifications.subtitle")}</p>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <Link className="nb-link" href="/dashboard">
-            Back to dashboard
+            {t("shared.backToDashboard")}
           </Link>
           <label className="flex items-center gap-2 font-medium">
             <input
@@ -88,7 +80,7 @@ export default function NotificationsPage() {
                 setPage(0);
               }}
             />
-            Unread only
+            {t("notifications.unreadOnly")}
           </label>
           <Button
             type="button"
@@ -96,17 +88,17 @@ export default function NotificationsPage() {
             disabled={markAllRead.isPending}
             onClick={() => markAllRead.mutate()}
           >
-            Mark all as read
+            {t("notifications.markAllRead")}
           </Button>
         </div>
       </header>
 
       {list.error ? <p className="nb-alert">{list.error.message}</p> : null}
-      {list.isLoading ? <p className="text-sm">Loading notifications...</p> : null}
+      {list.isLoading ? <p className="text-sm">{t("notifications.loading")}</p> : null}
       {list.data && list.data.rows.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-sm text-muted-foreground">
-            {unreadOnly ? "Nothing unread." : "No notifications yet."}
+            {unreadOnly ? t("notifications.nothingUnread") : t("notifications.none")}
           </CardContent>
         </Card>
       ) : null}
@@ -124,11 +116,13 @@ export default function NotificationsPage() {
             >
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex flex-wrap items-center gap-2">
-                  {!row.readAt ? <span className="nb-tag nb-tag--red">new</span> : null}
-                  <span className="nb-tag">{CATEGORY_LABEL[row.category] ?? row.category}</span>
+                  {!row.readAt ? (
+                    <span className="nb-tag nb-tag--red">{t("notifications.new")}</span>
+                  ) : null}
+                  <span className="nb-tag">{categoryLabel(row.category)}</span>
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {formatDateTime(row.createdAt)}
+                  {formatDateTime(row.createdAt, locale)}
                 </span>
               </span>
               <span className="mt-2 block font-bold">{row.title}</span>
@@ -148,10 +142,10 @@ export default function NotificationsPage() {
             disabled={page === 0}
             onClick={() => setPage(page - 1)}
           >
-            Newer
+            {t("notifications.newer")}
           </Button>
           <span className="text-xs font-medium">
-            Page {page + 1} of {lastPage + 1}
+            {t("notifications.page", { page: page + 1, total: lastPage + 1 })}
           </span>
           <Button
             type="button"
@@ -159,7 +153,7 @@ export default function NotificationsPage() {
             disabled={page >= lastPage}
             onClick={() => setPage(page + 1)}
           >
-            Older
+            {t("notifications.older")}
           </Button>
         </div>
       ) : null}
