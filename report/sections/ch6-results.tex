@@ -1,0 +1,115 @@
+\chapter{Results and Discussion}
+\label{ch:results}
+
+\section{Feature Completion Against Objectives}
+
+Table~\ref{tab:completion} maps the objectives stated in Chapter~\ref{ch:introduction} to the delivered system and the evidence for each.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Objectives and completion status.}
+\label{tab:completion}
+\begin{tabularx}{\textwidth}{@{}p{5.2cm}p{1.4cm}X@{}}
+\toprule
+\textbf{Objective} & \textbf{Status} & \textbf{Evidence}\\
+\midrule
+Normalised schema for the hostel domain & Complete & 63 tables across 14 schema files; data-model map and relationship table in Chapter~\ref{ch:design}.\\
+Responsive web app with nine roles and server-side RBAC & Complete & 38 routes, 21 routers, role-scoped procedures; role walkthrough in Chapter~\ref{ch:implementation}.\\
+Room-allotment lifecycle & Complete & Applications, groups, preferences, ranklist, offers, allocation and room history; M1 and M7.1b smoke scripts.\\
+QR mess card and staff scanner & Complete & Signed QR card, scanner with duplicate and window checks, manual fallback, offline queue; M2 smoke script and screenshots.\\
+Fee structures, proof, verification and receipts & Complete & SB Collect proof, exact-amount rule, sequential receipts; M3 smoke script and receipt screenshot.\\
+Two digital security registers & Complete & Nightly attendance, outpass with signed QR, OUT/RETURN scans, overdue list, visitor log; M4 smoke script and screenshots.\\
+Notices, feedback, anonymous complaints & Complete & Scoped notices, read receipts, identified maintenance requests, tracking codes, rate limits; M5 smoke script and screenshots.\\
+Same-gender marketplace and chat & Complete & Listings, search, status, expiry, one-to-one chat, Administrator takedown; M6 smoke script and screenshots.\\
+Role dashboards and CSV exports & Complete & Nine dashboard procedures, remembered tabs, scoped exports; M7.4 and M7.5 smoke scripts.\\
+English, Marathi and Hindi localisation & Complete & Typed catalogs, translated routes and dashboard panels, locale-aware dates and money; typecheck parity.\\
+Release validation & Complete & Typecheck, production build, 12 smoke scripts and 51 route captures.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Impact on Stakeholders}
+
+For students, the most visible change is that status is no longer a visit to an office. A student can see whether an application is verified, whether an offer is waiting and when it expires, what the mess subscription and next meal are, whether a fee proof is verified and what the receipt number is, whether an outpass is approved and when the last gate scan happened, what notices are unread and what the status of a complaint is. The anonymous complaint box is particularly important: it removes the fear of identification that a named Google Form creates, while still giving staff enough information to act.
+
+For wardens and rectors, the security desk replaces two handwritten registers with one screen. Nightly attendance pre-fills approved outpasses, three-night absences are flagged automatically, overdue returns appear without someone checking a book, and the visitor log is searchable. The notice manager replaces WhatsApp broadcasts with scoped, scheduled, editable notices that record who has read them.
+
+For mess managers and mess staff, the QR card produces per-meal data for the first time. Duplicate meals are detected, leaves and missed scans are reconciled with the bill, and the monthly bill is a transparent calculation rather than a flat charge. The scanner works on a personal phone and tolerates poor connectivity.
+
+For the accounts team, fee verification is a queue rather than a pile of e-mails. A verified payment produces a numbered receipt automatically, and the export route provides the payment and receipt data in a form that can be reconciled with the institute's records.
+
+For the Administrator, the audit log answers the question that paper cannot: who changed what, and when. Role assignment, account disabling, academic-year activation and marketplace takedown are all recorded. The college-wide dashboard gives a single view of applications, offers, fee queues, complaints, outpasses, staff leave, disabled accounts and occupancy.
+
+\section{Comparison with the Manual Workflow}
+
+Table~\ref{tab:impact} gives an indicative comparison. The time figures are estimates based on the steps that the system removes or automates; they are not the result of a formal time-and-motion study.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Indicative comparison with the manual workflow.}
+\label{tab:impact}
+\begin{tabularx}{\textwidth}{@{}p{4.2cm}XX@{}}
+\toprule
+\textbf{Task} & \textbf{Manual baseline} & \textbf{With the system}\\
+\midrule
+Checking an application status & Visit or message the office; wait for a reply. & Student dashboard shows the status and the next action.\\
+Preparing a ranklist & Manual comparison of forms and spreadsheets. & Ranklist generated from verified data; offers time-boxed and tracked.\\
+Mess headcount & Count cards or plates. & Per-meal scans, duplicate detection and daily presence.\\
+Monthly mess bill & Flat charge; leaves handled manually. & Capped refund formula; bill generated per mess per month.\\
+Fee reconciliation & Match e-mail proofs to students by hand. & Queue of proofs, exact-amount check, numbered receipt.\\
+Nightly attendance & Handwritten register. & Warden board with outpass pre-fill and absence flags.\\
+Outpass and gate & Paper pass and manual register. & Signed QR pass, OUT/RETURN scans, overdue list.\\
+Notice delivery & WhatsApp group; no read record. & Scoped notice board, schedule, expiry and read receipts.\\
+Complaint follow-up & Named form; no tracking. & Anonymous submission with a private tracking code.\\
+Marketplace & Informal groups. & Structured listings, search, status and chat.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The largest gains are not in any single task but in the connections between tasks. A verified application feeds the ranklist, the ranklist feeds offers, an accepted offer feeds the allocation, the allocation feeds the fee assignment, the fee assignment feeds the receipt, and the resident's allocation feeds the mess and security scopes. In the manual system these connections are re-established by hand at every step; in the system they are foreign keys.
+
+\section{Performance and Scale}
+
+The system is designed for approximately 1,500 registered users and up to 200 concurrent users. The production build serves the heaviest dashboard in about 2.5 seconds in this environment, and the lighter student and staff pages render faster. The main performance risk is the shared PostgreSQL connection pool. The dashboard procedures batch their queries in groups of at most five, and only the active dashboard tab is loaded. This was a deliberate response to an observed development-server stall under concurrent polling; the production build did not reproduce it. For a larger deployment, the pool size can be raised with \tbl{DATABASE\_POOL\_MAX}, or the dashboard aggregates can be moved to materialised views.
+
+The application is stateless, so it can be scaled horizontally behind Vercel without session affinity. The database is the only stateful component. File uploads are external URLs in v1, which keeps the application tier small; a storage service would add a second stateful dependency in a future version.
+
+\section{Limitations}
+
+The following limitations are known and accepted for version 1.
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{No native mobile application.} The web app is responsive and phone-first for the scanner and gate, but there is no Expo application and no native push notification. Notifications are in-app only.
+  \item \textbf{No in-application payment.} Students pay through SB Collect and submit proof. There is no gateway, no partial payment and no automatic reconciliation with the institute's finance system.
+  \item \textbf{Attachments are external URLs.} Notices, complaints, marketplace photos and fee proofs are stored as URLs rather than uploaded files. This avoids a storage service but requires users to host the file elsewhere.
+  \item \textbf{No defaulter module.} Defaulter lists and reminders are deferred to version 2, as recorded in D-55.
+  \item \textbf{E-mail delivery depends on Supabase.} Verification and reset codes are sent through Supabase Auth; a hosted project needs custom SMTP for addresses outside the project team. Without Supabase configuration, the development console transport is used.
+  \item \textbf{No background scheduler.} Overdue flags, scheduled notices and bulk vacate run lazily on the next read or on the re-allotment console. A time-based action can therefore be delayed until someone opens the relevant page.
+  \item \textbf{Device-local complaint tracking.} The tracking code is stored in the student's browser. Clearing browser storage loses the code; there is no account-linked recovery, by design, because linking it would weaken anonymity.
+  \item \textbf{No unit-test suite or CI.} The smoke scripts and the production build are the test suite. There is no isolated unit-test project and no continuous integration pipeline.
+  \item \textbf{Staff account creation is limited.} The Administrator assigns roles to existing accounts; a brand-new staff member must be seeded or imported. Staff account creation in the UI is a known gap.
+  \item \textbf{The development server is not suitable for load testing.} The production build is the supported validation target; the development server's RSC and connection-pool behaviour can stall under concurrent polling.
+\end{enumerate}
+
+\section{Future Scope}
+
+The following items are the natural next steps. Some were already deferred in the design log; others emerged during the project.
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Native applications and push.} An Expo application for students and a lightweight scanner application for staff, with native push notifications for offers, outpass decisions, bills and approvals.
+  \item \textbf{Payment gateway and partial payments.} Razorpay or SBI Collect integration with server-side reconciliation, partial payments and automatic receipt generation. The schema already reserves fields for gateway references.
+  \item \textbf{Managed file storage.} Supabase Storage or Cloudinary for notices, complaints, marketplace photos, fee proofs and profile photos, with type and size validation and server-side compression.
+  \item \textbf{Defaulter management.} Automated defaulter lists, reminder notices and escalation, using the fee assignment and payment data that already exist.
+  \item \textbf{Stronger anti-abuse.} Captcha or Turnstile for complaint submission, SMS OTP as a second factor, and rotating anti-screenshot QR codes once app adoption is universal.
+  \item \textbf{Operational automation.} A scheduled job for overdue outpasses, scheduled notices, bill generation and bulk vacate, so that time-based actions do not depend on a page being opened.
+  \item \textbf{Staff account lifecycle.} Admin-created staff accounts, graduation auto-disable with a read-only download window, and automated role expiry.
+  \item \textbf{Analytics.} Occupancy trends, mess participation, collection efficiency and complaint ageing, with a small reporting layer on top of the existing aggregates.
+  \item \textbf{Guardian notifications.} Optional alerts to guardians for overdue outpasses, with consent and privacy controls.
+  \item \textbf{Quality infrastructure.} A unit-test project for helpers and billing rules, a CI pipeline for typecheck, build and smoke tests, and a staging database that is separate from production.
+\end{enumerate}
+
+\section{Lessons Learned}
+
+Four lessons stand out. First, \emph{the schema is the product}. Many of the hardest requirements---retention, re-allotment, anonymity, billing---became manageable once the data model was right. Second, \emph{a decision log is an engineering tool}. Recording why a decision was made, and which alternative was rejected, prevented the team from re-litigating the same choices and made the deviations from the SRS defensible. Third, \emph{server-side permissions are non-negotiable}. Hiding a button is not access control; every procedure needed a role and a scope check. Fourth, \emph{the production build is the truth}. The development server's behaviour under concurrent polling was misleading; the production build was the reliable environment for validation.

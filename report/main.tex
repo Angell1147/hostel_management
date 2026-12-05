@@ -1,0 +1,275 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage{fontspec}
+\setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]
+\setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf]
+\setmonofont{lmmono10-regular.otf}[BoldFont=lmmono10-regular.otf,Scale=0.88]
+
+\usepackage[a4paper,left=1.25in,right=1in,top=1in,bottom=1in,headheight=14pt]{geometry}
+\setlength{\emergencystretch}{3em}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue!55!black,
+  citecolor=black,
+  pdftitle={Hostel Management System -- Project Report},
+  pdfauthor={Angell Gandhi, Anand Abhimanyu, Ayaan Shaikh, Manav Amin}
+}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.08}
+
+\definecolor{nbblue}{RGB}{40,90,200}
+\definecolor{nbgreen}{RGB}{20,140,70}
+\definecolor{nborange}{RGB}{220,120,20}
+\definecolor{nbpurple}{RGB}{110,60,160}
+\definecolor{nbcyan}{RGB}{20,140,170}
+\definecolor{nbyellow}{RGB}{245,200,40}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Hostel Management System}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries}
+  {\chaptername\ \thechapter}
+  {10pt}
+  {\Huge}
+\titlespacing*{\chapter}{0pt}{-10pt}{24pt}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  backgroundcolor=\color{gray!6},
+  rulecolor=\color{gray!50},
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=8pt,
+  belowskip=8pt
+}
+
+% Full-width screenshot with a height cap so tall pages still fit on one page.
+\newcommand{\shotfig}[4][\textwidth]{%
+  \begin{figure}[H]\centering
+  \includegraphics[width=#1,height=0.80\textheight,keepaspectratio]{#2}%
+  \caption{#3}\label{fig:#4}%
+  \end{figure}}
+
+% Desktop + phone screenshot side by side.
+\newcommand{\pairfig}[4]{%
+  \begin{figure}[H]\centering
+  \begin{minipage}[t]{0.635\textwidth}\centering
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{#1}%
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.325\textwidth}\centering
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{#2}%
+  \end{minipage}
+  \caption{#3}\label{fig:#4}\label{fig:#4-phone}%
+  \end{figure}}
+
+\newcommand{\tbl}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+%------------------------------------------------------------------
+% COVER PAGE
+%------------------------------------------------------------------
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=2.2pt] ([shift={(0.9cm,-0.9cm)}]current page.north west) rectangle ([shift={(-0.9cm,0.9cm)}]current page.south east);
+  \draw[line width=0.7pt] ([shift={(1.15cm,-1.15cm)}]current page.north west) rectangle ([shift={(-1.15cm,1.15cm)}]current page.south east);
+\end{tikzpicture}
+\centering
+\vspace*{0.4cm}
+{\Large\bfseries VEERMATA JIJABAI TECHNOLOGICAL INSTITUTE}\\[2mm]
+{\large (VJTI), Matunga, Mumbai -- 400019}\\[10mm]
+{\large\bfseries DEPARTMENT OF INFORMATION TECHNOLOGY}\\[16mm]
+{\Large A PROJECT REPORT ON}\\[5mm]
+{\Huge\bfseries Hostel Management System}\\[4mm]
+{\large\itshape A Unified Digital Platform for Room Allotment, Mess, Fees, Security and Student Life}\\[14mm]
+{\large Submitted in partial fulfilment of the requirements for the degree of}\\[2mm]
+{\large\bfseries Bachelor of Technology in Information Technology}\\[14mm]
+{\large\bfseries Submitted by}\\[3mm]
+\begin{tabular}{@{}ll@{}}
+\textbf{Angell Gandhi} & 231081023\\
+\textbf{Anand Abhimanyu} & 231080007\\
+\textbf{Ayaan Shaikh} & 231080009\\
+\textbf{Manav Amin} & 231080006\\
+\end{tabular}\\[14mm]
+{\large Under the guidance of}\\[2mm]
+{\large\bfseries Prof.\ Sagar Lachure}\\[16mm]
+{\large Academic Year 2023--2027}\\[2mm]
+{\large December 2026}
+\vfill
+\end{titlepage}
+
+%------------------------------------------------------------------
+% FRONT MATTER
+%------------------------------------------------------------------
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+\thispagestyle{plain}
+
+This is to certify that the project report entitled \textbf{``Hostel Management System''} is a record of bonafide work carried out by
+\textbf{Angell Gandhi} (231081023), \textbf{Anand Abhimanyu} (231080007), \textbf{Ayaan Shaikh} (231080009) and \textbf{Manav Amin} (231080006),
+students of the Department of Information Technology, Veermata Jijabai Technological Institute, Mumbai, in partial fulfilment of the requirements for the degree of Bachelor of Technology in Information Technology during the academic year 2023--2027.
+
+The work has been carried out under my supervision and the report has been approved as a part of the project requirement. To the best of my knowledge, the content of this report has not been submitted elsewhere for the award of any other degree or diploma.
+
+\vspace{22mm}
+\begin{center}
+\begin{tabular}{@{}p{6.5cm}p{6.5cm}@{}}
+\rule{5cm}{0.4pt} & \rule{5cm}{0.4pt}\\[1mm]
+\textbf{Prof.\ Sagar Lachure} & \textbf{Head of the Department}\\
+Project Guide & Department of Information Technology\\
+Department of Information Technology & VJTI, Mumbai\\
+\end{tabular}
+\end{center}
+
+\vspace{10mm}
+\begin{center}
+\begin{tabular}{@{}p{6.5cm}p{6.5cm}@{}}
+\rule{5cm}{0.4pt} & \rule{5cm}{0.4pt}\\[1mm]
+\textbf{Internal Examiner} & \textbf{External Examiner}\\
+\end{tabular}
+\end{center}
+
+\clearpage
+
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+\thispagestyle{plain}
+
+We hereby declare that the project report entitled \textbf{``Hostel Management System''} submitted by us to the Department of Information Technology, Veermata Jijabai Technological Institute, Mumbai, is a record of our own work carried out under the guidance of Prof.\ Sagar Lachure. We further declare that the information and data presented in this report are authentic to the best of our knowledge. No part of this report has been copied from any other source without proper acknowledgement, and the work has not been submitted earlier for the award of any other degree or diploma.
+
+\vspace{30mm}
+\begin{flushright}
+\begin{tabular}{@{}l@{}}
+\rule{6cm}{0.4pt}\\[1mm]
+Angell Gandhi \hfill 231081023\\
+Anand Abhimanyu \hfill 231080007\\
+Ayaan Shaikh \hfill 231080009\\
+Manav Amin \hfill 231080006\\
+\end{tabular}
+\end{flushright}
+\vspace{8mm}
+Place: Mumbai\\
+Date: December 2026
+
+\clearpage
+
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+\thispagestyle{plain}
+
+We express our sincere gratitude to our project guide, \textbf{Prof.\ Sagar Lachure}, for his continuous guidance, encouragement and constructive feedback throughout the development of this project. His advice helped us turn a broad idea about hostel administration into a scoped, testable and usable product.
+
+We thank the \textbf{Head of the Department of Information Technology} and the faculty members of the department for providing an environment that encouraged us to explore full-stack engineering, database design, security and user experience as one integrated problem. We are grateful to the hostel office, wardens, rectors, mess staff and the accounts team who explained the existing paper and spreadsheet workflows; their descriptions of day-to-day operations shaped the functional requirements of this system.
+
+We also thank our classmates and friends who tested early builds, reported broken states and gave feedback on the interface. Finally, we thank our families for their patience and support during the project.
+
+\vspace{10mm}
+\begin{flushright}
+Angell Gandhi, Anand Abhimanyu,\\
+Ayaan Shaikh, Manav Amin
+\end{flushright}
+
+\clearpage
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\thispagestyle{plain}
+
+Hostel administration in a large engineering institute is still largely paper-driven. Room allotment is coordinated through files and WhatsApp groups, mess attendance relies on physical cards and hand counting, fee proofs arrive as e-mail attachments, security registers are handwritten, and student feedback is collected through non-anonymous forms. These workflows are slow, difficult to audit, and produce little reliable data for decision making. This project presents a unified \textbf{Hostel Management System} for the VJTI hostels, covering Blocks A, E, C, D and PG, three messes, approximately 419 rooms and nine user roles.
+
+The system is a production-built web application designed as a Turborepo monorepo. The user interface is built with Next.js 15 (App Router), React 19 and a custom Neubrutalism design system; the server logic is exposed through 21 tRPC routers with Zod validation and server-side role-based access control; data is stored in PostgreSQL (Supabase) through Drizzle ORM across 63 tables and 14 schema files; and identity is handled by Better-Auth with email OTP verification and password reset. The application provides room allotment and year-end re-allotment, a QR-based mess card with an offline-tolerant scanner, fee verification and numbered receipts, a document vault, nightly attendance, outpasses with signed QR gate passes, a visitor register, notices with read receipts, an anonymous complaint box with tracking codes, identified maintenance requests, feedback, a same-gender student marketplace with one-to-one chat, in-app notifications, role dashboards, CSV exports and full English/Marathi/Hindi localisation.
+
+The report documents the requirements, architecture, data model, module implementation, testing and deployment of the system. The release build compiles successfully, TypeScript checks pass across all six workspace packages, and the 12 end-to-end smoke scripts documented for milestones M1--M7 pass after a fresh seed. For this report, every one of the 38 application routes was exercised against a production build and 51 screenshots were captured across all nine roles and three viewport classes. The result is a coherent, auditable and extensible platform that replaces the fragmented manual workflow with a single source of truth.
+
+\clearpage
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\thispagestyle{plain}
+\begin{longtable}{@{}p{3.2cm}p{11.5cm}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Expansion}\\
+\midrule
+API & Application Programming Interface\\
+CGPA & Cumulative Grade Point Average\\
+CET & Common Entrance Test\\
+CSV & Comma-Separated Values\\
+DB & Database\\
+DSY & Direct Second Year\\
+ER & Entity--Relationship\\
+HMAC & Hash-based Message Authentication Code\\
+HTML & HyperText Markup Language\\
+HTTP & HyperText Transfer Protocol\\
+i18n & Internationalisation\\
+JSON & JavaScript Object Notation\\
+JWT & JSON Web Token\\
+NFR & Non-Functional Requirement\\
+ORM & Object--Relational Mapping\\
+OTP & One-Time Password\\
+PG & Post-Graduate hostel block\\
+QR & Quick Response (code)\\
+RBAC & Role-Based Access Control\\
+RSC & React Server Component\\
+SRS & Software Requirements Specification\\
+tRPC & TypeScript Remote Procedure Call\\
+UI & User Interface\\
+UUID & Universally Unique Identifier\\
+VJTI & Veermata Jijabai Technological Institute\\
+\bottomrule
+\end{longtable}
+
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{sections/ch1-introduction}
+\input{sections/ch2-requirements}
+\input{sections/ch3-design}
+\input{sections/ch4-implementation}
+\input{sections/ch5-testing}
+\input{sections/ch6-results}
+\input{sections/ch7-conclusion}
+
+\input{sections/references}
+\input{sections/appendix}
+
+\end{document}

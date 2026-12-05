@@ -1,0 +1,160 @@
+\chapter{Requirements and Analysis}
+\label{ch:requirements}
+
+\section{Requirements Engineering Approach}
+
+The requirements were captured in a Software Requirements Specification (SRS) version 1.0, dated 21 October 2026. The SRS was frozen as the submitted artifact. Because implementation exposed several product choices that the original specification could not have anticipated, a separate design document was maintained with an explicit decision log (D-01 to D-137). Where the design and the SRS disagree, the design document is authoritative; the deviations are listed openly in its first section. This separation kept the original specification stable while allowing the team to make, record and justify concrete decisions.
+
+The decision log covers identity and accounts (D-01 to D-25), hostel structure and allotment (D-13 to D-33), mess operations (D-34 to D-68), fees and documents (D-47 to D-56), security (D-58 to D-102), notices (D-70 to D-76), complaints and feedback (D-77 to D-107), marketplace (D-85 to D-103), dashboards and platform concerns (D-92 to D-112), admin tools (D-113 to D-121), authentication (D-122 to D-124), notifications (D-125 to D-128), dashboards (D-129 to D-133), exports (D-134), email delivery (D-135 to D-137) and the final code-length fix (D-137). The log is an important part of the project because it records not only what was built but also which alternatives were rejected.
+
+\section{Stakeholders}
+
+The system has two broad groups of stakeholders.
+
+\textbf{Students} are the largest group. They need to apply for a room, form roommate groups, track offers, subscribe to a mess, show a mess card, pay fees, upload documents, request an outpass, read notices, raise complaints, give feedback, buy and sell items, and receive notifications. They use the system on phones and laptops, often on slow connections.
+
+\textbf{Staff} include the Allocator, Wardens, Rectors, Mess Managers, Mess Staff, Accountants, Watchmen and the Administrator. Each role has a narrow operational responsibility and a corresponding scope: a warden sees one block, a mess manager sees one mess, a watchman sees one security zone, and the Administrator sees the college. Staff need fast, low-friction screens: the scanner must work in one hand at a counter, the gate screen must be usable at night, and the accounts desk must be able to verify a payment and print a receipt in a few clicks.
+
+The institute and the hostel office are indirect stakeholders. They need aggregate occupancy, collection, attendance and complaint data, and they need an audit trail that can answer questions about who changed what.
+
+\section{Functional Requirements}
+
+The functional requirements are summarised in Table~\ref{tab:fr}. The table also identifies the module that implements each requirement and the smoke script that exercises the related server behaviour.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Functional requirements and their implementation.}
+\label{tab:fr}
+\begin{tabularx}{\textwidth}{@{}p{1.1cm}p{5.8cm}X@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement (summary)} & \textbf{Implementation and verification}\\
+\midrule
+FR-1 & Authentication, roles and server-side RBAC; password reset; role assignment and revocation with audit. & Better-Auth sessions, email OTP, \tbl{roleProcedure}, admin router; \tbl{m7-auth-smoke}, \tbl{m7-admin-smoke}.\\
+FR-2 & Hostel $\rightarrow$ floor $\rightarrow$ room $\rightarrow$ bed hierarchy; live vacancy; application, waitlist, offer, acceptance, allocation and room history; ranking by CET percentile or group-average CGPA. & Structure manager, apply, allocator console, ranklist, offers, allocations; \tbl{m1-import-smoke}, \tbl{m7-reallot-smoke}.\\
+FR-3 & Resident profile, guardian details, documents and status history. & Student router, documents vault, profile forms.\\
+FR-4 & Mess menus, subscriptions, QR card, staff scanner, duplicate prevention, leaves and monthly billing. & Mess router, mess card, manager console, scanner; \tbl{m2-smoke}.\\
+FR-5 & Fee structures, SB Collect proof, accountant verification, numbered receipts and document verification. & Fees router, fees pages, receipt page; \tbl{m3-smoke}.\\
+FR-6 & Nightly attendance, outpass with signed QR, OUT/RETURN gate scans, overdue list and visitor register. & Security router, security desk, outpass, gate; \tbl{m4-smoke}.\\
+FR-7 & Scoped notices with scheduling, pinning, attachments, expiry, soft delete and read receipts. & Notices router and pages; \tbl{m5-smoke}.\\
+FR-8 & Anonymous complaint box with tracking codes, identified maintenance requests, replies and feedback ratings. & Complaints router and pages; \tbl{m5-smoke}.\\
+FR-9 & Same-gender marketplace with listings, search, status, expiry, reporting and one-to-one chat. & Marketplace router and pages; \tbl{m6-smoke}.\\
+FR-10 & Role dashboards, aggregate metrics and CSV exports. & Dashboard and exports routers; \tbl{m7-dashboard-smoke}, \tbl{m7-exports-smoke}.\\
+FR-11 & Interface localisation in English, Marathi and Hindi. & \tbl{packages/i18n}, \tbl{useLocale()}, \tbl{getTranslator()}; catalog key parity enforced by TypeScript.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Several requirements deserve a note. The original SRS proposed day-based mess billing with a five-day leave cap. During design, this was replaced by meal-based skip caps: breakfast skips are capped at ten per month, lunch and dinner skips are combined and capped at five, and the daily rate is split 20/40/40 across breakfast, lunch and dinner. The original SRS also described a printed physical card with a QR code. The implemented design keeps the physical routine on the student side but makes the QR phone-only, which removes printing and lost-card handling. Both changes are recorded as approved deviations D-57/D-68 and D-34.
+
+\section{Non-Functional Requirements}
+
+Table~\ref{tab:nfr} lists the non-functional requirements and how the implementation responds to each.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Non-functional requirements.}
+\label{tab:nfr}
+\begin{tabularx}{\textwidth}{@{}p{1.2cm}p{5.6cm}X@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement} & \textbf{Design response}\\
+\midrule
+NFR-1 & Responsive web for laptop, tablet and phone; staff screens usable on a personal phone. & Mobile-first layouts; 390 px checks for \tbl{/mess/scan}, \tbl{/gate} and \tbl{/outpass}; scanner cards use \tbl{max-w-sm}.\\
+NFR-2 & At least 1,500 users and up to 200 concurrent users; p95 page load under 2 s. & Server components, batched dashboard queries, pooled PostgreSQL connections and a production build measured at approximately 2.5 s for the heaviest dashboard in this environment.\\
+NFR-3 & Scans must tolerate poor connectivity. & Local queue with idempotent scan identifiers; duplicate scan IDs are rejected server-side.\\
+NFR-4 & Server-side RBAC, per-request scoping and an audit log for staff actions. & \tbl{protectedProcedure} and \tbl{roleProcedure} on every router; scope checks in queries; \tbl{audit()} helper on staff mutations.\\
+NFR-5 & Anonymous complaints must never store or return author identity. & Complaint rows for anonymous categories store no author; tracking codes are the only lookup path; replies are private.\\
+NFR-6 & File storage budget and upload validation. & External URLs are used for attachments and photos in v1; the schema keeps file metadata and the design allows a storage service later.\\
+NFR-7 & Daily database backups with 30-day retention. & Supabase managed PostgreSQL backups; the application never stores state outside the database.\\
+NFR-8 & Availability target of 99.5 per cent with a free-tier caveat. & Stateless Next.js deployment; managed database; no background scheduler required for core flows.\\
+NFR-9 & Accessibility: keyboard reachable, at least 4.5:1 contrast, Devanagari support. & Visible focus rings, high-contrast Neubrutalism palette, reduced-motion support and Noto Sans Devanagari via \tbl{next/font}.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Key Use Cases}
+
+The following scenarios capture the behaviour that matters most to users. Each was exercised during the implementation and is covered by a smoke script or by the screenshot walkthrough in Chapter~\ref{ch:implementation}.
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+  \item \textbf{New student registers and verifies.} The student signs up with a college e-mail address, receives a code, verifies the account, chooses a language and lands on the student dashboard.
+  \item \textbf{Student applies for a room.} The student completes profile, guardian and document details, enters CGPA or CET/diploma data, forms or joins a group of up to four members, ranks hostel preferences and submits the application.
+  \item \textbf{Allocator publishes a ranklist and issues offers.} The allocator verifies applications and marksheets, generates the ranklist, issues a bed offer and the student accepts within the configured window. Acceptance creates an allocation and a room-history record.
+  \item \textbf{Student subscribes to a mess and scans a meal.} The mess manager opens the subscription window, the student subscribes, the student shows the phone QR at the counter, the mess staff scans it, and the server records the meal or rejects a duplicate or out-of-window scan.
+  \item \textbf{Student pays a fee and receives a receipt.} The accountant generates fee assignments, the student pays through SB Collect and submits proof, the accountant verifies the payment, and the system issues a receipt numbered sequentially per hostel and year.
+  \item \textbf{Student requests an outpass.} The student enters destination, place of stay, reason, leave time, expected return time and guardian details. The warden approves, the system renders a signed QR pass, the watchman scans OUT and RETURN, and an overdue return is flagged to the warden.
+  \item \textbf{Student raises an anonymous complaint.} The student selects a category, writes the complaint and receives a tracking code. Staff see the complaint without any author information and reply on the thread; the student checks status using the code.
+  \item \textbf{Student buys or sells an item.} The student posts a listing with photos and a price, another student of the same gender browses, opens the listing and starts a one-to-one chat. The seller marks the item reserved or sold, and the Administrator can take down an inappropriate listing.
+\end{enumerate}
+
+\section{Existing Systems and Comparison}
+
+Table~\ref{tab:comparison} compares the manual baseline, a generic form-and-spreadsheet approach, a typical commercial hostel application and the proposed system.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comparison of approaches.}
+\label{tab:comparison}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}XXXX@{}}
+\toprule
+\textbf{Criterion} & \textbf{Manual baseline} & \textbf{Forms + spreadsheets} & \textbf{Commercial app} & \textbf{This system}\\
+\midrule
+Allotment & Files, chat, manual ranklist & Forms but manual matching & Usually supported & Group-based, ranked preferences, offers and history\\
+Mess data & Card count only & Not covered & Often supported & Per-meal scans, duplicate detection and capped billing\\
+Fees & Paper proofs & Shared sheet & Payment gateway oriented & SB Collect proof, verification and numbered receipts\\
+Security & Handwritten registers & Separate sheets & Sometimes partial & Nightly attendance, signed outpass QR, gate scans and overdue alerts\\
+Anonymity & Not possible & Not anonymous & Varies & No author identity stored; tracking code only\\
+Localisation & Not applicable & Not applicable & Usually English & English, Marathi and Hindi\\
+Cost & Low but labour-heavy & Low & Subscription & Free-tier deployment, no per-user licence\\
+Audit & None & Weak & Vendor-controlled & Explicit audit log for staff actions\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Constraints and Assumptions}
+
+The design assumes one active academic year at a time, with manual creation and activation of the next year. Active allocations have no end date, so residents keep their beds across a year switch until the re-allotment process changes them. The system assumes that students and staff have access to a browser; no native application is required in version 1. Fee payments happen outside the application through SB Collect, and the application records and verifies the proof. Attachments are represented by external URLs in version 1; a dedicated storage service is future work. The system does not use biometric devices; nightly attendance is marked by the warden, and gate operations use QR scans on a personal phone.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{02-login}%
+\caption{Sign-in page. Authentication is e-mail and password based; unverified accounts are redirected to the verification flow.}
+\label{fig:login}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{04-verify-email}%
+\caption{E-mail verification page. New accounts must enter the code sent to their college address before a session is created.}
+\label{fig:verify-email}
+\end{figure}
+
+\section{Requirements Traceability}
+
+Table~\ref{tab:traceability} traces each functional requirement to its primary implementation surface and verification method. This traceability was used during the release check to ensure that no requirement was implemented without a corresponding route and no route was left without a test path.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Requirements traceability matrix.}
+\label{tab:traceability}
+\begin{tabularx}{\textwidth}{@{}p{1.1cm}p{4.2cm}p{5.4cm}X@{}}
+\toprule
+\textbf{ID} & \textbf{Routes} & \textbf{Server surface} & \textbf{Verification}\\
+\midrule
+FR-1 & \tbl{/login}, \tbl{/verify-email}, \tbl{/forgot-password}, \tbl{/admin/roles} & auth, admin & m7-auth, m7-admin, browser walkthrough\\
+FR-2 & \tbl{/apply}, \tbl{/offers}, \tbl{/allocator}, \tbl{/allocator/import}, \tbl{/allocator/reallotment}, \tbl{/structure} & students, groups, ranklist, offers, allocations, reallotment, hostels & m1-import, m7-reallot\\
+FR-3 & \tbl{/documents}, \tbl{/apply} & students, fees & m3, browser walkthrough\\
+FR-4 & \tbl{/mess}, \tbl{/mess/manage}, \tbl{/mess/scan} & mess & m2\\
+FR-5 & \tbl{/fees}, \tbl{/fees/manage}, \tbl{/fees/receipts/[id]} & fees & m3\\
+FR-6 & \tbl{/outpass}, \tbl{/security}, \tbl{/gate}, \tbl{/staff} & security, auth & m4\\
+FR-7 & \tbl{/notices}, \tbl{/notices/manage} & notices & m5\\
+FR-8 & \tbl{/complaints}, \tbl{/feedback} & complaints & m5\\
+FR-9 & \tbl{/marketplace}, \tbl{/marketplace/[id]}, \tbl{/marketplace/new}, \tbl{/marketplace/mine}, \tbl{/marketplace/chats}, \tbl{/marketplace/admin} & marketplace & m6\\
+FR-10 & \tbl{/dashboard}, \tbl{/security}, \tbl{/mess/manage}, \tbl{/fees/manage}, \tbl{/admin} & dashboard, exports & m7-dashboard, m7-exports\\
+FR-11 & All pages & i18n catalogs, \tbl{useLocale()}, \tbl{getTranslator()} & typecheck key parity, browser walkthrough\\
+\bottomrule
+\end{tabularx}
+\end{table}

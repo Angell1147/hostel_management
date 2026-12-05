@@ -1,0 +1,38 @@
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {1.1}{\ignorespaces Hostel blocks, capacity and mess mapping.\relax }}{4}{table.caption.10}%
+\contentsline {table}{\numberline {1.2}{\ignorespaces The nine roles and their scope.\relax }}{5}{table.caption.11}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Functional requirements and their implementation.\relax }}{8}{table.caption.12}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Non-functional requirements.\relax }}{9}{table.caption.13}%
+\contentsline {table}{\numberline {2.3}{\ignorespaces Comparison of approaches.\relax }}{11}{table.caption.14}%
+\contentsline {table}{\numberline {2.4}{\ignorespaces Requirements traceability matrix.\relax }}{13}{table.caption.17}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Technology stack of the release build.\relax }}{15}{table.caption.19}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Monorepo workspaces and their responsibilities.\relax }}{16}{table.caption.20}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Permission model by role and module. \textbf {Y} = allowed within scope; \textbf {V} = view-only; \textbf {--} = not available.\relax }}{17}{table.caption.21}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Schema files, domains and table counts.\relax }}{19}{table.caption.23}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Principal relationship chains in the data model.\relax }}{20}{table.caption.24}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Core Neubrutalism classes.\relax }}{24}{table.caption.26}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces Environment variables used by the release build.\relax }}{25}{table.caption.27}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Implementation milestones and verification.\relax }}{27}{table.caption.28}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Implementation statistics.\relax }}{63}{table.caption.73}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Static checks.\relax }}{64}{table.caption.74}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Smoke-test matrix.\relax }}{66}{table.caption.75}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Screenshot coverage by role.\relax }}{67}{table.caption.76}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Security controls and validation.\relax }}{68}{table.caption.77}%
+\contentsline {table}{\numberline {5.5}{\ignorespaces Validation summary.\relax }}{69}{table.caption.78}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Objectives and completion status.\relax }}{70}{table.caption.79}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Indicative comparison with the manual workflow.\relax }}{72}{table.caption.80}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {A.1}{\ignorespaces Route map.\relax }}{80}{table.A.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {B.1}{\ignorespaces tRPC router map.\relax }}{82}{table.B.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {C.1}{\ignorespaces Database table inventory.\relax }}{83}{table.C.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {D.1}{\ignorespaces Selected decisions from the design log.\relax }}{84}{table.D.1}%
+\addvspace {10\p@ }

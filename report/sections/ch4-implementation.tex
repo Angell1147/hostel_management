@@ -1,0 +1,437 @@
+\chapter{Implementation}
+\label{ch:implementation}
+
+\section{Development Process and Milestones}
+
+The project was built in milestone order, with a verification step at the end of each sub-step. A sub-step was considered complete only when the server procedures were guarded by role checks, the pages used the shared design system, a smoke script exercised the rules through the tRPC caller, the module reference was updated, TypeScript passed and the smoke script passed. Table~\ref{tab:milestones} lists the milestones and their verification.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Implementation milestones and verification.}
+\label{tab:milestones}
+\begin{tabularx}{\textwidth}{@{}p{1.6cm}p{6.4cm}X@{}}
+\toprule
+\textbf{Milestone} & \textbf{Scope delivered} & \textbf{Verification}\\
+\midrule
+M0 & Monorepo, schema v1, Better-Auth, tRPC with RBAC, UI primitives, Neubrutalism system, seed data. & Typecheck; seed.\\
+M1 & Profiles, structure, applications, groups, preferences, ranklist, offers, allocation, room history. & Route walkthrough.\\
+M1+ & CSV import of existing residents directly into beds, with allocation, history and audit entry. & \tbl{m1-import-smoke}.\\
+M2 & Mess menus, subscriptions, phone QR, scanner, offline queue, leaves, meal-based billing. & \tbl{m2-smoke}.\\
+M3 & Fee structures, assignments, SB Collect proof, verification, receipts, documents vault. & \tbl{m3-smoke}.\\
+M4 & Nightly attendance, outpasses, delegation, gate scans, overdue list, visitors, staff leave. & \tbl{m4-smoke}.\\
+M5 & Notices, read receipts, feedback, anonymous complaints, tracking codes, abuse limits. & \tbl{m5-smoke}.\\
+M6 & Marketplace listings, search, status, expiry, chat, Administrator takedown. & \tbl{m6-smoke}.\\
+M7.1 & Admin roles, scoped assignments, account disable, audit viewer, academic years. & \tbl{m7-admin-smoke}.\\
+M7.1b & Carry-forward groups, CGPA retention threshold, overrides, moves, bulk vacate. & \tbl{m7-reallot-smoke}.\\
+M7.2 & E-mail OTP verification, password reset, language choice, locale persistence. & \tbl{m7-auth-smoke}.\\
+M7.3 & Notification table, helper, bell, feed, event hooks and 90-day purge. & \tbl{m7-notifications-smoke}.\\
+M7.4 & Nine role dashboards with scoped aggregates and remembered tabs. & \tbl{m7-dashboard-smoke}.\\
+M7.5 & Occupancy, attendance, movement, mess and fee CSV exports with scope checks. & \tbl{m7-exports-smoke}.\\
+M7.6 & Full interface localisation into English, Marathi and Hindi with typed parity. & Typecheck.\\
+M7.7 & Loading/error boundaries, state audit, 390 px pass, keyboard and contrast checks. & Typecheck, build, all 12 smoke scripts.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Authentication and Onboarding}
+
+Authentication is handled by Better-Auth. Sign-in is e-mail and password based (Figure~\ref{fig:login}); a new student signs up with a college address that matches the institute pattern, receives a verification code and must verify before a session is created (Figure~\ref{fig:verify-email}). The verification and reset forms accept a six-to-ten digit code because the mail provider can be configured to issue codes of different lengths; the original six-character field silently truncated longer codes, a bug recorded as D-137. The password reset page (Figure~\ref{fig:forgot-password}) requests a code and accepts the new password on the same page. Codes expire after ten minutes and allow five attempts. Seeded staff and CSV-imported residents are created verified.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{03-forgot-password}%
+\caption{Password reset page. The student requests a code, enters it with a new password, and all existing sessions are dropped after a successful reset.}
+\label{fig:forgot-password}
+\end{figure}
+
+After sign-in, the user lands on \tbl{/dashboard}. The dashboard is not a static page: it renders one tab per role the account holds. A student sees the Student tab; a multi-role staff member sees several tabs, and the last active tab is remembered in the \tbl{hostel\_dashboard\_tab} cookie. Figure~\ref{fig:student-dashboard} shows the student view, which summarises the mess subscription, the next meal, pending mess leaves, unread notices and the current curfew, the outpass status, open maintenance requests, marketplace messages and listings, and the fee window and amount.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{10-student-dashboard}%
+\caption{Student dashboard. The student sees mess, notices, outpass, maintenance, marketplace and fee summaries, with a tools list for the full pages.}
+\label{fig:student-dashboard}
+\end{figure}
+
+The shared chrome is deliberately small: a header with the application name, the user's name and role, a language switcher, a notification bell and a sign-out button. The bell polls an unread count every 30 seconds and is hidden on public pages. Only the active dashboard tab's procedure is called, which keeps the number of concurrent queries low.
+
+\section{Room Allotment and Re-Allotment}
+
+The student application page (Figure~\ref{fig:student-apply}) collects profile, guardian, document and academic information, a roommate group of up to four members and a ranked list of hostel preferences. The page is long because it is the single place where a student provides everything the Allocator needs; it is divided into cards so that a student can complete it in stages. Freshers enter a CET percentile, DSY students enter a diploma percentage, and other students enter CGPA and a marksheet URL. The form validates the college e-mail pattern, the roll number and the group capacity before submission.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{11-student-apply}%
+\caption{Room application. Profile, guardian, documents, academic data, roommate group and ranked hostel preferences are collected in one guided form.}
+\label{fig:student-apply}
+\end{figure}
+
+Once the Allocator publishes a ranklist and issues an offer, the student sees it on the offers page (Figure~\ref{fig:student-offers}). The page shows the offered hostel, room and bed, the expiry time and the accept/decline actions. Acceptance is transactional: it verifies that the bed is still free, creates the allocation and room history, marks the application as allotted and releases the group from the waitlist. A decline returns the offer and makes the next group eligible.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{12-student-offers}%
+\caption{Bed offers. The student can accept or decline an offer within the configured window; expiry is shown explicitly.}
+\label{fig:student-offers}
+\end{figure}
+
+The Allocator dashboard (Figure~\ref{fig:allocator-dashboard}) is the operational view of the allotment cycle: ranklist status, applications to verify, pending offers (with a warning for offers expiring soon) and occupancy. The Allocator console (Figure~\ref{fig:allocator-console}) contains the verification queue, the ranklist generation and the offer actions. Verification is where the Allocator checks CGPA, marksheets and profile data; rejection requires a reason and notifies the student.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{30-allocator-dashboard}%
+\caption{Allocator dashboard. Ranklist status, applications awaiting verification, offers nearing expiry and live occupancy are summarised in one view.}
+\label{fig:allocator-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{31-allocator-console}%
+\caption{Allocator console. The verification queue, ranklist controls and offer tools are grouped so that the allotment cycle can be run end to end.}
+\label{fig:allocator-console}
+\end{figure}
+
+Existing residents can be imported directly into beds from a CSV file (Figure~\ref{fig:allocator-import}). The importer matches existing accounts by e-mail, creates new accounts with a temporary password, validates the college e-mail and roll pattern, checks the block gender and rejects occupied beds. Each row reports allocated, skipped or error, and a successful row creates an allocation, a room-history entry and an audit-log entry. This was added because the hostel already had residents in beds before the system was introduced; requiring them to re-apply would have been unrealistic.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{32-allocator-import}%
+\caption{Resident import. A CSV of current residents is validated row by row and allocated directly into free beds.}
+\label{fig:allocator-import}
+\end{figure}
+
+The year-end re-allotment console (Figure~\ref{fig:allocator-reallotment}) implements the carry-forward design. A carried-over resident creates a carry-forward group with the current room and can request retention only when every current occupant is in the group and every member has applied for the year. The console shows the retention threshold (default 7.00), the vacate date, the counts of carry-forward requests and the evaluate, override and bulk-vacate actions. Evaluating a request either re-stamps the existing allocation to the new year or denies retention and places the group on the ranklist. The Allocator can override a decision, and residents who are not re-allotted are vacated in bulk on or after the configured date. The bulk vacate runs lazily when the console is opened after the date, or when the Allocator clicks the action; there is no background scheduler.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{33-allocator-reallotment}%
+\caption{Year-end re-allotment. Carry-forward requests, the CGPA threshold, the vacate date and bulk actions are managed from one console.}
+\label{fig:allocator-reallotment}
+\end{figure}
+
+The hostel structure manager, used by the Rector, is described in Section~\ref{sec:admin}. The allocator and rector views share the same structure data; the difference is that the Rector can create and edit hostels, floors, rooms and beds, while the Allocator works with the resulting vacancies.
+
+\section{Mess Management}
+
+The student mess page (Figure~\ref{fig:mess-card}) is the digital replacement for the physical card rack, while preserving the routine. It shows the phone QR card with the student's name, photo and card code; the current subscription; the next meal and its window; today's scans; the published weekly menu; pending leaves; and the monthly bills. The QR payload is signed with an HMAC secret. The phone layout is the relevant one at the counter: the card and the next meal are at the top, and the rest of the page scrolls below.
+
+\pairfig{13-student-mess-card}{14-student-mess-card-phone}{Student mess card on desktop and phone. The signed QR is the scan target at the counter; the subscription, next meal, menu, leaves and bills are below.}{mess-card}
+
+The Mess Manager dashboard (Figure~\ref{fig:mess-manager-dashboard}) summarises subscribers, scans today, pending leaves, people on leave today, today's menu and mess complaints. The manager console (Figure~\ref{fig:mess-manage}) is where the operational rules are configured: the daily rate and its 20/40/40 split, the subscription window, the meal slot windows, the weekly menu editor, leave approvals and monthly bill generation. The console also exposes the billing actions: generate a bill for a month, issue it to students and mark it paid. The bill uses the capped refund formula described in Chapter~\ref{ch:design}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{41-mess-manager-dashboard}%
+\caption{Mess Manager dashboard. Subscriber count, scans, leaves, current menu and mess complaints are visible at a glance.}
+\label{fig:mess-manager-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{42-mess-manage}%
+\caption{Mess Manager console. Rates, split, windows, weekly menu, leave approvals and monthly billing are managed here.}
+\label{fig:mess-manage}
+\end{figure}
+
+The scanner (Figure~\ref{fig:mess-scan}) is the most performance-sensitive screen. It offers camera scanning, manual code entry and a name/roll/phone lookup for missed scans. On a successful scan it shows the resident's photo, name and meal status. A duplicate scan produces a red warning with the earlier timestamp and requires an explicit, audit-logged override that does not count a second meal. A scan outside the configured window is rejected. When the device is offline, scans are queued locally with idempotent scan identifiers and synchronised when connectivity returns. The phone layout keeps the scanner within one hand's reach and uses a maximum-width card so that the camera preview does not dominate the screen.
+
+\pairfig{43-mess-scan-desktop}{45-mess-scan-phone}{Mess scanner on desktop and phone. Camera scanning, manual entry, resident lookup and the offline queue are available in both layouts.}{mess-scan}
+
+The Mess Staff dashboard (Figure~\ref{fig:mess-staff-dashboard}) is intentionally narrow: the current meal, today's scan count and the configured slots. Mess staff do not need the billing or menu controls, and the role check prevents them from reaching those procedures even if they type the URL.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{44-mess-staff-dashboard}%
+\caption{Mess Staff dashboard. The scanner is the first action; the rest of the screen is limited to the current meal and today's activity.}
+\label{fig:mess-staff-dashboard}
+\end{figure}
+
+\section{Fees and Documents}
+
+The student fee page (Figure~\ref{fig:student-fees}) shows the assigned fee for the active year, the fee window, the payment status and history, and the receipt link. The student pays through SB Collect outside the application and submits the payer name, amount, date and proof URL. The submitted amount must match the assignment exactly, and only one payment can await verification at a time. A rejected payment can be resubmitted with a corrected proof. The documents page (Figure~\ref{fig:student-documents}) is a vault for fee proofs and personal documents: the student uploads a URL, selects a document type and tracks whether it is pending, verified or rejected.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{15-student-fees}%
+\caption{Student fee account. The assigned amount, payment window, status and receipt are visible without visiting the accounts office.}
+\label{fig:student-fees}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{16-student-documents}%
+\caption{Document vault. Fee proofs route to the Accountant and personal documents to the Rector or Allocator, depending on type.}
+\label{fig:student-documents}
+\end{figure}
+
+The Accountant dashboard (Figure~\ref{fig:accountant-dashboard}) shows the verification queue, the oldest submission, the fee proofs awaiting verification, receipts issued this year and the fee window. The fee management page (Figure~\ref{fig:accountant-fees}) is shared by the Accountant, Rector and Administrator, with role-dependent actions: the Rector defines structures, the Accountant generates assignments and verifies payments, and the Administrator can do both. Verification issues a receipt numbered sequentially per hostel and year; Figure~\ref{fig:accountant-receipt} shows the printable receipt. The Rector's fee view (Figure~\ref{fig:rector-fees}) combines structures, assignments and verification in one screen so that a hostel-level fee policy can be reviewed without switching pages.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{46-accountant-dashboard}%
+\caption{Accountant dashboard. The verification queue, oldest submission, proofs, receipts and fee window are summarised.}
+\label{fig:accountant-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{47-accountant-fees}%
+\caption{Fee management. Structures, assignment generation, payment verification and exports share one screen with role-dependent actions.}
+\label{fig:accountant-fees}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{48-accountant-receipt}%
+\caption{Printable fee receipt. The receipt number is sequential per hostel and year (for example, C-2026-0001) and is linked to the verified payment.}
+\label{fig:accountant-receipt}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{40-rector-fees}%
+\caption{Rector fee view. Hostel-level fee structures, assignments and verification are visible together.}
+\label{fig:rector-fees}
+\end{figure}
+
+\section{Security and Gate Operations}
+
+The outpass page (Figure~\ref{fig:outpass}) is the student side of the in/out register. The student enters the destination, place of stay, reason, leave date and time, expected return date and time and guardian details. The page shows the live curfew status and, once approved, a signed QR pass with its validity window and a timeline of the OUT and RETURN scans. The phone layout keeps the QR and the current status at the top.
+
+\pairfig{17-student-outpass}{18-student-outpass-phone}{Student outpass on desktop and phone. The signed QR pass is valid from the leave time to the expected return time; the timeline records OUT and RETURN scans.}{outpass}
+
+The Warden security desk (Figure~\ref{fig:warden-security}) is the largest operational screen. It contains the nightly attendance board, the outpass approval queue, the overdue list, the visitor log and staff leave. Approved outpasses pre-fill the \tbl{on\_out} state, and three or more consecutive absences are flagged. The Warden dashboard (Figure~\ref{fig:warden-dashboard}) surfaces the same information as counts and short lists: today's attendance, absence flags, pending/out/overdue outpasses, routed complaints, staff on leave and notices. Staff leave (Figure~\ref{fig:warden-staff-leave}) is a two-level flow: the Rector approves level one and the Administrator approves level two, with notifications to the approver and the decision back to the requester.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{34-warden-dashboard}%
+\caption{Warden dashboard. Attendance, absence flags, outpass counts, complaints, staff leave and notices are summarised for one block.}
+\label{fig:warden-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{35-warden-security}%
+\caption{Warden security desk. Nightly attendance, outpass approvals, overdue returns, visitors and staff leave are managed from one screen.}
+\label{fig:warden-security}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{37-warden-staff-leave}%
+\caption{Staff leave. Requests move through hierarchical approval; the requester is notified of each decision.}
+\label{fig:warden-staff-leave}
+\end{figure}
+
+The Watchman dashboard (Figure~\ref{fig:watchman-dashboard}) is zone-scoped: gate OUT/IN counts, recent gate activity, students currently out or overdue, visitors inside today and the watchman's zones. The gate desk (Figure~\ref{fig:watchman-gate}) scans an outpass QR for OUT or RETURN and manages visitor entry and checkout. The gate register records the actual times and is visible to the watchman, warden and rector. The phone layout is designed for one-handed use at the gate.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{49-watchman-dashboard}%
+\caption{Watchman dashboard. Gate counts, recent activity, students out or overdue, visitors and the assigned zone are shown for one zone.}
+\label{fig:watchman-dashboard}
+\end{figure}
+
+\pairfig{50-watchman-gate}{51-watchman-gate-phone}{Gate desk on desktop and phone. The watchman scans the signed outpass QR for OUT and RETURN, and records visitor entry and checkout.}{watchman-gate}
+
+The security zones are A+E (shared girls zone), C, D and PG. This matches the operational reality that one watchman covers the shared girls gate and one register serves both girls' blocks. Attendance, however, remains per block and per floor, because the warden marks it block by block.
+
+\section{Notices, Complaints and Feedback}
+
+The notice board (Figure~\ref{fig:student-notices}) shows the notices visible to the student: college notices, block notices and mess notices, with pinned and urgent tags, attachments, publish time and expiry. Read receipts are passive: opening a notice marks it read for the issuer's statistics without interrupting the student. The notice manager (Figure~\ref{fig:warden-notices}) lets authors create, schedule, edit, pin, archive and restore notices. An edit is audited and a previously pushed notice is re-notified. Changing the curfew can publish a college notice in the same action.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{19-student-notices}%
+\caption{Student notice board. Notices are scoped to the student's hostel and mess, with pinned, urgent, attachment and expiry states.}
+\label{fig:student-notices}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{36-warden-notices}%
+\caption{Notice manager. Authors can schedule, pin, edit, archive and restore notices; edits are audit-logged and re-notified.}
+\label{fig:warden-notices}
+\end{figure}
+
+The complaints desk (Figure~\ref{fig:student-complaints}) has two modes. Anonymous complaints (mess, hygiene, discipline, other) store no author identity and return a tracking code once; the student stores the code locally and uses it to check status and replies. Maintenance requests are identified, attach the active room and warn the student that the request is not anonymous. The server applies per-account and per-device limits, a 60-second cooldown, a minimum length and duplicate detection, and it silently blocks submissions from accounts marked as spam sources. Staff see one shared list; routing decides notifications only. The feedback page (Figure~\ref{fig:student-feedback}) collects one rating per meal per day for mess food and one rating per day for hostel services, with comments. Mess managers see feedback for their own mess; rectors and administrators see all.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{20-student-complaints}%
+\caption{Complaints desk. Anonymous complaints use a tracking code; maintenance requests are identified and attach the student's room.}
+\label{fig:student-complaints}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{21-student-feedback}%
+\caption{Feedback. Mess food and hostel services are rated separately, with uniqueness enforced per student and day or meal.}
+\label{fig:student-feedback}
+\end{figure}
+
+\section{Student Marketplace}
+
+The marketplace (Figure~\ref{fig:marketplace}) shows same-gender listings across all hostels, with search, category, block and price filters. The listing detail (Figure~\ref{fig:marketplace-detail}) shows the photo gallery, description, price, condition, seller block and a chat entry. The new-listing form (Figure~\ref{fig:marketplace-new}) accepts a title, category, description, up to six photo URLs and a price; posting requires an active allocation. The seller's own listings (Figure~\ref{fig:marketplace-mine}) can be edited, renewed, marked available, reserved or sold, or removed. The chat list (Figure~\ref{fig:marketplace-chats}) shows unread counts and last-message previews; the conversation page (Figure~\ref{fig:marketplace-chat}) supports text and image URLs and polls for new messages. The Administrator's takedown page (Figure~\ref{fig:admin-marketplace}) lists every listing across genders and can remove inappropriate content; taken-down listings disappear for students.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{22-student-marketplace}%
+\caption{Student marketplace. Listings are visible to the same gender across all blocks, with search and filters.}
+\label{fig:marketplace}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{23-student-marketplace-detail}%
+\caption{Listing detail. The gallery, description, price, seller block and chat entry are shown together.}
+\label{fig:marketplace-detail}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{24-student-marketplace-new}%
+\caption{New listing. A student can post an item with up to six photo URLs and a free-form price, including zero.}
+\label{fig:marketplace-new}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{25-student-marketplace-mine}%
+\caption{My listings. Sellers can edit, renew, change status or remove their own listings.}
+\label{fig:marketplace-mine}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{26-student-chats}%
+\caption{Marketplace chats. Threads show unread counts and the last message preview.}
+\label{fig:marketplace-chats}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{27-student-chat}%
+\caption{One-to-one listing chat. Messages are tied to the listing and refresh by polling.}
+\label{fig:marketplace-chat}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{57-admin-marketplace}%
+\caption{Administrator marketplace takedown. Every listing is visible to the Administrator, who can remove inappropriate content.}
+\label{fig:admin-marketplace}
+\end{figure}
+
+\section{Notifications}
+
+The notification feed (Figure~\ref{fig:notifications}) lists notifications newest first, with an unread filter, a link to the relevant page and a mark-all-read action. Clicking a notification marks it read and opens the linked page. The floating bell polls the unread count every 30 seconds; notifications older than 90 days are purged when the feed loads. The event catalogue is large but deliberately tied to actions that already exist: application decisions, ranklist publication, offers, carry-forward decisions, outpass decisions, mess leave decisions, bills, fee verification, document verification, notices, replies on maintenance requests, marketplace messages, approval queues, overdue outpasses and absence flags. Complaints never reveal author details in a notification.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{28-student-notifications}%
+\caption{Notification feed. Unread items can be filtered, opened or marked read; each item links to the page where the action can be taken.}
+\label{fig:notifications}
+\end{figure}
+
+\section{Dashboards and Administration}
+\label{sec:admin}
+
+The Rector dashboard (Figure~\ref{fig:rector-dashboard}) is the hostel-level view: attendance, outpasses, complaints, staff leave and notices for the Rector's hostel. The structure manager (Figure~\ref{fig:rector-structure}) lets the Rector create and edit hostels, floors, rooms and beds, and see live occupancy. The top of the page is shown here; the full page is a long, filterable structure table.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{38-rector-dashboard}%
+\caption{Rector dashboard. Hostel-level attendance, outpasses, complaints, staff leave and notices are summarised.}
+\label{fig:rector-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{39-rector-structure}%
+\caption{Hostel structure manager (top of page). Hostels, floors, rooms and beds can be created, edited and reviewed with live occupancy.}
+\label{fig:rector-structure}
+\end{figure}
+
+The Administrator dashboard (Figure~\ref{fig:admin-dashboard}) is college-wide: applications to verify, pending offers, the fee queue, open complaints, outpasses, staff leave, disabled accounts, occupancy and the latest audit entries. The admin hub (Figure~\ref{fig:admin-home}) links every administrative tool and the existing settings screens. The roles and accounts page (Figure~\ref{fig:admin-roles}) searches existing accounts and assigns or revokes staff roles with their block, mess or zone scope; it can also disable and re-enable accounts. The audit log (Figure~\ref{fig:admin-audit}) is paginated and filterable by person, record type, action and date, with JSON details. Academic years (Figure~\ref{fig:admin-years}) are created and activated here; activation archives the current year, keeps active allocations in place and refuses to proceed while the old year still has live pending offers.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{52-admin-dashboard}%
+\caption{Administrator dashboard. College-wide counts, occupancy and recent audit entries are shown in one view.}
+\label{fig:admin-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{53-admin-home}%
+\caption{Admin tools hub. Roles, audit, academic years, settings, exports and marketplace moderation are reachable from one page.}
+\label{fig:admin-home}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{54-admin-roles}%
+\caption{Roles and accounts (top of page). Staff roles are assigned to existing accounts with a scope; accounts can be disabled or re-enabled.}
+\label{fig:admin-roles}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{55-admin-audit}%
+\caption{Audit log (top of page). Staff actions are listed newest first and can be filtered by actor, entity, action and date.}
+\label{fig:admin-audit}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{56-admin-years}%
+\caption{Academic years. The next year is created and activated here; active allocations survive the switch.}
+\label{fig:admin-years}
+\end{figure}
+
+\section{Cross-Cutting Implementation Details}
+
+\subsection{Localisation}
+
+Every screen, including all nine dashboard panels, the marketplace, the admin tools, the notification feed and the shared chrome, reads its copy from the typed catalogs. The English catalog defines the keys and the other catalogs are type-checked against it, so a missing translation is a compile error rather than a runtime fallback. Dates and date-times are formatted with the active locale; money is always shown with the rupee symbol and Indian digit grouping. The fee receipt body remains in English by design, with only its chrome translated. Noto Sans Devanagari is loaded through Next.js fonts and appended to the Tailwind stack.
+
+\subsection{CSV Exports}
+
+The export route serves general reports (occupancy, attendance, in/out history) to the Rector and Administrator, mess reports (scans, subscriptions, bills) to the Mess Manager and Administrator, and fee reports (payments, receipts) to the Accountant and Administrator. Every export is a tRPC query in the \tbl{exports} router, so the same role and scope checks apply. The CSV writer emits a UTF-8 BOM, CRLF line endings, quoted cells and a formula-injection guard. A caller who requests another hostel or mess receives a forbidden error.
+
+\subsection{Loading, Error and Empty States}
+
+Every route has a deliberate loading state, an empty state and an error state. The root \tbl{app/loading.tsx} and \tbl{app/error.tsx} boundaries cover server-rendered routes, and each client page guards its queries with loading, unauthorised, error and empty branches. This was verified during the release check, and the result is that a slow or failed query never leaves a blank page.
+
+\subsection{Accessibility and Responsiveness}
+
+The Neubrutalism palette was chosen partly for contrast: black text on yellow, green, blue and orange fills exceeds the AA threshold for body text. Focus-visible outlines are four pixels and offset, so keyboard users can see where they are. The scanner, gate and outpass pages were checked at 390 px; cards stack, QR readers use a maximum width and long lists scroll inside their own containers. Reduced-motion preferences disable button transitions and transforms.
+
+\section{Implementation Statistics}
+
+Table~\ref{tab:stats} summarises the size of the implementation.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Implementation statistics.}
+\label{tab:stats}
+\begin{tabularx}{\textwidth}{@{}p{5.5cm}r X@{}}
+\toprule
+\textbf{Measure} & \textbf{Count} & \textbf{Notes}\\
+\midrule
+Application routes (pages) & 38 & Public, student, staff and admin routes; see Appendix~\ref{app:routes}.\\
+tRPC routers & 21 & Including auth, dashboard, exports, settings and health; see Appendix~\ref{app:routers}.\\
+Database tables & 63 & Across 14 schema files; see Appendix~\ref{app:tables}.\\
+Roles & 9 & Student, Allocator, Warden, Rector, Mess Manager, Mess Staff, Accountant, Watchman, Administrator.\\
+Hostel blocks & 5 & A, E, C, D and PG.\\
+Messes & 3 & Mess-1 (A+E), Mess-2 (C+D), Mess-3 (PG).\\
+Security zones & 4 & A+E, C, D and PG.\\
+Smoke scripts & 12 & M1--M7.5; see Chapter~\ref{ch:testing}.\\
+Interface languages & 3 & English, Marathi and Hindi with typed key parity.\\
+Screenshots captured & 51 & All nine roles, desktop and phone viewports; see the List of Figures.\\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,249 @@
+\appendix
+
+\chapter{Route Map}
+\label{app:routes}
+
+The application exposes 38 page routes. Table~\ref{tab:routes} lists each route, the roles that can use it and its purpose.
+
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{3.9cm}p{3.0cm}p{7.6cm}@{}}
+\caption{Route map.}\label{tab:routes}\\
+\toprule
+\textbf{Route} & \textbf{Access} & \textbf{Purpose}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Route} & \textbf{Access} & \textbf{Purpose}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tbl{/} & Public & Landing page; module overview and entry points.\\
+\tbl{/login} & Public & E-mail and password sign-in.\\
+\tbl{/forgot-password} & Public & Request a code and set a new password.\\
+\tbl{/verify-email} & Public & Verify a new account with an e-mail code.\\
+\tbl{/dashboard} & Signed-in & Role tabs, widgets and tools.\\
+\tbl{/apply} & Student & Application, profile, group and preferences.\\
+\tbl{/offers} & Student & Accept or decline bed offers.\\
+\tbl{/mess} & Student & Mess card, subscription, menu, leaves and bills.\\
+\tbl{/fees} & Student & Fee assignment, proof submission and receipt.\\
+\tbl{/documents} & Student & Personal and fee document vault.\\
+\tbl{/outpass} & Student & Outpass request, QR pass and gate timeline.\\
+\tbl{/notices} & Signed-in & Scoped notice board.\\
+\tbl{/complaints} & Student, staff & Anonymous complaints and identified maintenance requests.\\
+\tbl{/feedback} & Student, managers & Mess and hostel-service feedback.\\
+\tbl{/notifications} & Signed-in & Notification feed.\\
+\tbl{/marketplace} & Student & Browse same-gender listings.\\
+\tbl{/marketplace/new} & Student & Create a listing.\\
+\tbl{/marketplace/mine} & Student & Manage own listings.\\
+\tbl{/marketplace/[id]} & Student & Listing detail and chat entry.\\
+\tbl{/marketplace/chats} & Student & Thread list.\\
+\tbl{/marketplace/chats/[id]} & Student & One-to-one conversation.\\
+\tbl{/marketplace/admin} & Administrator & Review and take down listings.\\
+\tbl{/allocator} & Allocator, Admin & Verification, ranklist and offers.\\
+\tbl{/allocator/import} & Allocator, Admin & CSV import of existing residents.\\
+\tbl{/allocator/reallotment} & Allocator, Admin, Rector & Year-end re-allotment console.\\
+\tbl{/structure} & Rector, Admin & Hostel, floor, room and bed management.\\
+\tbl{/security} & Warden, Rector, Admin & Attendance, outpasses, overdue, visitors and staff leave.\\
+\tbl{/gate} & Watchman, Warden, Rector, Admin & Gate scans and visitor register.\\
+\tbl{/staff} & Staff & Staff leave request.\\
+\tbl{/notices/manage} & Admin, Rector, Warden, Mess Manager & Create, schedule, edit and archive notices.\\
+\tbl{/fees/manage} & Accountant, Rector, Admin & Fee structures, assignments and verification.\\
+\tbl{/fees/receipts/[id]} & Student, Accountant, Rector, Admin & Printable receipt.\\
+\tbl{/mess/manage} & Mess Manager, Admin & Rates, menu, leaves and billing.\\
+\tbl{/mess/scan} & Mess Staff, Mess Manager, Admin & QR scanner and manual lookup.\\
+\tbl{/admin} & Administrator & Administrative tools hub.\\
+\tbl{/admin/roles} & Administrator & Assign and revoke roles; disable accounts.\\
+\tbl{/admin/audit} & Administrator & Filterable audit log.\\
+\tbl{/admin/years} & Administrator & Create and activate academic years.\\
+\end{longtable}
+
+\chapter{tRPC Router Map}
+\label{app:routers}
+
+The API exposes 21 routers. Table~\ref{tab:routers} lists each router and its responsibility.
+
+\begin{longtable}{@{}p{3.3cm}p{11.4cm}@{}}
+\caption{tRPC router map.}\label{tab:routers}\\
+\toprule
+\textbf{Router} & \textbf{Responsibility}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Router} & \textbf{Responsibility}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tbl{health} & Public health check.\\
+\tbl{auth} & Session identity, locale preference and current-user profile.\\
+\tbl{hostels} & Hostel and structure reads used by pages and selectors.\\
+\tbl{structure} & Hostel, floor, room and bed creation and editing for Rectors.\\
+\tbl{students} & Profile, guardian, documents, application and verification.\\
+\tbl{groups} & Roommate group creation, joining, leaving and preferences.\\
+\tbl{ranklist} & Ranklist generation, publication and waitlist.\\
+\tbl{offers} & Bed offers, expiry, acceptance and decline.\\
+\tbl{allocations} & Allocation, vacate, room history and resident import.\\
+\tbl{reallotment} & Carry-forward requests, retention decisions, overrides and bulk vacate.\\
+\tbl{mess} & Menus, subscriptions, QR tokens, scans, leaves, skips and bills.\\
+\tbl{fees} & Fee structures, assignments, proof submission, verification and receipts.\\
+\tbl{security} & Attendance, outpasses, delegation, gate scans, visitors and staff leave.\\
+\tbl{notices} & Scoped notices, scheduling, edits, archive and read receipts.\\
+\tbl{complaints} & Anonymous complaints, tracking codes, replies, feedback and abuse limits.\\
+\tbl{marketplace} & Listings, search, status, chat, unread counts and takedown.\\
+\tbl{notifications} & Unread count, feed, mark read and purge.\\
+\tbl{dashboard} & Nine role-scoped aggregate procedures.\\
+\tbl{exports} & Occupancy, attendance, movement, mess and fee CSV datasets.\\
+\tbl{settings} & Registration window, fee window, curfew and offer expiry.\\
+\tbl{admin} & Roles, account disable, audit log and academic years.\\
+\end{longtable}
+
+\chapter{Database Table Inventory}
+\label{app:tables}
+
+The database contains 63 tables. Table~\ref{tab:tables} groups them by domain. Every table uses a UUID primary key and timestamps; the schema is defined in \tbl{packages/\allowbreak db/\allowbreak src/\allowbreak schema}.
+
+\begin{longtable}{@{}p{3.2cm}r p{10.0cm}@{}}
+\caption{Database table inventory.}\label{tab:tables}\\
+\toprule
+\textbf{Domain} & \textbf{Count} & \textbf{Tables}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Domain} & \textbf{Count} & \textbf{Tables}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Identity & 7 & user, session, account, verification, role\_assignment, otp\_code, audit\_log.\\
+System & 3 & setting, academic\_year, registration\_window.\\
+Hostel structure & 7 & hostel, floor, room, bed, zone, zone\_hostel, watchman\_assignment.\\
+Students and allotment & 12 & reservation\_category, student\_profile, guardian, document, application, allotment\_group, group\_member, block\_preference, ranklist\_entry, allotment\_offer, allocation, room\_history.\\
+Mess & 10 & mess, mess\_hostel, mess\_menu, menu\_item, meal\_slot, subscription, meal\_scan, leave\_request, meal\_skip, mess\_bill.\\
+Fees & 4 & fee\_structure, fee\_assignment, fee\_payment, receipt.\\
+Security & 7 & attendance\_night, attendance\_record, outpass, outpass\_delegation, gate\_log, visitor\_log, staff\_leave\_request.\\
+Notices & 3 & notice, notice\_attachment, notice\_read.\\
+Complaints and feedback & 5 & complaint, complaint\_reply, complaint\_attachment, complaint\_tracking\_code, feedback.\\
+Marketplace & 4 & listing, listing\_image, chat\_thread, chat\_message.\\
+Notifications & 1 & notification.\\
+\midrule
+Total & 63 & \\
+\end{longtable}
+
+\chapter{Selected Design Decisions}
+\label{app:decisions}
+
+The project records 137 decisions. Table~\ref{tab:decisions} reproduces the decisions that most directly shape the delivered system.
+
+\begin{longtable}{@{}p{1.5cm}p{13.2cm}@{}}
+\caption{Selected decisions from the design log.}\label{tab:decisions}\\
+\toprule
+\textbf{ID} & \textbf{Decision}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Decision}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+D-07 & College e-mail login following the institute pattern; branch, gender and DSY are derived from the roll number.\\
+D-08 & Allocator is a separate role from Warden and Rector.\\
+D-13 & A hostel is a block; there is no separate block level in the hierarchy.\\
+D-15 & Room numbers are floor $\times$ 100 plus an index.\\
+D-26 & Allotment can be individual or group-based; groups may retain old roommates or form a new group.\\
+D-27 & Room retention is allowed when the group average CGPA exceeds the configured threshold.\\
+D-31 & Bed offers expire in 72 hours by default; the value is configurable.\\
+D-34 & Mess card is phone-only QR; no printing, replacement or lost-card process.\\
+D-37 & A duplicate scan shows a warning; staff may override, the override is audit-logged and does not count a second meal.\\
+D-39 & Offline scan queue with idempotent scan identifiers.\\
+D-55 & Defaulter lists are deferred to version 2.\\
+D-58 & Nightly attendance is marked by the Warden only.\\
+D-60 & Three or more consecutive absences automatically flag the student to the Warden.\\
+D-62 & Outpasses have no duration cap and are always approvable; fields are destination, place, reason, leave time, expected return and guardian details.\\
+D-66 & Visitor ID proof is mandatory; overnight stays are out of scope.\\
+D-67 & Security zones are PG, C, D and Girls (A+E shared watchman and shared registers).\\
+D-70 & Notice authors are the Administrator (college), Rector/Warden (block) and Mess Manager (mess).\\
+D-74 & Notices are editable with an audit trail, soft-deletable and re-notified on edit.\\
+D-78 & Complaint replies are private and visible only through the tracking code.\\
+D-80 & Maintenance requests are identified and attach the active room; the UI warns that they are not anonymous.\\
+D-83 & Complaint abuse prevention uses per-account and per-device rate limits; captcha is deferred.\\
+D-85 & Listing fields are product name, category, description, photos and price; there is no item catalogue.\\
+D-86 & Marketplace visibility is same-gender across all hostels; the seller's block is shown.\\
+D-97 & CSV exports are available to Rector/Administrator (general), Mess Manager (mess) and Accountant (fees).\\
+D-98 & The interface is localised in English, Marathi and Hindi; staff default to English.\\
+D-102 & ``Today's in-time'' is the latest gate RETURN scan, combined with curfew status.\\
+D-107 & Complaint abuse package: login required, account limits, device backup limit, duplicate nudge, minimum length, silent spam block and no IP storage.\\
+D-108 & Neubrutalism is applied app-wide from M0, with centralised tokens and component classes.\\
+D-113 & Admin assigns roles to existing accounts only; scopes follow the role; the Student role is signup-managed.\\
+D-114 & Admin can disable and re-enable accounts; disabling blocks sign-in and rejects API calls.\\
+D-116 & A year switch carries data forward and keeps active allocations; every year gets a new CGPA-based ranklist.\\
+D-117 & Carry-forward is requested by the whole current room group.\\
+D-118 & Retention is automatic at or above the CGPA threshold; the Allocator can override.\\
+D-119 & Residents who are not re-allotted are vacated in bulk on the Allocator's vacate date.\\
+D-120 & A resident moving rooms receives a normal three-day offer; accepting ends the old allocation and records a move.\\
+D-121 & The retention threshold defaults to 7.00 and is editable; bulk vacate runs lazily or manually.\\
+D-122 & Language is saved on the user account and mirrored in a cookie for immediate rendering.\\
+D-123 & E-mail verification by OTP is required for new signups; seeded and imported accounts are verified.\\
+D-124 & Password reset uses a code entered with the new password on the same page.\\
+D-125 & Student notification events include offers, decisions, bills, receipts, notices and chat messages.\\
+D-126 & Staff notification events include outpasses, overdue returns, routed complaints, approval queues and absence flags.\\
+D-130 & The dashboard shows one tab per role held and remembers the last tab in a cookie.\\
+D-133 & Only the active dashboard tab is loaded, and every dashboard procedure is role-scoped.\\
+D-134 & CSV column sets and the formula-injection guard are fixed for general, mess and fee exports.\\
+D-135 & Supabase Auth is the mail transport; Better-Auth remains the identity provider.\\
+D-136 & Password-reset codes use the same OTP path as verification and are sent only to active app accounts.\\
+D-137 & Verify and reset forms accept six-to-ten digit codes so that a longer provider code is not truncated.\\
+\end{longtable}
+
+\chapter{Runbook}
+\label{app:runbook}
+
+\section*{Local Setup}
+\begin{lstlisting}
+corepack enable pnpm
+pnpm install
+cp .env.example .env
+# fill DATABASE_URL, DIRECT_URL, BETTER_AUTH_SECRET,
+# and the SUPABASE_URL / SUPABASE_ANON_KEY pair
+pnpm db:migrate
+pnpm db:seed
+pnpm db:seed-residents   # optional demo residents
+pnpm dev                 # http://localhost:3000
+\end{lstlisting}
+
+\section*{Release Verification}
+\begin{lstlisting}
+pnpm typecheck
+pnpm build
+pnpm --filter @hostel/web start   # serves the production build
+\end{lstlisting}
+
+\section*{Smoke Tests}
+\begin{lstlisting}
+pnpm exec tsx scripts/m1-import-smoke.ts
+pnpm exec tsx scripts/m2-smoke.ts
+pnpm exec tsx scripts/m3-smoke.ts
+pnpm exec tsx scripts/m4-smoke.ts
+pnpm exec tsx scripts/m5-smoke.ts
+pnpm exec tsx scripts/m6-smoke.ts
+pnpm exec tsx scripts/m7-admin-smoke.ts
+pnpm exec tsx scripts/m7-auth-smoke.ts
+pnpm exec tsx scripts/m7-reallot-smoke.ts
+pnpm exec tsx scripts/m7-dashboard-smoke.ts
+pnpm exec tsx scripts/m7-notifications-smoke.ts
+pnpm exec tsx scripts/m7-exports-smoke.ts
+\end{lstlisting}
+
+\section*{Operational Notes}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item Keep a single root \tbl{.env}; do not create \tbl{apps/web/.env.local}, because it overrides the root file.
+  \item \tbl{DATABASE\_URL} uses the Supabase transaction pooler on port 6543; \tbl{DIRECT\_URL} uses the session pooler on port 5432 for migrations.
+  \item Seed staff accounts with a strong \tbl{SEED\_STAFF\_PASSWORD}; never commit the value or the staff login list.
+  \item The production build is the supported validation target. The development server can stall under concurrent polling because of React Server Components and the shared connection pool.
+  \item The notification purge, overdue marking, scheduled notices and bulk vacate are lazy; there is no background scheduler.
+  \item Backups are managed by Supabase; the application does not maintain a separate backup copy.
+\end{itemize}
+
+\section*{Demo Accounts}
+Staff and test-student e-mail addresses are created by \tbl{scripts/\allowbreak seed.ts} and \tbl{scripts/\allowbreak seed-test-\allowbreak residents.ts}. Passwords are intentionally omitted from this report. The private staff list is kept in \tbl{docs/USERS.md} on the project owner's machine; the seed password is read from \tbl{SEED\_STAFF\_PASSWORD}.

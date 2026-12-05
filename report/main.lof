@@ -1,0 +1,62 @@
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces Public landing page of the Hostel Management System. The page introduces the five hostel blocks and the three messes, and provides entry points for sign-in and student registration.\relax }}{2}{figure.caption.9}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Sign-in page. Authentication is e-mail and password based; unverified accounts are redirected to the verification flow.\relax }}{12}{figure.caption.15}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces E-mail verification page. New accounts must enter the code sent to their college address before a session is created.\relax }}{12}{figure.caption.16}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Layered architecture. Every request passes through the presentation layer, then the typed tRPC API, then the data layer; identity is shared by both the API and the data layer.\relax }}{14}{figure.caption.18}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Data-model map: 63 tables grouped into nine domains. Foreign keys connect the domains; Table\nobreakspace {}\ref {tab:relationships} lists the principal relationship chains.\relax }}{18}{figure.caption.22}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Mess scan pipeline. The offline queue uses the same scan identifiers, so a synchronised scan cannot be counted twice.\relax }}{22}{figure.caption.25}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Password reset page. The student requests a code, enters it with a new password, and all existing sessions are dropped after a successful reset.\relax }}{28}{figure.caption.29}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Student dashboard. The student sees mess, notices, outpass, maintenance, marketplace and fee summaries, with a tools list for the full pages.\relax }}{29}{figure.caption.30}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Room application. Profile, guardian, documents, academic data, roommate group and ranked hostel preferences are collected in one guided form.\relax }}{30}{figure.caption.31}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Bed offers. The student can accept or decline an offer within the configured window; expiry is shown explicitly.\relax }}{31}{figure.caption.32}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Allocator dashboard. Ranklist status, applications awaiting verification, offers nearing expiry and live occupancy are summarised in one view.\relax }}{32}{figure.caption.33}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Allocator console. The verification queue, ranklist controls and offer tools are grouped so that the allotment cycle can be run end to end.\relax }}{32}{figure.caption.34}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Resident import. A CSV of current residents is validated row by row and allocated directly into free beds.\relax }}{33}{figure.caption.35}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Year-end re-allotment. Carry-forward requests, the CGPA threshold, the vacate date and bulk actions are managed from one console.\relax }}{34}{figure.caption.36}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Student mess card on desktop and phone. The signed QR is the scan target at the counter; the subscription, next meal, menu, leaves and bills are below.\relax }}{35}{figure.caption.37}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Mess Manager dashboard. Subscriber count, scans, leaves, current menu and mess complaints are visible at a glance.\relax }}{36}{figure.caption.38}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Mess Manager console. Rates, split, windows, weekly menu, leave approvals and monthly billing are managed here.\relax }}{37}{figure.caption.39}%
+\contentsline {figure}{\numberline {4.12}{\ignorespaces Mess scanner on desktop and phone. Camera scanning, manual entry, resident lookup and the offline queue are available in both layouts.\relax }}{38}{figure.caption.40}%
+\contentsline {figure}{\numberline {4.13}{\ignorespaces Mess Staff dashboard. The scanner is the first action; the rest of the screen is limited to the current meal and today's activity.\relax }}{39}{figure.caption.41}%
+\contentsline {figure}{\numberline {4.14}{\ignorespaces Student fee account. The assigned amount, payment window, status and receipt are visible without visiting the accounts office.\relax }}{40}{figure.caption.42}%
+\contentsline {figure}{\numberline {4.15}{\ignorespaces Document vault. Fee proofs route to the Accountant and personal documents to the Rector or Allocator, depending on type.\relax }}{40}{figure.caption.43}%
+\contentsline {figure}{\numberline {4.16}{\ignorespaces Accountant dashboard. The verification queue, oldest submission, proofs, receipts and fee window are summarised.\relax }}{41}{figure.caption.44}%
+\contentsline {figure}{\numberline {4.17}{\ignorespaces Fee management. Structures, assignment generation, payment verification and exports share one screen with role-dependent actions.\relax }}{42}{figure.caption.45}%
+\contentsline {figure}{\numberline {4.18}{\ignorespaces Printable fee receipt. The receipt number is sequential per hostel and year (for example, C-2026-0001) and is linked to the verified payment.\relax }}{43}{figure.caption.46}%
+\contentsline {figure}{\numberline {4.19}{\ignorespaces Rector fee view. Hostel-level fee structures, assignments and verification are visible together.\relax }}{44}{figure.caption.47}%
+\contentsline {figure}{\numberline {4.20}{\ignorespaces Student outpass on desktop and phone. The signed QR pass is valid from the leave time to the expected return time; the timeline records OUT and RETURN scans.\relax }}{45}{figure.caption.48}%
+\contentsline {figure}{\numberline {4.21}{\ignorespaces Warden dashboard. Attendance, absence flags, outpass counts, complaints, staff leave and notices are summarised for one block.\relax }}{46}{figure.caption.49}%
+\contentsline {figure}{\numberline {4.22}{\ignorespaces Warden security desk. Nightly attendance, outpass approvals, overdue returns, visitors and staff leave are managed from one screen.\relax }}{46}{figure.caption.50}%
+\contentsline {figure}{\numberline {4.23}{\ignorespaces Staff leave. Requests move through hierarchical approval; the requester is notified of each decision.\relax }}{47}{figure.caption.51}%
+\contentsline {figure}{\numberline {4.24}{\ignorespaces Watchman dashboard. Gate counts, recent activity, students out or overdue, visitors and the assigned zone are shown for one zone.\relax }}{48}{figure.caption.52}%
+\contentsline {figure}{\numberline {4.25}{\ignorespaces Gate desk on desktop and phone. The watchman scans the signed outpass QR for OUT and RETURN, and records visitor entry and checkout.\relax }}{48}{figure.caption.53}%
+\contentsline {figure}{\numberline {4.26}{\ignorespaces Student notice board. Notices are scoped to the student's hostel and mess, with pinned, urgent, attachment and expiry states.\relax }}{49}{figure.caption.54}%
+\contentsline {figure}{\numberline {4.27}{\ignorespaces Notice manager. Authors can schedule, pin, edit, archive and restore notices; edits are audit-logged and re-notified.\relax }}{50}{figure.caption.55}%
+\contentsline {figure}{\numberline {4.28}{\ignorespaces Complaints desk. Anonymous complaints use a tracking code; maintenance requests are identified and attach the student's room.\relax }}{51}{figure.caption.56}%
+\contentsline {figure}{\numberline {4.29}{\ignorespaces Feedback. Mess food and hostel services are rated separately, with uniqueness enforced per student and day or meal.\relax }}{51}{figure.caption.57}%
+\contentsline {figure}{\numberline {4.30}{\ignorespaces Student marketplace. Listings are visible to the same gender across all blocks, with search and filters.\relax }}{52}{figure.caption.58}%
+\contentsline {figure}{\numberline {4.31}{\ignorespaces Listing detail. The gallery, description, price, seller block and chat entry are shown together.\relax }}{53}{figure.caption.59}%
+\contentsline {figure}{\numberline {4.32}{\ignorespaces New listing. A student can post an item with up to six photo URLs and a free-form price, including zero.\relax }}{53}{figure.caption.60}%
+\contentsline {figure}{\numberline {4.33}{\ignorespaces My listings. Sellers can edit, renew, change status or remove their own listings.\relax }}{54}{figure.caption.61}%
+\contentsline {figure}{\numberline {4.34}{\ignorespaces Marketplace chats. Threads show unread counts and the last message preview.\relax }}{54}{figure.caption.62}%
+\contentsline {figure}{\numberline {4.35}{\ignorespaces One-to-one listing chat. Messages are tied to the listing and refresh by polling.\relax }}{55}{figure.caption.63}%
+\contentsline {figure}{\numberline {4.36}{\ignorespaces Administrator marketplace takedown. Every listing is visible to the Administrator, who can remove inappropriate content.\relax }}{56}{figure.caption.64}%
+\contentsline {figure}{\numberline {4.37}{\ignorespaces Notification feed. Unread items can be filtered, opened or marked read; each item links to the page where the action can be taken.\relax }}{57}{figure.caption.65}%
+\contentsline {figure}{\numberline {4.38}{\ignorespaces Rector dashboard. Hostel-level attendance, outpasses, complaints, staff leave and notices are summarised.\relax }}{58}{figure.caption.66}%
+\contentsline {figure}{\numberline {4.39}{\ignorespaces Hostel structure manager (top of page). Hostels, floors, rooms and beds can be created, edited and reviewed with live occupancy.\relax }}{58}{figure.caption.67}%
+\contentsline {figure}{\numberline {4.40}{\ignorespaces Administrator dashboard. College-wide counts, occupancy and recent audit entries are shown in one view.\relax }}{59}{figure.caption.68}%
+\contentsline {figure}{\numberline {4.41}{\ignorespaces Admin tools hub. Roles, audit, academic years, settings, exports and marketplace moderation are reachable from one page.\relax }}{60}{figure.caption.69}%
+\contentsline {figure}{\numberline {4.42}{\ignorespaces Roles and accounts (top of page). Staff roles are assigned to existing accounts with a scope; accounts can be disabled or re-enabled.\relax }}{60}{figure.caption.70}%
+\contentsline {figure}{\numberline {4.43}{\ignorespaces Audit log (top of page). Staff actions are listed newest first and can be filtered by actor, entity, action and date.\relax }}{61}{figure.caption.71}%
+\contentsline {figure}{\numberline {4.44}{\ignorespaces Academic years. The next year is created and activated here; active allocations survive the switch.\relax }}{61}{figure.caption.72}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

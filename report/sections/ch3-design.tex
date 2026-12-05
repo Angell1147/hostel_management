@@ -1,0 +1,334 @@
+\chapter{System Design}
+\label{ch:design}
+
+\section{Architecture}
+
+The system is a single Next.js application backed by an embedded tRPC API and a managed PostgreSQL database. This design was chosen deliberately over a separate API service: it keeps deployment simple, removes a network hop between the page and the API, and still exposes a typed procedure boundary that a future native client can call. Figure~\ref{fig:architecture} shows the layered architecture.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,node distance=4.5mm,
+  box/.style={draw,thick,rounded corners=2pt,align=center,minimum height=11mm,text width=13cm,fill=white},
+  arr/.style={-{Latex[length=2.2mm]},thick}]
+\node[box,fill=nbblue!10] (users) {\textbf{Users} --- Student, Allocator, Warden, Rector, Mess Manager, Mess Staff, Accountant, Watchman, Administrator};
+\node[box,fill=nbgreen!10,below=of users] (ui) {\textbf{Presentation} --- Next.js 15 App Router, React 19, Tailwind, Neubrutalism components, i18n (EN/MR/HI)};
+\node[box,fill=nborange!12,below=of ui] (api) {\textbf{API} --- tRPC v11 routers, Zod input validation, \texttt{protectedProcedure}, \texttt{roleProcedure}, audit helper};
+\node[box,fill=nbpurple!10,below=of api] (auth) {\textbf{Identity} --- Better-Auth sessions and password hashing, e-mail OTP verification, password reset};
+\node[box,fill=nbcyan!10,below=of auth] (data) {\textbf{Data} --- Drizzle ORM, 63 tables, PostgreSQL on Supabase, migrations, indexes};
+\node[box,fill=gray!10,below=of data] (ext) {\textbf{External services} --- Supabase Auth mail transport, SB Collect (offline fee payment), Vercel hosting, CSV exports};
+\draw[arr] (users) -- (ui);
+\draw[arr] (ui) -- (api);
+\draw[arr] (api) -- (auth);
+\draw[arr] (auth) -- (data);
+\draw[arr] (data) -- (ext);
+\end{tikzpicture}
+\caption{Layered architecture. Every request passes through the presentation layer, then the typed tRPC API, then the data layer; identity is shared by both the API and the data layer.}
+\label{fig:architecture}
+\end{figure}
+
+The presentation layer is a mixture of server components and client components. Server components fetch data through a server-side tRPC caller and render the first paint; client components use React Query hooks for interactive panels, polling and mutations. The API layer is embedded at \tbl{/api/trpc} and is also used by the CSV export route. The data layer is the only component that talks to PostgreSQL.
+
+\section{Technology Stack}
+
+Table~\ref{tab:stack} lists the stack. The versions are the versions resolved in the release build.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Technology stack of the release build.}
+\label{tab:stack}
+\begin{tabularx}{\textwidth}{@{}p{3.3cm}p{5.2cm}X@{}}
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Role in the system}\\
+\midrule
+Monorepo & Turborepo 2.11, pnpm 9.15, Node 22+ & Workspace orchestration, cached typecheck and build tasks.\\
+Web & Next.js 15.5 (App Router), React 19.1 & Routing, server components, layouts, metadata, image and font handling.\\
+API & tRPC 11.25, Zod, SuperJSON & End-to-end typed procedures, input validation, serialisation of dates and big integers.\\
+Database & PostgreSQL (Supabase), Drizzle ORM 0.45 & Relational storage, migrations, typed queries, transactions.\\
+Authentication & Better-Auth 1.7 & E-mail/password sign-in, sessions, OTP verification, password reset hooks.\\
+UI & Tailwind CSS 3.4, custom Neubrutalism system, CVA, clsx & Design tokens, component classes, responsive layouts.\\
+Localisation & Typed TypeScript catalogs, Intl, Noto Sans Devanagari & English, Marathi and Hindi copy; locale-aware dates and currency.\\
+QR & html5-qrcode 2.3, qrcode 1.5, HMAC tokens & Camera scanning, QR rendering, signed mess and outpass passes.\\
+Exports & Server route \tbl{/api/exports}, custom CSV writer & CSV downloads with BOM, CRLF, quoting and formula-injection guard.\\
+Deployment & Vercel, Supabase managed PostgreSQL & Stateless application hosting and managed database with backups.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Monorepo Structure}
+
+The repository is organised into applications, shared packages, scripts and documentation. Table~\ref{tab:monorepo} describes each workspace.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Monorepo workspaces and their responsibilities.}
+\label{tab:monorepo}
+\begin{tabularx}{\textwidth}{@{}p{3.5cm}X@{}}
+\toprule
+\textbf{Workspace} & \textbf{Responsibility}\\
+\midrule
+\tbl{apps/web} & All 38 routes: public pages, dashboard, student modules and staff modules. Contains the Neubrutalism class definitions, the tRPC client and the locale helpers.\\
+\tbl{packages/api} & 21 tRPC routers, the RBAC procedures, shared helpers (audit, settings, active year, date handling), notification helpers, CSV helpers and re-allotment logic.\\
+\tbl{packages/db} & Drizzle schema across 14 files, connection pool, migration history and database scripts.\\
+\tbl{packages/auth} & Better-Auth configuration, college e-mail validation, the Supabase mail transport and session hooks.\\
+\tbl{packages/ui} & Shared \tbl{Button}, \tbl{Card}, \tbl{Input} and \tbl{Label} primitives that apply the Neubrutalism classes.\\
+\tbl{packages/i18n} & Typed message catalogs for English, Marathi and Hindi, plus the \tbl{translate()} function.\\
+\tbl{scripts} & Seed scripts, the resident importer and 12 smoke scripts that drive the routers through \tbl{createCaller}.\\
+\tbl{docs} & SRS, detailed design and decision log, module reference, data-import guide, e-mail guide and handoff notes.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Security and Role-Based Access Control}
+
+Security is enforced in the API layer, not only in the interface. Every router procedure is built from one of three primitives:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \tbl{publicProcedure} for health and a small number of public reads.
+  \item \tbl{protectedProcedure} for any signed-in user; it resolves the Better-Auth session, loads the user and rejects disabled accounts.
+  \item \tbl{roleProcedure(...roles)} for staff operations; it checks that the caller holds at least one of the required roles and then resolves the caller's scope.
+\end{itemize}
+
+Scope is data-level. A warden's query for attendance is restricted to the warden's block; a mess manager's billing query is restricted to the manager's mess; a watchman's visitor query is restricted to the watchman's zone; the Administrator is global. Scope checks are performed inside the query or mutation, not trusted from the client. Table~\ref{tab:rbac} summarises the permission model.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Permission model by role and module. \textbf{Y} = allowed within scope; \textbf{V} = view-only; \textbf{--} = not available.}
+\label{tab:rbac}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Role} & \textbf{Allot} & \textbf{Mess} & \textbf{Fees} & \textbf{Security} & \textbf{Notices} & \textbf{Complaints} & \textbf{Market} & \textbf{Admin}\\
+\midrule
+Student & Y & Y & Y & Y & V & Y & Y & --\\
+Allocator & Y & -- & -- & -- & V & -- & -- & --\\
+Warden & V & -- & -- & Y & Y & Y & -- & --\\
+Rector & V & -- & Y & Y & Y & Y & -- & --\\
+Mess Manager & -- & Y & -- & -- & Y & Y & -- & --\\
+Mess Staff & -- & Y & -- & -- & V & -- & -- & --\\
+Accountant & -- & -- & Y & -- & V & -- & -- & --\\
+Watchman & -- & -- & -- & Y & V & -- & -- & --\\
+Administrator & Y & Y & Y & Y & Y & Y & Y & Y\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Several additional controls are worth recording. Passwords are hashed by Better-Auth; sessions are HTTP-only cookies on the web. New accounts must verify a six-to-ten digit e-mail code before a session is created; codes expire after ten minutes and allow five attempts. A disabled account has its sessions deleted and is rejected by \tbl{protectedProcedure} on every call. Mess and outpass QR payloads are HMAC-signed, so a screenshot cannot be edited to change the student or the validity window. Complaint submissions are rate-limited per account and per device, with a minimum length and duplicate detection, and anonymous complaints store no author field. CSV exports neutralise spreadsheet formulas by prefixing cells that begin with \tbl{=}, \tbl{+}, \tbl{-} or \tbl{@}. Every staff mutation that changes data calls the \tbl{audit()} helper with the actor, action, entity and a JSON detail object.
+
+\section{Data Model}
+
+The database contains 63 tables across 14 schema files. The model is normalised around a small number of strong identities: a \emph{user} owns roles and a student profile; a \emph{hostel} owns floors, rooms and beds; an \emph{application} belongs to a group and produces ranklist entries, offers, allocations and room history; a \emph{mess} owns menus, subscriptions, scans, leaves and bills; a \emph{fee assignment} produces at most one verified payment and one receipt; an \emph{outpass} produces gate logs; a \emph{listing} produces a chat thread.
+
+Figure~\ref{fig:datamodel} groups the tables into nine domains. Table~\ref{tab:datamodel} lists the domains, the schema file and the number of tables in each.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw,thick,rounded corners=1pt,align=left,inner sep=3.5pt,text width=4.25cm,fill=white}]
+\node[box,fill=nbblue!10] (identity) at (0,0) {\textbf{Identity (7)}\\user, session, account, verification,\\role\_assignment, otp\_code, audit\_log};
+\node[box,fill=nbgreen!10] (hostel) at (5.45,0) {\textbf{Hostel structure (7)}\\hostel, floor, room, bed, zone,\\zone\_hostel, watchman\_assignment};
+\node[box,fill=nborange!12] (student) at (10.9,0) {\textbf{Students and allotment (12)}\\student\_profile, guardian, document, application,\\allotment\_group, group\_member, block\_preference,\\ranklist\_entry, allotment\_offer, allocation,\\room\_history, reservation\_category};
+\node[box,fill=nbpurple!10] (mess) at (0,-4.7) {\textbf{Mess (10)}\\mess, mess\_hostel, mess\_menu, menu\_item,\\meal\_slot, subscription, meal\_scan,\\leave\_request, meal\_skip, mess\_bill};
+\node[box,fill=red!8] (fees) at (5.45,-4.7) {\textbf{Fees (4)}\\reservation\_category, fee\_structure,\\fee\_assignment, fee\_payment, receipt};
+\node[box,fill=nbcyan!10] (security) at (10.9,-4.7) {\textbf{Security (7)}\\attendance\_night, attendance\_record,\\outpass, outpass\_delegation, gate\_log,\\visitor\_log, staff\_leave\_request};
+\node[box,fill=nbyellow!18] (content) at (0,-9.6) {\textbf{Notices, complaints, feedback (8)}\\notice, notice\_attachment, notice\_read,\\complaint, complaint\_reply, complaint\_attachment,\\complaint\_tracking\_code, feedback};
+\node[box,fill=magenta!8] (market) at (5.45,-9.6) {\textbf{Marketplace and notifications (5)}\\listing, listing\_image, chat\_thread,\\chat\_message, notification};
+\node[box,fill=gray!10] (system) at (10.9,-9.6) {\textbf{System (3)}\\setting, academic\_year,\\registration\_window};
+\end{tikzpicture}
+\caption{Data-model map: 63 tables grouped into nine domains. Foreign keys connect the domains; Table~\ref{tab:relationships} lists the principal relationship chains.}
+\label{fig:datamodel}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Schema files, domains and table counts.}
+\label{tab:datamodel}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}p{3.5cm}r X@{}}
+\toprule
+\textbf{Schema file} & \textbf{Domain} & \textbf{Tables} & \textbf{Principal tables}\\
+\midrule
+\tbl{auth.ts} & Identity & 4 & user, session, account, verification\\
+\tbl{roles.ts} & Roles and audit & 3 & role\_assignment, otp\_code, audit\_log\\
+\tbl{hostel.ts} & Structure & 7 & hostel, floor, room, bed, zone, zone\_hostel, watchman\_assignment\\
+\tbl{student.ts} & Students and allotment & 12 & student\_profile, guardian, document, application, allotment\_group, ranklist\_entry, offer, allocation, room\_history, reservation\_category\\
+\tbl{mess.ts} & Mess & 10 & mess, mess\_hostel, menu, meal\_slot, subscription, meal\_scan, leave\_request, meal\_skip, bill\\
+\tbl{fees.ts} & Fees & 4 & fee\_structure, fee\_assignment, fee\_payment, receipt\\
+\tbl{security.ts} & Security & 7 & attendance\_night, attendance\_record, outpass, gate\_log, visitor\_log, staff\_leave\\
+\tbl{notices.ts} & Notices & 3 & notice, notice\_attachment, notice\_read\\
+\tbl{complaints.ts} & Complaints and feedback & 5 & complaint, complaint\_reply, complaint\_attachment, tracking\_code, feedback\\
+\tbl{marketplace.ts} & Marketplace & 4 & listing, listing\_image, chat\_thread, chat\_message\\
+\tbl{notifications.ts} & Notifications & 1 & notification\\
+\tbl{system.ts} & System & 3 & setting, academic\_year, registration\_window\\
+\tbl{enums.ts} & Enumerations & 0 & Shared enum definitions\\
+\tbl{index.ts} & Barrel export & 0 & Re-exports the schema\\
+\midrule
+Total & & 63 & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Principal relationship chains in the data model.}
+\label{tab:relationships}
+\begin{tabularx}{\textwidth}{@{}p{4.0cm}X@{}}
+\toprule
+\textbf{Chain} & \textbf{Meaning}\\
+\midrule
+user $\rightarrow$ role\_assignment & A user may hold several staff roles, each with a scope.\\
+user $\rightarrow$ student\_profile $\rightarrow$ application & A student has one profile and one application per academic year.\\
+application $\rightarrow$ allotment\_group $\rightarrow$ group\_member & Applications are ranked as groups of one to four students.\\
+application $\rightarrow$ ranklist\_entry $\rightarrow$ offer $\rightarrow$ allocation & The ranklist produces time-boxed offers; acceptance creates an allocation.\\
+allocation $\rightarrow$ room\_history & Every allocation, move and vacate is retained as history.\\
+hostel $\rightarrow$ floor $\rightarrow$ room $\rightarrow$ bed & Physical structure; a bed is occupied by at most one active allocation.\\
+mess $\rightarrow$ subscription $\rightarrow$ meal\_scan & A subscription enables scans; scans determine presence.\\
+subscription $\rightarrow$ leave\_request / meal\_skip $\rightarrow$ mess\_bill & Leaves and missed scans reduce the monthly bill within caps.\\
+fee\_assignment $\rightarrow$ fee\_payment $\rightarrow$ receipt & A verified payment produces one sequentially numbered receipt.\\
+outpass $\rightarrow$ gate\_log & Each outpass can have one OUT and one RETURN scan.\\
+listing $\rightarrow$ chat\_thread $\rightarrow$ chat\_message & A listing has one thread per interested buyer.\\
+user $\rightarrow$ notification & Notifications are per user and link to the relevant page.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Design Principles and Data Integrity}
+
+The schema follows a few rules consistently. Primary keys are UUIDs generated by PostgreSQL, which avoids exposing sequence counts and makes imports safe. Timestamps are stored with time zone and rendered in \tbl{Asia/Kolkata}. Enumerations are database enums where the set is stable and text with validation where the set is expected to evolve. Mutable business records keep a creation timestamp and, where relevant, an updater and update timestamp. Soft deletion is used for notices and listings; financial and attendance records are never deleted. The audit log stores actor, action, entity, entity identifier, JSON details and time.
+
+Two invariants are particularly important. First, an \emph{active allocation} is the row whose \tbl{end\_date} is null, independent of the academic year. This is what allows residents to keep their beds when the active year changes; the re-allotment flow either re-stamps the allocation to the new year or ends it. Second, a bed can have at most one active allocation. The allotment code checks this in a transaction before inserting an allocation, and the offer acceptance path re-checks it to avoid a race between two offers for the same bed.
+
+\section{Key Workflow Designs}
+
+\subsection{Room Allotment and Year-End Re-Allotment}
+
+The allotment lifecycle is:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item The student completes profile, guardian, document and academic details. Freshers enter CET percentile; direct-second-year students enter diploma percentage; other students enter CGPA and upload a marksheet.
+  \item The student creates a group of up to four members or joins an existing group. The group cannot exceed the capacity of the target room.
+  \item The group ranks hostel preferences. The Allocator verifies applications and marksheets.
+  \item The Allocator generates the ranklist. Groups are ordered by average CGPA for senior years, CET percentile for regular freshers and diploma percentage for DSY students.
+  \item The Allocator issues a bed offer. Offers expire after a configured window (default 72 hours). An expired offer returns the group to the waitlist and the next group becomes eligible.
+  \item The student accepts or declines. Acceptance creates an allocation and a room-history row and marks the application as allotted. A decline releases the offer.
+  \item At the end of the year, a carried-over resident may request to keep the current room with the whole current room group, or apply for a new room. Retention is granted automatically when the group's average CGPA meets the configured threshold (default 7.00); below the threshold the group joins the normal ranklist. The Allocator can override a decision, and residents who are not re-allotted are vacated in bulk on the Allocator's vacate date.
+\end{enumerate}
+
+The re-allotment design preserves history: a retained room re-stamps the existing allocation to the new year, while a move ends the old allocation, frees the old bed and writes a new room-history row with reason \tbl{moved}.
+
+\subsection{Mess Scanning and Billing}
+
+The mess flow is shown in Figure~\ref{fig:messflow}. The student shows a signed QR code on the phone; the mess staff scans it or enters the code manually. The server validates that the student has a subscription for the month, that the meal slot window is open, and that the same slot has not already been scanned. The first scan of a slot is accepted; a duplicate is shown as a red warning with the earlier timestamp and can be overridden only by an audit-logged staff action that does not count a second meal; a scan outside the window is rejected. If the device is offline, scans are queued locally with an idempotent scan identifier and synchronised later.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.97\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,node distance=5mm,
+  box/.style={draw,thick,rounded corners=1pt,align=center,text width=2.55cm,minimum height=13mm,fill=white},
+  arr/.style={-{Latex[length=1.6mm]},thick}]
+\node[box,fill=nbblue!10] (a) {Student shows\\phone QR};
+\node[box,fill=nbgreen!10,right=of a] (b) {Mess staff\\scans or types\\code};
+\node[box,fill=nborange!12,right=of b] (c) {Server validates\\subscription, slot\\and duplicate};
+\node[box,fill=nbpurple!10,right=of c] (d) {Meal scan\\recorded; duplicate\\or window rejected};
+\node[box,fill=nbcyan!10,right=of d] (e) {Scans and skips\\feed the monthly\\mess bill};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}}
+\caption{Mess scan pipeline. The offline queue uses the same scan identifiers, so a synchronised scan cannot be counted twice.}
+\label{fig:messflow}
+\end{figure}
+
+Billing is per calendar month. Let $D$ be the daily rate, $B$ the number of breakfast skips, $L$ the number of lunch skips and $N$ the number of dinner skips. The daily rate is split 20/40/40 across breakfast, lunch and dinner, and the refund is capped:
+\[
+\mathit{refund} = \min(B,10)\times 0.20D + \min(L+N,5)\times 0.40D,
+\]
+\[
+\mathit{payable} = \max\left(0,\; \mathit{days}(m)\times D - \mathit{refund}\right).
+\]
+A missed scan counts as a skip. Approved leaves count as skips. Outpass days also count as skips. The cap means that additional leaves beyond the cap do not reduce the bill further.
+
+\subsection{Fees and Receipts}
+
+The Rector or Administrator defines fee structures per academic year, hostel and reservation category. The Accountant generates fee assignments for actively allocated students. The student pays through the institute's SB Collect portal and submits the payer name, amount, date and proof URL during the fee window. The submitted amount must match the assignment exactly; only one payment can await verification at a time; a rejected payment can be resubmitted. On verification, the system issues a receipt numbered sequentially per hostel and year, for example \tbl{C-2026-0001}, and links it to the payment. The student can view and print the receipt; the Accountant and Rector can filter and export payments and receipts.
+
+\subsection{Security Registers and Outpasses}
+
+Nightly attendance is marked by the Warden. Approved outpasses pre-fill the \tbl{on\_out} state, and three or more consecutive absences raise a flag. The outpass flow is separate: the student enters destination, place of stay, reason, leave date and time, expected return date and time, and guardian details. The Warden or Rector approves or rejects, or an active delegation approves on their behalf. An approved outpass renders a signed QR pass whose validity window is the leave-to-return interval. The Watchman scans the pass once for OUT and once for RETURN; the actual times are recorded. A pass past its expected return without a RETURN scan is marked overdue and surfaced to the Warden. Visitor entries require a name, phone and ID-proof number, and the visitor log is scoped to the watchman's zone.
+
+\subsection{Anonymous Complaints}
+
+The anonymous complaint design is intentionally simple: the request contract has no author field, and the row stored for an anonymous category has no user identifier. The server returns a random tracking code once. The student stores the code in the browser, and the code is the only lookup path for status and replies. Staff see one shared list of complaints; routing decides who is notified, not who can see the complaint. Maintenance requests are the exception: they are identified, attach the student's active room, and warn the student that the request is not anonymous. This design satisfies the anonymity requirement while still allowing staff to act on maintenance issues.
+
+\subsection{Marketplace and Chat}
+
+Listings are student-only and visible to the same hostel gender across all blocks. A listing has a title, category, description, up to six photo URLs, a price (zero is allowed), a status (available, reserved or sold) and a 30-day expiry with a renew action. Posting requires an active allocation. A buyer opens a listing and starts a listing-linked one-to-one chat with text and image URLs. The chat list shows unread counts and last-message previews, and the conversation polls for new messages. Only the Administrator can take a listing down, and taken-down listings disappear for students.
+
+\subsection{Notifications}
+
+Notifications are stored per user with a category, title, body, link and read timestamp. The helper deduplicates recipients, skips disabled accounts and never fails the triggering action. Students are notified about application decisions, ranklist publication, offers, carry-forward decisions, outpass decisions, mess leave decisions, mess bills, fee verification, document verification, new notices in scope, replies on their maintenance requests and new marketplace messages. Staff are notified about outpasses awaiting approval, overdue returns, routed complaints (without author details), approval queues, fee payments and documents awaiting verification, and three-night absence flags. Notifications older than 90 days are purged lazily when the feed loads.
+
+\section{Design System}
+
+The interface uses a Neubrutalism design system, centralised in \tbl{globals.css} and mapped into Tailwind. The system uses thick black borders, hard offset shadows, flat fills, zero radius and high-contrast text. Table~\ref{tab:design} lists the core classes.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Core Neubrutalism classes.}
+\label{tab:design}
+\begin{tabularx}{\textwidth}{@{}p{5.2cm}X@{}}
+\toprule
+\textbf{Class} & \textbf{Use}\\
+\midrule
+\tbl{nb-card}, \tbl{nb-card--paper}, \tbl{nb-card--white} & Bordered surfaces with hard offset shadows.\\
+\tbl{nb-btn} and variants (primary, secondary, yellow, red, green, blue, ghost, link) & Buttons and links-as-buttons, with press-down hover and active states.\\
+\tbl{nb-input}, \tbl{nb-label} & Form fields and labels; inputs use a monospace face.\\
+\tbl{nb-tag} and colour variants & Status and category chips in uppercase.\\
+\tbl{nb-row} & Bordered list rows used by queues and registers.\\
+\tbl{nb-alert}, \tbl{nb-alert--success} & Inline error and success messages.\\
+\tbl{nb-stat} & Large numeric summary tiles used on dashboards.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Rules are enforced by convention and by the shared primitives: borders are 3--4 px, shadows are 4--8 px with no blur, fills are flat, text is black on every fill colour and white only on black, focus rings are 4 px black outlines, and \tbl{prefers-reduced-motion} disables transitions.
+
+\section{Internationalisation}
+
+All static interface copy lives in \tbl{packages/i18n}. The English catalog defines the \tbl{MessageKey} union, and the Marathi and Hindi catalogs are typed as \tbl{Record<MessageKey, string>}, so a missing translation fails typecheck. Keys are flat and namespaced, for example \tbl{gate.logVisitorIn} or \tbl{dash.occupancyBeds}. Client components call \tbl{useLocale()}, server components call \tbl{getTranslator()}, and the active locale is resolved from the user record, then the \tbl{hostel\_locale} cookie, then English. Dates and date-times use \tbl{Intl} with \tbl{en-IN}, \tbl{mr-IN} or \tbl{hi-IN}; money is always shown with the rupee symbol and Indian grouping. Staff default to English; students see a first-login language card and can switch at any time. User-entered content, API error strings and the fee receipt body remain as entered, by design.
+
+\section{API Design}
+
+The API is a set of tRPC routers mounted at \tbl{/api/trpc}. Each router is a cohesive domain: \tbl{auth}, \tbl{students}, \tbl{groups}, \tbl{ranklist}, \tbl{offers}, \tbl{allocations}, \tbl{reallotment}, \tbl{hostels}, \tbl{structure}, \tbl{mess}, \tbl{fees}, \tbl{security}, \tbl{notices}, \tbl{complaints}, \tbl{marketplace}, \tbl{notifications}, \tbl{dashboard}, \tbl{exports}, \tbl{settings}, \tbl{admin} and \tbl{health}. Inputs are validated with Zod; dates and other non-JSON values are serialised with SuperJSON. The routers are registered in \tbl{packages/api/src/root.ts}. The full router map is in Appendix~\ref{app:routers}.
+
+A separate authenticated route, \tbl{/api/exports}, serves CSV downloads. It delegates to the \tbl{exports} router so that role checks and scope checks are identical to the rest of the application, then writes the CSV with a UTF-8 BOM, CRLF line endings, quoted cells and a formula-injection guard.
+
+\section{Deployment Design}
+
+The application is a stateless Next.js deployment. The recommended production setup is Vercel for the web application and Supabase for PostgreSQL. The database connection uses the Supabase transaction pooler on port 6543 for the application and the session pooler on port 5432 for migrations. The environment is kept in a single root \tbl{.env} file, which the web application loads; a workspace-local \tbl{.env.local} is deliberately avoided because it overrides the root file and once pointed a development server at an old database. Table~\ref{tab:env} lists the required variables.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Environment variables used by the release build.}
+\label{tab:env}
+\begin{tabularx}{\textwidth}{@{}p{5.2cm}X@{}}
+\toprule
+\textbf{Variable} & \textbf{Purpose}\\
+\midrule
+\tbl{DATABASE\_URL} & Pooled PostgreSQL connection used by the application (Supabase port 6543).\\
+\tbl{DIRECT\_URL} & Direct PostgreSQL connection used by migrations (Supabase port 5432).\\
+\tbl{BETTER\_AUTH\_SECRET} & Signing and encryption secret for sessions and fallback QR HMAC.\\
+\tbl{BETTER\_AUTH\_URL} & Public base URL of the application, used by auth callbacks.\\
+\tbl{MESS\_QR\_SECRET} & Optional dedicated HMAC secret for mess QR tokens.\\
+\tbl{SECURITY\_QR\_SECRET} & Optional dedicated HMAC secret for outpass QR tokens.\\
+\tbl{SEED\_STAFF\_PASSWORD} & Password used when seeding staff accounts; never committed.\\
+\tbl{SUPABASE\_URL}, \tbl{SUPABASE\_ANON\_KEY} & Supabase Auth mail transport for verification and reset codes.\\
+\tbl{DATABASE\_POOL\_MAX} & Optional connection-pool size; default 5.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The release procedure is: install dependencies with pnpm, apply migrations with \tbl{pnpm db:migrate}, seed the structure and staff accounts with \tbl{pnpm db:seed}, optionally seed test residents, run \tbl{pnpm typecheck} and \tbl{pnpm build}, and start the production server with \tbl{pnpm --filter @hostel/web start}. The build and start commands are also recorded in Appendix~\ref{app:runbook}.

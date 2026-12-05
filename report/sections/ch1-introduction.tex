@@ -1,0 +1,134 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Background}
+
+Veermata Jijabai Technological Institute (VJTI) houses over a thousand students across five hostel blocks: Block A and Block E for girls, Block C and Block D for boys, and the PG block for postgraduate students. Three messes serve these blocks: Mess-1 for A and E, Mess-2 for C and D, and Mess-3 for PG. The hostel office, wardens, rectors, mess managers, accountants and watchmen collectively perform a large number of repetitive administrative tasks every day.
+
+Most of these tasks are still recorded on paper or coordinated through messaging groups. Room allotment is discussed in files and spreadsheets, and students queue outside the office to know their status. Mess attendance depends on a physical card rack: a student picks up a card, hands it to the counter, and drops it at the exit, while the headcount is estimated by counting cards or plates. Fee proofs arrive as e-mail attachments and are reconciled manually. The nightly attendance register and the in/out register are handwritten. Feedback about food and services is collected through non-anonymous forms, which discourages honest reporting. Notices are sent to WhatsApp groups, where they are quickly buried under other messages.
+
+This fragmentation has three consequences. First, staff spend time on coordination that could be automated. Second, the data produced by the process is inconsistent and difficult to audit; there is no reliable answer to questions such as ``how many beds are vacant in Block C today?'' or ``how many mess meals were served last month?''. Third, students have a poor experience: they cannot see their allotment status, fee status, mess bill, outpass status or complaint status without visiting an office.
+
+The \textbf{Hostel Management System} was built to replace this baseline with a single web application. It covers the complete hostel lifecycle for students and staff: registration and verification, room allotment and year-end re-allotment, mess subscriptions and QR-based scanning, hostel fees and receipts, documents, nightly attendance, outpasses and gate operations, visitor logs, notices, feedback, anonymous complaints, a student marketplace and role-specific dashboards.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{01-home}%
+\caption{Public landing page of the Hostel Management System. The page introduces the five hostel blocks and the three messes, and provides entry points for sign-in and student registration.}
+\label{fig:home}
+\end{figure}
+
+\section{The Manual Baseline and Its Limitations}
+
+The project began with a study of the existing workflow. The key observations are summarised below.
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Allotment:} applications, roommate groups and hostel preferences are collected through forms and chat messages. The ranklist is prepared manually, and offers are communicated by phone or in person. There is no transparent waitlist and no auditable history of who was allotted which bed and when.
+  \item \textbf{Mess:} the physical card rack preserves a useful social routine, but it produces no per-student data. Duplicate meals cannot be detected, leaves cannot be reconciled with billing, and the monthly bill is a flat charge rather than a function of actual usage.
+  \item \textbf{Fees:} students pay through the institute's SB Collect portal and then submit proof. The accounts team matches proofs to students by hand, issues paper receipts, and maintains separate spreadsheets for each block. There is no single view of who has paid.
+  \item \textbf{Security:} the nightly attendance register and the in/out register are separate handwritten books. An approved outpass is recorded on paper, the watchman records the actual exit and return times, and overdue returns are discovered only when someone checks the register.
+  \item \textbf{Communication:} notices are posted in WhatsApp groups. There is no read receipt, no expiry, no scheduling and no reliable record of what was communicated.
+  \item \textbf{Feedback and complaints:} Google Forms are used for feedback, but they are not anonymous. Students hesitate to report hygiene or discipline issues, and there is no tracking code or status view.
+  \item \textbf{Marketplace:} students buy and sell mattresses, coolers, fans, cycles and books through informal groups. There is no structured listing, no search, and no way to take down inappropriate content.
+\end{enumerate}
+
+These limitations motivated a system that is not merely a digitised form, but a set of connected workflows with shared data, server-side permissions and an audit trail.
+
+\section{Motivation}
+
+The project is motivated by four goals.
+
+\begin{description}[leftmargin=*,style=nextline,itemsep=2pt]
+  \item[Single source of truth.] Every allotment, payment, scan, outpass, notice and complaint should be recorded once and read by every authorised role from the same database.
+  \item[Transparency for students.] A student should be able to see the status of an application, a bed offer, a fee payment, a mess bill, an outpass, a complaint or a marketplace chat without visiting an office.
+  \item[Accountability for staff.] Every staff action that changes data---role assignment, fee verification, manual mess mark, allotment, notice edit---should be attributable and auditable.
+  \item[Low-cost, realistic deployment.] The system should run on free or low-cost tiers (Vercel and Supabase), require no specialised hardware, and work on the phones that students and staff already carry.
+\end{description}
+
+\section{Objectives}
+
+The specific objectives of the project are:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item Design a normalised PostgreSQL schema for the hostel domain covering identity, structure, allotment, mess, fees, security, communication and marketplace.
+  \item Build a responsive web application with nine role-specific experiences and server-side role-based access control on every procedure.
+  \item Implement the room-allotment lifecycle: application, verification, group formation, ranked preferences, ranklist, time-boxed offers, acceptance, allocation and room history.
+  \item Implement a QR-based mess card and a staff scanner with duplicate detection, slot-window validation, manual fallback and offline-tolerant scan identifiers.
+  \item Implement fee structures, student proof submission, accountant verification and sequentially numbered receipts.
+  \item Implement the two security registers digitally: nightly attendance and outpasses with signed QR passes, OUT/RETURN scans and overdue tracking.
+  \item Implement notices, feedback, anonymous complaints with tracking codes, identified maintenance requests and in-app notifications.
+  \item Implement a same-gender student marketplace with listings, search, status changes and one-to-one chat.
+  \item Provide role dashboards, CSV exports and English/Marathi/Hindi localisation.
+  \item Validate the release build through TypeScript checks, a production build, route-level browser capture and the project's smoke-test suite.
+\end{enumerate}
+
+\section{Scope}
+
+The system covers the five VJTI hostel blocks and three messes listed in Table~\ref{tab:scope}. The room counts come from the seeded database; the occupancy ranges are the design targets from the requirements specification.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Hostel blocks, capacity and mess mapping.}
+\label{tab:scope}
+\begin{tabularx}{\textwidth}{@{}l l r l X@{}}
+\toprule
+\textbf{Block} & \textbf{Type} & \textbf{Rooms} & \textbf{Mess} & \textbf{Notes}\\
+\midrule
+A & Girls & 50 & Mess-1 & 3--4 residents per room\\
+E & Girls & 77 & Mess-1 & 7 floors $\times$ 11 rooms, 3 residents per room\\
+C & Boys & 50 & Mess-2 & 3--4 residents per room\\
+D & Boys & 50 & Mess-2 & 3--4 residents per room\\
+PG & Boys & 192 & Mess-3 & Postgraduate block, 2--3 residents per room\\
+\midrule
+Total & & 419 & 3 messes & Four security zones: A+E, C, D, PG\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The following items are explicitly \emph{out of scope} for version 1: an in-application payment gateway (students continue to pay through SB Collect and submit proof), native mobile applications (the web app is responsive and phone-first for scanner and gate screens), biometric attendance, SMS OTP, rotating anti-screenshot QR codes, defaulter lists, partial fee payments and overnight visitor stays. These are recorded as future work in Chapter~\ref{ch:results}.
+
+\section{Actors and Roles}
+
+The system defines nine roles. A person may hold more than one role; for example, a warden may also be a mess manager. Table~\ref{tab:roles-intro} summarises the scope and primary capabilities of each role. Role assignments are made by the Administrator and are audit-logged.
+
+\begin{table}[H]
+\centering
+\small
+\caption{The nine roles and their scope.}
+\label{tab:roles-intro}
+\begin{tabularx}{\textwidth}{@{}p{2.5cm}p{3.4cm}X@{}}
+\toprule
+\textbf{Role} & \textbf{Scope} & \textbf{Primary capabilities}\\
+\midrule
+Student & Self & Profile, application, bed offers, mess card, fees, documents, outpass, notices, complaints, feedback, marketplace, notifications.\\
+Allocator & Global / hostel & Verify applications and marksheets, generate the ranklist, issue bed offers, import existing residents, run year-end re-allotment.\\
+Warden & One block & Nightly attendance, outpass approval, security desk, notices, complaints, staff leave (level 1).\\
+Rector & One hostel & Hostel structure, fee structures, notices, complaints, staff leave (level 2), hostel-level dashboards.\\
+Mess Manager & One mess & Menu, rates and split, subscription window, leave approvals, monthly billing, mess feedback and complaints.\\
+Mess Staff & One mess & QR scanning at the counter, manual lookup, duplicate override.\\
+Accountant & Per hostel / global & Fee verification, receipt issue, fee documents, payment and receipt exports.\\
+Watchman & One security zone & Outpass QR OUT/RETURN scans, visitor register, gate register.\\
+Administrator & Global & Roles and accounts, academic years, audit log, settings, marketplace takedown, college-wide dashboards and exports.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Contributions}
+
+The main contributions of this project are:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item A complete, deployable hostel-management application built on a modern TypeScript stack, with 38 routes, 21 API routers and 63 database tables.
+  \item A role-scoped permission model enforced in the API layer rather than only in the user interface, with an audit log for staff actions.
+  \item A QR mess-card design that preserves the existing physical card routine on the student side while producing per-meal digital records, duplicate detection and usage-based billing.
+  \item An anonymous complaint design that stores no author identity, combined with a tracking code that allows private follow-up.
+  \item A year-end re-allotment workflow with carry-forward groups, a CGPA retention threshold, override controls and bulk vacate.
+  \item A Neubrutalism design system that gives every role a consistent, high-contrast, keyboard-accessible interface.
+  \item Full localisation of the interface into English, Marathi and Hindi with typed message catalogs.
+  \item A validation package consisting of TypeScript checks, a production build, 12 smoke scripts and 51 role-by-role screenshots.
+\end{itemize}
+
+\section{Organisation of the Report}
+
+Chapter~\ref{ch:requirements} presents the requirements, actors and the study of the existing system. Chapter~\ref{ch:design} describes the architecture, technology stack, data model, security design, key workflows and deployment design. Chapter~\ref{ch:implementation} walks through the implemented modules with screenshots for every role. Chapter~\ref{ch:testing} describes the testing strategy and results. Chapter~\ref{ch:results} discusses the outcomes, limitations and future scope, and Chapter~\ref{ch:conclusion} concludes the report. The appendices contain the route map, the router map, the table inventory, selected design decisions and a runbook.

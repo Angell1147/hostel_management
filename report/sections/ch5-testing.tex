@@ -1,0 +1,165 @@
+\chapter{Testing and Validation}
+\label{ch:testing}
+
+\section{Testing Strategy}
+
+The project does not use a unit-test framework. Instead, it uses four complementary layers of verification:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Static checks:} TypeScript type-checking across every workspace package, a production Next.js build, and Drizzle migration consistency.
+  \item \textbf{Server-level smoke scripts:} twelve scripts that call the real tRPC routers through \tbl{createCaller} with fake sessions, assert the business rules, and clean up the temporary data they create.
+  \item \textbf{Route-level browser validation:} every application route is opened against a production build, signed in as the appropriate role, and captured at desktop and phone widths.
+  \item \textbf{Manual inspection:} the captured screens are reviewed for missing states, layout breakage, untranslated strings and permission leaks.
+\end{enumerate}
+
+This choice is appropriate for a project of this size. The smoke scripts test the rules that matter (RBAC, allocation, billing, anonymity, receipts, re-allotment, notifications, exports) at the layer where they are enforced, while the browser pass verifies that the routes render and that the role-specific navigation works. The limitation is that there is no isolated unit-test suite and no continuous integration pipeline; both are recorded as future work.
+
+\section{Static Checks}
+
+Table~\ref{tab:static} lists the static checks and their results in the release environment.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Static checks.}
+\label{tab:static}
+\begin{tabularx}{\textwidth}{@{}p{4.4cm}p{2.6cm}X@{}}
+\toprule
+\textbf{Command} & \textbf{Result} & \textbf{Notes}\\
+\midrule
+\tbl{pnpm typecheck} & Pass & Six workspace tasks succeed: \tbl{@hostel/api}, \tbl{@hostel/web} and the seed TypeScript project.\\
+\tbl{pnpm build} & Pass & Next.js 15 production build completed in approximately 21 seconds; all routes compiled.\\
+\tbl{npx drizzle-kit check} & Pass & Migration history is consistent with the schema (documented release check).\\
+\tbl{pnpm exec tsx scripts/*.ts} & Pass & Twelve smoke scripts pass in sequence after a fresh seed (documented release check, 2026-11-14).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The build is important because Next.js performs its own route analysis, server/client boundary checks and type generation. A successful build therefore catches a class of errors that a standalone \tbl{tsc} run does not, particularly in server components that import server-only modules.
+
+\section{Smoke Tests}
+
+The twelve smoke scripts are listed in Table~\ref{tab:smoke}. Each script creates its own temporary data, runs the scenario through the tRPC caller, asserts the expected outcomes and removes the data it created. The scripts use genuinely free beds and restore any global setting they change; the two scripts that switch the active academic year restore it in a \tbl{finally} block.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Smoke-test matrix.}
+\label{tab:smoke}
+\begin{tabularx}{\textwidth}{@{}p{3.5cm}p{1.6cm}X@{}}
+\toprule
+\textbf{Script} & \textbf{Milestone} & \textbf{What it verifies}\\
+\midrule
+\tbl{m1-import-smoke.ts} & M1+ & CSV import validates rows, rejects occupied beds and wrong-gender blocks, creates allocations, room history and audit entries, and cleans up.\\
+\tbl{m2-smoke.ts} & M2 & Mess subscription, scan acceptance, duplicate rejection, slot-window rejection, manual override audit, leave handling and capped billing.\\
+\tbl{m3-smoke.ts} & M3 & Fee structure, assignment, exact-amount rule, one-pending-payment rule, verification, sequential receipt numbering and rejection/resubmission.\\
+\tbl{m4-smoke.ts} & M4 & Nightly attendance, outpass approval and rejection, delegation, OUT and RETURN scans, overdue detection, visitor log and two-level staff leave.\\
+\tbl{m5-smoke.ts} & M5 & Notice scopes, publish and expiry, read receipts, feedback uniqueness, anonymous complaint storage without an author, tracking-code lookup, rate limits and replies.\\
+\tbl{m6-smoke.ts} & M6 & Listing creation, same-gender visibility, search and filters, status changes, 30-day expiry, chat threading, unread counts and Administrator takedown.\\
+\tbl{m7-admin-smoke.ts} & M7.1 & Role assignment and revocation with scope, one-rector rule, last-administrator protection, account disable, audit entries and academic-year creation and activation.\\
+\tbl{m7-auth-smoke.ts} & M7.2 & Signup verification, code expiry and attempt limits, password reset, locale persistence and the unverified sign-in rejection.\\
+\tbl{m7-reallot-smoke.ts} & M7.1b & Carry-forward group rules, CGPA threshold, retention, denial, override, move and bulk vacate, using a temporary academic year that is restored.\\
+\tbl{m7-dashboard-smoke.ts} & M7.4 & Every role dashboard returns only the caller's scope; temporary complaints are created and removed.\\
+\tbl{m7-notifications-smoke.ts} & M7.3 & Event hooks, recipient deduplication, disabled-account skipping, complaint anonymity in notifications and the 90-day purge. It waits for the 60-second complaint cooldown.\\
+\tbl{m7-exports-smoke.ts} & M7.5 & CSV headers, row scope, BOM, CRLF, quoting, formula-injection guard and forbidden cross-scope requests.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The release verification documented on 14 November 2026 ran all twelve scripts in sequence after a fresh \tbl{pnpm db:seed} and reported a pass. For this report, the static checks were re-run and the production build was exercised route by route. The smoke scripts were not re-run against the live database during the screenshot session, because they mutate shared data and the database is also used for the report's demonstration content.
+
+\section{Route-Level Browser Validation}
+
+The application was built for production and served with \tbl{next start}. A headless Chrome session signed in through the real authentication endpoint for each role, injected the session cookie, blocked React Server Component prefetches to keep the capture deterministic, and visited every route at a desktop viewport of 1440 by 900 and, for scanner and gate pages, a phone viewport of 390 by 844. All 51 captures returned HTTP 200, with non-trivial rendered text and headings that matched the expected page. Table~\ref{tab:capture-groups} summarises the capture coverage.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Screenshot coverage by role.}
+\label{tab:capture-groups}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}p{1.2cm}X@{}}
+\toprule
+\textbf{Role} & \textbf{Shots} & \textbf{Routes covered}\\
+\midrule
+Public & 4 & Home, login, forgot password, verify e-mail.\\
+Student & 19 & Dashboard, apply, offers, mess card (desktop and phone), fees, documents, outpass (desktop and phone), notices, complaints, feedback, marketplace browse/detail/new/mine, chats, chat, notifications.\\
+Allocator & 4 & Dashboard, console, resident import, year-end re-allotment.\\
+Warden & 4 & Dashboard, security desk, notice manager, staff leave.\\
+Rector & 3 & Dashboard, structure (top), fee view.\\
+Mess Manager & 3 & Dashboard, manager console, scanner (desktop).\\
+Mess Staff & 2 & Dashboard, scanner (phone).\\
+Accountant & 3 & Dashboard, fee management, receipt.\\
+Watchman & 3 & Dashboard, gate desk (desktop and phone).\\
+Administrator & 6 & Dashboard, admin hub, roles (top), audit (top), academic years, marketplace takedown.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+During the capture work, the development server exhibited slow RSC responses under concurrent polling: a browser-driven \tbl{/dashboard} request could take 90--125 seconds while a direct API call completed in under two seconds. The diagnosis was a combination of React Server Component rendering and a shared PostgreSQL connection pool of five connections, amplified by the notification bell's 30-second polling and the dashboard's aggregate queries. The application already batches the heaviest dashboard queries in groups of at most five, and the issue was not reproduced in the production build: the Allocator dashboard loaded in approximately 2.5 seconds and returned HTTP 200. This is recorded as an operational note rather than a functional defect. The development server should not be used for large-scale capture or load tests.
+
+\section{Security Validation}
+
+The security controls were validated by reading the implementation and by the smoke scripts. Table~\ref{tab:security} lists the controls and the evidence.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Security controls and validation.}
+\label{tab:security}
+\begin{tabularx}{\textwidth}{@{}p{4.3cm}X@{}}
+\toprule
+\textbf{Control} & \textbf{Evidence}\\
+\midrule
+Server-side RBAC & Every staff router uses \tbl{roleProcedure}; the dashboard smoke test confirms that a role cannot read another scope's aggregates.\\
+Scope enforcement & Queries for attendance, mess, fees, visitors and exports filter by the caller's block, mess or zone; cross-scope export requests return forbidden.\\
+Account disable & Disabling sets \tbl{disabled\_at}, deletes sessions and is checked by \tbl{protectedProcedure}; the admin smoke test covers the flow.\\
+Last-administrator protection & The admin router refuses to revoke the caller's own administrator role and refuses to remove the last active administrator.\\
+E-mail verification & Unverified accounts cannot sign in; codes expire in ten minutes and allow five attempts; the auth smoke test covers verification and reset.\\
+QR integrity & Mess and outpass QR tokens are HMAC-signed; a tampered token fails verification.\\
+Complaint anonymity & Anonymous complaints are stored without an author identifier; notifications never include author details; the smoke test asserts the absence of authorship.\\
+Abuse limits & Complaints use per-account and per-device limits, a cooldown, a minimum length and duplicate detection; submissions from spam-marked accounts are silently blocked.\\
+CSV safety & Exports use a BOM, CRLF, quoting and a formula-injection guard; the export smoke test checks the guard.\\
+Audit trail & Staff mutations call \tbl{audit()} with actor, action, entity and JSON details; the admin and import smoke tests assert audit entries.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Performance and Reliability}
+
+The release build compiles in approximately 21 seconds on the development machine. The production server starts in under a second and serves the Allocator dashboard in approximately 2.5 seconds in this environment. The heaviest aggregate dashboard is the Administrator view, which is batched to avoid exhausting the five-connection pool. The dashboard procedures load only the active tab, so a multi-role user does not pay for tabs they are not viewing.
+
+The QR scanner and gate screens are client-heavy but small: the scanner library is loaded only on the scanner pages, and the camera preview is capped in width on phones. The notification bell polls once every 30 seconds and is hidden on public pages. The marketplace chat polls only while a conversation is open. These choices keep the steady-state request rate low.
+
+The application has no background scheduler. Flows that would otherwise need one are made lazy: overdue outpasses are marked when the security or dashboard data is read, scheduled notices are announced when a notification feed is loaded, and the bulk vacate runs when the re-allotment console is opened after the vacate date. This is a deliberate trade-off for a free-tier deployment; the cost is that a time-based action happens on the next read rather than exactly on time.
+
+\section{Accessibility and Responsive Checks}
+
+The scanner, gate and outpass pages were reviewed at 390 px. Cards stack vertically, the camera preview does not overflow, long registers scroll inside their own containers, and the primary action remains reachable with one hand. Focus-visible outlines are present on buttons, inputs, tabs and links. The palette uses black text on flat fills and white text only on black, which meets the contrast target for body text. Reduced-motion preferences disable transitions and transforms. The interface is usable without a mouse, although the scanner naturally benefits from a camera.
+
+\section{Limitations of the Validation}
+
+The validation has four limitations. First, there is no isolated unit-test suite; the smoke scripts exercise the routers but not individual helper functions. Second, there is no continuous integration pipeline; the checks are run manually. Third, the smoke scripts run against a real database, so they are slower and more fragile than an isolated test database would be. Fourth, the browser pass verifies rendering and navigation, not every interactive mutation; the mutations are covered by the smoke scripts instead. These limitations are acceptable for a v1 release and are listed as future work.
+
+\section{Summary of Results}
+
+Table~\ref{tab:test-summary} summarises the validation outcome.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Validation summary.}
+\label{tab:test-summary}
+\begin{tabularx}{\textwidth}{@{}p{5.6cm}p{2.2cm}X@{}}
+\toprule
+\textbf{Check} & \textbf{Result} & \textbf{Evidence}\\
+\midrule
+TypeScript across six workspaces & Pass & \tbl{pnpm typecheck} exit 0.\\
+Production build & Pass & \tbl{pnpm build} exit 0, all routes compiled.\\
+Drizzle migration consistency & Pass & \tbl{drizzle-kit check} reports no drift.\\
+Server smoke scripts (12) & Pass & Release run after fresh seed, 2026-11-14.\\
+Route-level browser capture (51) & Pass & All captures HTTP 200 with expected headings.\\
+Desktop and phone layouts & Pass & 1440 by 900 and 390 by 844 captures.\\
+Role separation in navigation & Pass & Each role sees its own tabs and tools; unauthorised routes redirect or show an access state.\\
+\bottomrule
+\end{tabularx}
+\end{table}
