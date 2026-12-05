@@ -55,13 +55,20 @@ function VerifyEmailForm() {
   async function resend() {
     setError(null);
     setNotice(null);
+    let result: Awaited<ReturnType<typeof sendCode.mutateAsync>>;
     try {
-      await sendCode.mutateAsync({ email: email.trim().toLowerCase() });
+      result = await sendCode.mutateAsync({ email: email.trim().toLowerCase() });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("errorSendCode"));
       return;
     }
-    setNotice(t("codeSent"));
+    if (result.sent) {
+      setNotice(t("codeSent"));
+    } else if (result.reason === "already-verified") {
+      setNotice(t("alreadyVerified"));
+    } else {
+      setError(t("noAccountToVerify"));
+    }
   }
 
   return (

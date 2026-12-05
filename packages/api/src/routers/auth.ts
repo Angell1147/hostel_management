@@ -47,21 +47,26 @@ export const authRouter = router({
       .from(user)
       .where(eq(user.email, input.email))
       .limit(1);
-    // Don't reveal whether the address exists; Supabase also rate-limits.
-    if (row && !row.verified) {
-      try {
-        if (isSupabaseMailConfigured()) {
-          await sendVerificationOtp(input.email);
-        } else {
-          await auth.api.sendVerificationOTP({
-            body: { email: input.email, type: "email-verification" },
-          });
-        }
-      } catch (error) {
-        badRequest(error);
+
+    // Report the real outcome so the UI stops claiming a code was sent when
+    // none was. A verified account does not need a code; an unknown address
+    // can never receive one.
+    if (!row) return { sent: false, reason: "no-account" as const };
+    if (row.verified) return { sent: false, reason: "already-verified" as const };
+
+    try {
+      if (isSupabaseMailConfigured()) {
+        await sendVerificationOtp(input.email);
+      } else {
+        await auth.api.sendVerificationOTP({
+          body: { email: input.email, type: "email-verification" },
+        });
       }
+    } catch (error) {
+      console.error(`[auth] could not resend verification code to ${input.email}`, error);
+      badRequest(error);
     }
-    return { sent: true };
+    return { sent: true, reason: "sent" as const };
   }),
 
   requestPasswordResetCode: publicProcedure.input(emailInput).mutation(async ({ ctx, input }) => {

@@ -16,6 +16,7 @@ import {
   sendPasswordResetOtp,
   sendVerificationOtp,
 } from "./supabase-mail";
+import { isEmailSuppressed } from "./mail-control";
 
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
@@ -45,6 +46,13 @@ export const auth = betterAuth({
       // Supabase Auth sends and checks the one-time code (custom SMTP is set
       // in the Supabase dashboard). Without it, fall back to the dev console.
       async sendVerificationOTP({ email, otp, type }) {
+        // Bulk imports mark their accounts verified and supply a temporary
+        // password, so a code is pointless there (and placeholder addresses
+        // bounce). See packages/auth/src/mail-control.ts.
+        if (isEmailSuppressed()) {
+          console.log(`[email-otp] suppressed ${type} code for ${email}`);
+          return;
+        }
         if (!isSupabaseMailConfigured()) {
           console.log(`[email-otp] ${type} code for ${email}: ${otp}`);
           return;
@@ -120,3 +128,5 @@ export {
   sendVerificationOtp,
   verifyEmailWithSupabase,
 } from "./supabase-mail";
+
+export { isEmailSuppressed, withoutEmails } from "./mail-control";

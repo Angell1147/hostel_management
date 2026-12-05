@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { auth } from "@hostel/auth";
+import { auth, withoutEmails } from "@hostel/auth";
 import type { Database } from "@hostel/db";
 import {
   allocations,
@@ -316,9 +316,14 @@ export async function importResidents(input: {
       let accountCreated = false;
 
       if (!userId) {
-        const result = await auth.api.signUpEmail({
-          body: { email, password, name: parsed.name },
-        });
+        // Imported residents get a temporary password and are marked verified
+        // below, so skip the sign-up verification mail (placeholder addresses
+        // bounce). withoutEmails scopes this to this call only.
+        const result = await withoutEmails(() =>
+          auth.api.signUpEmail({
+            body: { email, password, name: parsed.name },
+          }),
+        );
         if (!result?.user?.id) {
           throw new ImportRowError(`Could not create an account for ${email}`);
         }

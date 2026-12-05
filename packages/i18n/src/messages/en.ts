@@ -45,6 +45,8 @@ const en = {
   resendCode: "Send a new code",
   codeSent: "A new code has been sent.",
   verifyNeeded: "Verify your email to continue. We sent you a new code.",
+  alreadyVerified: "This email is already verified. Sign in to continue.",
+  noAccountToVerify: "No unverified account uses this email. Check the address or sign up.",
   forgotPassword: "Forgot password?",
   resetTitle: "Reset your password",
   resetSubtitle: "We'll send a code to your college email. It expires in 10 minutes.",
