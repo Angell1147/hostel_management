@@ -264,10 +264,9 @@ export async function outpassCoversDate(
   return new Set(rows.map((row) => row.studentId));
 }
 
-export async function delegatedApprover(
+export async function delegatedHostelIds(
   db: Database,
   userId: string,
-  hostelId: string,
   now = new Date(),
 ) {
   const rows = await db
@@ -288,11 +287,29 @@ export async function delegatedApprover(
       ),
     );
 
-  return rows.some(
-    (row) =>
-      row.hostelId === hostelId &&
-      (row.role === "warden" || row.role === "rector"),
-  );
+  if (rows.some((row) => row.role === "administrator")) {
+    const allHostels = await db.select({ id: hostels.id }).from(hostels);
+    return allHostels.map((hostel) => hostel.id);
+  }
+
+  return [
+    ...new Set(
+      rows
+        .filter((row) => row.role === "warden" || row.role === "rector")
+        .map((row) => row.hostelId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+}
+
+export async function delegatedApprover(
+  db: Database,
+  userId: string,
+  hostelId: string,
+  now = new Date(),
+) {
+  const hostelIds = await delegatedHostelIds(db, userId, now);
+  return hostelIds.includes(hostelId);
 }
 
 export function eachDateOfMonth(month: string) {

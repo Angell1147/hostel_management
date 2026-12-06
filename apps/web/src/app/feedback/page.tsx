@@ -264,9 +264,6 @@ export default function FeedbackPage() {
                   <span className="nb-tag nb-tag--yellow">{row.rating} / 5</span>
                   <span className="nb-tag">{row.target}</span>
                   {row.meal ? <span className="nb-tag">{row.meal}</span> : null}
-                  <span className="nb-tag nb-tag--orange">
-                    {row.studentName} · {row.rollNumber}
-                  </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {formatDate(row.date, locale)}

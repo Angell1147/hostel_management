@@ -48,6 +48,7 @@ import {
   assertZoneAccess,
   curfewInfo,
   delegatedApprover,
+  delegatedHostelIds,
   eachDateOfMonth,
   hostelIdsForZones,
   lastReturnAt,
@@ -127,6 +128,19 @@ async function allowedZones(db: Parameters<typeof roleList>[0], userId: string) 
     .from(zones)
     .where(inArray(zones.id, [...zoneIds]))
     .orderBy(asc(zones.code));
+}
+
+async function outpassScopeHostelIds(db: Parameters<typeof roleList>[0], userId: string) {
+  const roles = await roleList(db, userId);
+  const isViewer = roles.some((row) =>
+    (SECURITY_VIEW_ROLES as readonly string[]).includes(row.role),
+  );
+  const ownIds = isViewer
+    ? (await scopedHostels(db, userId)).map((hostel) => hostel.id)
+    : [];
+  const delegatedIds = await delegatedHostelIds(db, userId);
+  const hostelIds = [...new Set([...ownIds, ...delegatedIds])];
+  return { isViewer, hasDelegation: delegatedIds.length > 0, hostelIds };
 }
 
 async function scopedHostels(db: Parameters<typeof roleList>[0], userId: string) {
@@ -643,11 +657,21 @@ export const securityRouter = router({
         return outpass;
       }),
 
-    list: roleProcedure(...SECURITY_VIEW_ROLES)
+    hasActiveDelegation: protectedProcedure.query(async ({ ctx }) => {
+      const hostelIds = await delegatedHostelIds(ctx.db, ctx.session.user.id);
+      return { active: hostelIds.length > 0, hostelCount: hostelIds.length };
+    }),
+
+    list: protectedProcedure
       .input(z.object({ status: outpassStatusEnumInput.optional() }))
       .query(async ({ ctx, input }) => {
-        const hostels = await scopedHostels(ctx.db, ctx.session.user.id);
-        const hostelIds = hostels.map((hostel) => hostel.id);
+        const { isViewer, hasDelegation, hostelIds } = await outpassScopeHostelIds(
+          ctx.db,
+          ctx.session.user.id,
+        );
+        if (!isViewer && !hasDelegation) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Missing required role" });
+        }
         if (hostelIds.length === 0) return [];
         await markOverdue(ctx.db, hostelIds);
         const conditions: SQL[] = [inArray(outpasses.hostelId, hostelIds)];
@@ -835,9 +859,14 @@ export const securityRouter = router({
           .limit(300);
       }),
 
-    overdue: roleProcedure(...SECURITY_VIEW_ROLES).query(async ({ ctx }) => {
-      const hostels = await scopedHostels(ctx.db, ctx.session.user.id);
-      const hostelIds = hostels.map((hostel) => hostel.id);
+    overdue: protectedProcedure.query(async ({ ctx }) => {
+      const { isViewer, hasDelegation, hostelIds } = await outpassScopeHostelIds(
+        ctx.db,
+        ctx.session.user.id,
+      );
+      if (!isViewer && !hasDelegation) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Missing required role" });
+      }
       if (hostelIds.length === 0) return [];
       await markOverdue(ctx.db, hostelIds);
       return outpassRows(ctx.db, [

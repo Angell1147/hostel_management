@@ -593,11 +593,17 @@ export default function SecurityPage() {
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const [tab, setTab] = useState<Tab>("attendance");
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
-  const canView =
+  const hasSecurityRole =
     roles.includes("warden") || roles.includes("rector") || roles.includes("administrator");
+  const delegation = trpc.security.outpass.hasActiveDelegation.useQuery(undefined, {
+    enabled: Boolean(me.data) && !hasSecurityRole,
+    retry: false,
+  });
+  const isDelegatedOnly = !hasSecurityRole && Boolean(delegation.data?.active);
+  const canView = hasSecurityRole || isDelegatedOnly;
   const canStaff = roles.includes("rector") || roles.includes("administrator");
 
-  if (me.isLoading) {
+  if (me.isLoading || (!hasSecurityRole && Boolean(me.data) && delegation.isLoading)) {
     return (
       <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>
     );
@@ -661,7 +667,10 @@ export default function SecurityPage() {
       ) : null}
 
       <nav className="flex flex-wrap gap-2">
-        {TABS.filter(([value]) => value !== "staff" || canStaff).map(([value, label]) => (
+        {TABS.filter(([value]) => {
+          if (isDelegatedOnly) return value === "outpass";
+          return value !== "staff" || canStaff;
+        }).map(([value, label]) => (
           <button
             key={value}
             type="button"
@@ -673,11 +682,12 @@ export default function SecurityPage() {
         ))}
       </nav>
 
-      {tab === "attendance" ? <AttendanceTab canMark={roles.includes("warden")} /> : null}
-      {tab === "outpass" ? <OutpassTab /> : null}
-      {tab === "visitors" ? <VisitorsTab /> : null}
-      {tab === "staff" && canStaff ? <StaffTab /> : null}
-      {tab === "delegation" ? <DelegationTab /> : null}
+      {isDelegatedOnly ? <OutpassTab /> : null}
+      {!isDelegatedOnly && tab === "attendance" ? <AttendanceTab canMark={roles.includes("warden")} /> : null}
+      {!isDelegatedOnly && tab === "outpass" ? <OutpassTab /> : null}
+      {!isDelegatedOnly && tab === "visitors" ? <VisitorsTab /> : null}
+      {!isDelegatedOnly && tab === "staff" && canStaff ? <StaffTab /> : null}
+      {!isDelegatedOnly && tab === "delegation" ? <DelegationTab /> : null}
     </main>
   );
 }

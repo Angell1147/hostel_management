@@ -69,8 +69,7 @@ export default function LoginPage() {
           }
           throw new Error(signInError.message ?? t("errorSignIn"));
         }
-        router.push("/dashboard");
-        router.refresh();
+        window.location.assign("/dashboard");
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("errorGeneric"));

@@ -8,6 +8,8 @@ import {
   inArray,
   isNull,
   lte,
+  or,
+  sql,
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
@@ -20,6 +22,7 @@ import {
   complaintTrackingCodes,
   feedback,
   hostels,
+  messHostels,
   messes,
   rooms,
   studentProfiles,
@@ -120,6 +123,64 @@ async function complaintAttachmentsFor(db: Database, complaintIds: string[]) {
     .select()
     .from(complaintAttachments)
     .where(inArray(complaintAttachments.complaintId, complaintIds));
+}
+
+async function complaintScopeCondition(db: Database, userId: string): Promise<SQL | undefined> {
+  const roles = await roleList(db, userId);
+  if (roles.some((row) => row.role === "administrator")) {
+    return undefined;
+  }
+
+  const scopes: SQL[] = [];
+
+  const hostelIds = [
+    ...new Set(
+      roles
+        .filter((row) => row.role === "warden" || row.role === "rector")
+        .map((row) => row.hostelId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  if (hostelIds.length > 0) {
+    scopes.push(inArray(complaints.hostelId, hostelIds));
+  }
+
+  const messIds = [
+    ...new Set(
+      roles
+        .filter((row) => row.role === "mess_manager")
+        .map((row) => row.messId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  if (messIds.length > 0) {
+    const messHostelRows = await db
+      .select({ hostelId: messHostels.hostelId })
+      .from(messHostels)
+      .where(inArray(messHostels.messId, messIds));
+    const messHostelIds = [...new Set(messHostelRows.map((row) => row.hostelId))];
+    if (messHostelIds.length > 0) {
+      scopes.push(and(eq(complaints.category, "mess"), inArray(complaints.hostelId, messHostelIds))!);
+    }
+  }
+
+  if (scopes.length === 0) {
+    return sql`false`;
+  }
+  return scopes.length === 1 ? scopes[0] : or(...scopes);
+}
+
+async function ensureComplaintInScope(db: Database, userId: string, complaintId: string) {
+  const scope = await complaintScopeCondition(db, userId);
+  if (!scope) return;
+  const [allowed] = await db
+    .select({ id: complaints.id })
+    .from(complaints)
+    .where(and(eq(complaints.id, complaintId), scope))
+    .limit(1);
+  if (!allowed) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Complaint is outside your scope" });
+  }
 }
 
 export const complaintsRouter = router({
@@ -280,6 +341,8 @@ export const complaintsRouter = router({
     )
     .query(async ({ ctx, input }) => {
       const conditions: SQL[] = [];
+      const scope = await complaintScopeCondition(ctx.db, ctx.session.user.id);
+      if (scope) conditions.push(scope);
       if (input.category) conditions.push(eq(complaints.category, input.category));
       if (input.status) conditions.push(eq(complaints.status, input.status));
       if (input.fromDate) {
@@ -346,6 +409,7 @@ export const complaintsRouter = router({
         .where(eq(complaints.id, input.complaintId))
         .limit(1);
       if (!row) throw new TRPCError({ code: "NOT_FOUND" });
+      await ensureComplaintInScope(ctx.db, ctx.session.user.id, row.id);
 
       const [replies, attachments] = await Promise.all([
         ctx.db
@@ -379,6 +443,7 @@ export const complaintsRouter = router({
         .where(eq(complaints.id, input.complaintId))
         .limit(1);
       if (!complaint) throw new TRPCError({ code: "NOT_FOUND" });
+      await ensureComplaintInScope(ctx.db, ctx.session.user.id, complaint.id);
       if (complaint.status === "closed") {
         throw new TRPCError({ code: "CONFLICT", message: "Complaint is closed" });
       }
@@ -426,6 +491,7 @@ export const complaintsRouter = router({
         .where(eq(complaints.id, input.complaintId))
         .limit(1);
       if (!complaint) throw new TRPCError({ code: "NOT_FOUND" });
+      await ensureComplaintInScope(ctx.db, ctx.session.user.id, complaint.id);
 
       const [row] = await ctx.db
         .update(complaints)
@@ -572,12 +638,8 @@ export const complaintsRouter = router({
           comment: feedback.comment,
           date: feedback.date,
           messName: messes.name,
-          studentName: user.name,
-          rollNumber: studentProfiles.rollNumber,
         })
         .from(feedback)
-        .innerJoin(studentProfiles, eq(feedback.studentId, studentProfiles.id))
-        .innerJoin(user, eq(studentProfiles.userId, user.id))
         .leftJoin(messes, eq(feedback.messId, messes.id))
         .where(conditions.length ? and(...conditions) : undefined)
         .orderBy(desc(feedback.date), desc(feedback.createdAt))

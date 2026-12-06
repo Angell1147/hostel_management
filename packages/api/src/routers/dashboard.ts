@@ -18,6 +18,7 @@ import {
   listings,
   mealScans,
   menuItems,
+  messHostels,
   messMenus,
   outpasses,
   receipts,
@@ -364,6 +365,11 @@ export const dashboardRouter = router({
       const date = istDateOf();
       const month = istMonthOf();
       const userIds = await subscribedUserIds(ctx.db, mess.id, month);
+      const messHostelRows = await ctx.db
+        .select({ hostelId: messHostels.hostelId })
+        .from(messHostels)
+        .where(eq(messHostels.messId, mess.id));
+      const messHostelIds = messHostelRows.map((row) => row.hostelId);
 
       const [overview, onLeave, complaintsRouted] = await Promise.all([
         callers.mess(baseContext(ctx)).managerOverview({ messId: mess.id }),
@@ -380,7 +386,12 @@ export const dashboardRouter = router({
                 ),
               )
           : Promise.resolve([{ total: 0 }]),
-        complaintSummary(ctx.db, [eq(complaints.category, "mess")]),
+        messHostelIds.length
+          ? complaintSummary(ctx.db, [
+              eq(complaints.category, "mess"),
+              inArray(complaints.hostelId, messHostelIds),
+            ])
+          : Promise.resolve({ open: 0, inProgress: 0, latest: [] }),
       ]);
 
       // Today's menu from the latest published menu (day 0 = Monday, as in the menu editor).

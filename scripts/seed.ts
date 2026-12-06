@@ -408,11 +408,15 @@ async function seedStaff(
   const admin = await ensureUser("admin@vjti.ac.in", "Administrator");
   await assignRole(admin, "administrator");
 
-  const rectorA = await ensureUser("rector.a@vjti.ac.in", "Rector Block A");
-  await assignRole(rectorA, "rector", { hostelId: hostelIds.get("A") });
+  for (const hostel of HOSTEL_SEEDS) {
+    const slug = hostel.code.toLowerCase();
+    const hostelId = hostelIds.get(hostel.code);
+    const rector = await ensureUser(`rector.${slug}@vjti.ac.in`, `Rector ${hostel.name}`);
+    await assignRole(rector, "rector", { hostelId });
 
-  const wardenA = await ensureUser("warden.a@vjti.ac.in", "Warden Block A");
-  await assignRole(wardenA, "warden", { hostelId: hostelIds.get("A") });
+    const warden = await ensureUser(`warden.${slug}@vjti.ac.in`, `Warden ${hostel.name}`);
+    await assignRole(warden, "warden", { hostelId });
+  }
 
   const allocator = await ensureUser("allocator@vjti.ac.in", "Allocator");
   await assignRole(allocator, "allocator");

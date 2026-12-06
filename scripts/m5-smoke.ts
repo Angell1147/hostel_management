@@ -512,7 +512,7 @@ async function main() {
     const managerFeedback = await messManagerCaller.complaints.feedbackList({ target: "mess" });
     assert(
       managerFeedback.some(
-        (row) => row.rating === 5 && row.studentName === "M5 Smoke Student",
+        (row) => row.rating === 5 && !("studentName" in row),
       ),
       "mess manager sees mess feedback",
     );
