@@ -78,6 +78,10 @@ export default function MessScanPage() {
   const [pending, setPending] = useState(0);
   const [online, setOnline] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [guestType, setGuestType] = useState<"outside" | "student_extra">("outside");
+  const [guestAmount, setGuestAmount] = useState("");
   const scannerRef = useRef<Html5Qrcode | null>(null);
 
   const lookup = trpc.mess.lookup.useQuery(
@@ -114,6 +118,27 @@ export default function MessScanPage() {
     onError: (error) => {
       setScanError(error.message);
       setScanResult(null);
+    },
+  });
+
+  const guestMeals = trpc.mess.guestMealsList.useQuery({ messId }, { enabled, retry: false });
+  const recordGuestMeal = trpc.mess.guestMealCreate.useMutation({
+    onSuccess: (created) => {
+      setNotice(
+        t("scan.guestRecorded", {
+          meal: created.meal,
+          name: created.guestName,
+          amount: created.amount,
+        }),
+      );
+      setScanError(null);
+      setGuestName("");
+      setGuestPhone("");
+      setGuestAmount("");
+      utils.mess.guestMealsList.invalidate();
+    },
+    onError: (error) => {
+      setScanError(error.message);
     },
   });
 
@@ -534,6 +559,70 @@ export default function MessScanPage() {
               </div>
             ))
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("scan.guestMealTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p className="text-xs text-muted-foreground">{t("scan.guestMealNote")}</p>
+          <div className="grid gap-2 sm:grid-cols-4">
+            <Input
+              placeholder={t("scan.guestName")}
+              value={guestName}
+              onChange={(event) => setGuestName(event.target.value)}
+            />
+            <Input
+              placeholder={t("scan.guestPhone")}
+              value={guestPhone}
+              onChange={(event) => setGuestPhone(event.target.value)}
+            />
+            <select
+              className="nb-input"
+              value={guestType}
+              onChange={(event) => setGuestType(event.target.value as "outside" | "student_extra")}
+            >
+              <option value="outside">{t("scan.guestOutside")}</option>
+              <option value="student_extra">{t("scan.guestStudentExtra")}</option>
+            </select>
+            <Input
+              type="number"
+              min="0"
+              placeholder={t("scan.guestAmount")}
+              value={guestAmount}
+              onChange={(event) => setGuestAmount(event.target.value)}
+            />
+          </div>
+          <Button
+            type="button"
+            disabled={!enabled || recordGuestMeal.isPending || guestName.trim().length < 2}
+            onClick={() =>
+              recordGuestMeal.mutate({
+                messId,
+                meal: meal === "auto" ? undefined : meal,
+                guestName: guestName.trim(),
+                guestPhone: guestPhone.trim() || undefined,
+                payerType: guestType,
+                amount: guestAmount.trim() === "" ? undefined : Number(guestAmount),
+              })
+            }
+          >
+            {recordGuestMeal.isPending ? t("scan.recordingGuest") : t("scan.recordGuestMeal")}
+          </Button>
+          {(guestMeals.data ?? []).length > 0 ? (
+            <div className="space-y-1 border-t-2 border-nb-black pt-2">
+              {(guestMeals.data ?? []).slice(0, 5).map((row) => (
+                <div key={row.id} className="nb-row text-xs">
+                  <span>
+                    <span className="font-bold">{row.guestName}</span> · {row.meal} ({row.payerType})
+                  </span>
+                  <span className="font-bold">₹{row.amount}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </main>

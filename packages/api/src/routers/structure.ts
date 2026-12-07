@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   allotmentOffers,
@@ -383,6 +383,113 @@ export const structureRouter = router({
         occupant: row.studentId
           ? { studentId: row.studentId, name: row.name, rollNumber: row.rollNumber }
           : null,
+      }));
+    }),
+
+  occupancyChart: roleProcedure(...STRUCTURE_ROLES)
+    .input(z.object({ hostelId: z.string().uuid().optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const hostelWhere = input?.hostelId ? eq(hostels.id, input.hostelId) : undefined;
+      const [hostelRows, floorRows, roomRows, bedRows, activeAllocs, pendingOffers] =
+        await Promise.all([
+          ctx.db.select().from(hostels).where(hostelWhere).orderBy(asc(hostels.code)),
+          ctx.db
+            .select()
+            .from(floors)
+            .where(input?.hostelId ? eq(floors.hostelId, input.hostelId) : undefined)
+            .orderBy(asc(floors.hostelId), asc(floors.number)),
+          ctx.db
+            .select()
+            .from(rooms)
+            .where(input?.hostelId ? eq(rooms.hostelId, input.hostelId) : undefined)
+            .orderBy(asc(rooms.hostelId), asc(rooms.number)),
+          ctx.db
+            .select({
+              id: beds.id,
+              roomId: beds.roomId,
+              label: beds.label,
+              isOccupied: beds.isOccupied,
+            })
+            .from(beds)
+            .innerJoin(rooms, eq(beds.roomId, rooms.id))
+            .where(input?.hostelId ? eq(rooms.hostelId, input.hostelId) : undefined)
+            .orderBy(asc(beds.label)),
+          ctx.db
+            .select({
+              bedId: allocations.bedId,
+              studentId: studentProfiles.id,
+              name: user.name,
+              rollNumber: studentProfiles.rollNumber,
+            })
+            .from(allocations)
+            .innerJoin(studentProfiles, eq(allocations.studentId, studentProfiles.id))
+            .innerJoin(user, eq(studentProfiles.userId, user.id))
+            .where(isNull(allocations.endDate)),
+          ctx.db
+            .select({
+              bedId: allotmentOffers.bedId,
+              studentId: studentProfiles.id,
+              name: user.name,
+              rollNumber: studentProfiles.rollNumber,
+            })
+            .from(allotmentOffers)
+            .innerJoin(studentProfiles, eq(allotmentOffers.studentId, studentProfiles.id))
+            .innerJoin(user, eq(studentProfiles.userId, user.id))
+            .where(
+              and(
+                eq(allotmentOffers.status, "pending"),
+                gt(allotmentOffers.expiresAt, new Date()),
+              ),
+            ),
+        ]);
+
+      const allocMap = new Map(activeAllocs.map((row) => [row.bedId, row]));
+      const offerMap = new Map(pendingOffers.map((row) => [row.bedId, row]));
+
+      const bedsByRoom = new Map<
+        string,
+        Array<{
+          id: string;
+          label: string;
+          status: "free" | "occupied" | "offered";
+          occupant: { studentId: string; name: string; rollNumber: string } | null;
+        }>
+      >();
+
+      for (const bed of bedRows) {
+        const alloc = allocMap.get(bed.id);
+        const offer = offerMap.get(bed.id);
+        const status: "free" | "occupied" | "offered" =
+          bed.isOccupied || alloc ? "occupied" : offer ? "offered" : "free";
+        const occupant = alloc
+          ? { studentId: alloc.studentId, name: alloc.name, rollNumber: alloc.rollNumber }
+          : offer
+            ? { studentId: offer.studentId, name: offer.name, rollNumber: offer.rollNumber }
+            : null;
+        const list = bedsByRoom.get(bed.roomId) ?? [];
+        list.push({ id: bed.id, label: bed.label, status, occupant });
+        bedsByRoom.set(bed.roomId, list);
+      }
+
+      return hostelRows.map((hostel) => ({
+        ...hostel,
+        floors: floorRows
+          .filter((floor) => floor.hostelId === hostel.id)
+          .map((floor) => ({
+            ...floor,
+            rooms: roomRows
+              .filter((room) => room.floorId === floor.id)
+              .map((room) => {
+                const roomBeds = bedsByRoom.get(room.id) ?? [];
+                return {
+                  ...room,
+                  beds: roomBeds,
+                  freeCount: roomBeds.filter((b) => b.status === "free").length,
+                  occupiedCount: roomBeds.filter((b) => b.status === "occupied").length,
+                  offeredCount: roomBeds.filter((b) => b.status === "offered").length,
+                };
+              }),
+          })),
       }));
     }),
 });

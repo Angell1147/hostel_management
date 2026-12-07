@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@hostel/db";
 import {
+  allocations,
+  guestMeals,
   leaveRequests,
   mealScans,
   mealSlots,
@@ -11,12 +13,13 @@ import {
   messBills,
   messMenus,
   messes,
+  settings,
   studentProfiles,
   subscriptions,
   user,
 } from "@hostel/db/schema";
 import { protectedProcedure, roleProcedure, router } from "../trpc";
-import { audit, requireStudentProfile, todayISO } from "../lib/helpers";
+import { audit, getSetting, requireStudentProfile, todayISO } from "../lib/helpers";
 import { notify, usersWithRoles } from "../lib/notify";
 import {
   computeBills,
@@ -683,8 +686,11 @@ export const messRouter = router({
     .input(z.object({ messId: z.string().uuid().optional() }))
     .query(async ({ ctx, input }) => {
       const mess = await requireMessScope(ctx.db, ctx.session.user.id, ctx.roles, input.messId);
-      const slots = await getMessSlots(ctx.db, mess.id);
-      return { mess, slots };
+      const [slots, allowInterMess] = await Promise.all([
+        getMessSlots(ctx.db, mess.id),
+        getSetting<boolean>(ctx.db, "mess.allowInterMess", false),
+      ]);
+      return { mess, slots, allowInterMess: Boolean(allowInterMess) };
     }),
 
   settingsUpdate: roleProcedure("mess_manager", "administrator")
@@ -697,6 +703,7 @@ export const messRouter = router({
           lunchShare: z.coerce.number().int().min(0).max(100),
           dinnerShare: z.coerce.number().int().min(0).max(100),
           subscriptionOpen: z.boolean(),
+          allowInterMess: z.boolean().optional(),
         })
         .refine(
           (value) => value.breakfastShare + value.lunchShare + value.dinnerShare === 100,
@@ -718,9 +725,20 @@ export const messRouter = router({
         .where(eq(messes.id, mess.id))
         .returning();
 
+      if (input.allowInterMess !== undefined) {
+        await ctx.db
+          .insert(settings)
+          .values({ key: "mess.allowInterMess", value: input.allowInterMess })
+          .onConflictDoUpdate({
+            target: settings.key,
+            set: { value: input.allowInterMess, updatedAt: new Date() },
+          });
+      }
+
       await audit(ctx.db, ctx.session.user.id, "mess.settings.update", "mess", mess.id, {
         dailyRate: input.dailyRate,
         subscriptionOpen: input.subscriptionOpen,
+        allowInterMess: input.allowInterMess,
       });
 
       return updated;
@@ -1021,8 +1039,10 @@ export const messRouter = router({
       const minutes = istMinutesOf(scannedAt);
       const meal = input.meal ?? detectMeal(slots, minutes);
       const subscription = await getSubscription(ctx.db, cardUserId, month);
+      const allowInterMess = await getSetting<boolean>(ctx.db, "mess.allowInterMess", false);
+      const isInterMess = Boolean(subscription && subscription.subscription.messId !== mess.id);
 
-      if (!subscription || subscription.subscription.messId !== mess.id) {
+      if (!subscription || (isInterMess && !allowInterMess)) {
         const [created] = await ctx.db
           .insert(mealScans)
           .values({
@@ -1037,7 +1057,14 @@ export const messRouter = router({
           })
           .returning();
 
-        return { ...(await scanView(ctx.db, created!)), replayed: false };
+        return {
+          ...(await scanView(ctx.db, created!, {
+            message: isInterMess
+              ? `Subscribed to ${subscription!.mess.name} (inter-mess QR is disabled)`
+              : undefined,
+          })),
+          replayed: false,
+        };
       }
 
       const inWindow = isInSlot(slots, meal, minutes);
@@ -1050,7 +1077,6 @@ export const messRouter = router({
           .where(
             and(
               eq(mealScans.userId, cardUserId),
-              eq(mealScans.messId, mess.id),
               eq(mealScans.meal, meal),
               eq(mealScans.counted, true),
               gte(mealScans.scannedAt, range.start),
@@ -1124,6 +1150,10 @@ export const messRouter = router({
       return {
         ...(await scanView(ctx.db, outcome.scan, {
           previousScanAt: outcome.previous?.scannedAt ?? null,
+          message:
+            outcome.scan.status === "ok" && isInterMess
+              ? `Inter-mess meal recorded (home: ${subscription.mess.name})`
+              : undefined,
         })),
         replayed: false,
       };
@@ -1254,5 +1284,128 @@ export const messRouter = router({
       });
 
       return scanView(ctx.db, scan);
+    }),
+
+  enrollMessOnly: roleProcedure("mess_manager", "administrator")
+    .input(z.object({ identifier: z.string().trim().min(2).max(200) }))
+    .mutation(async ({ ctx, input }) => {
+      const clean = input.identifier.trim().toLowerCase();
+      const [row] = await ctx.db
+        .select({
+          profileId: studentProfiles.id,
+          userId: user.id,
+          name: user.name,
+          email: user.email,
+          rollNumber: studentProfiles.rollNumber,
+          status: studentProfiles.status,
+        })
+        .from(studentProfiles)
+        .innerJoin(user, eq(studentProfiles.userId, user.id))
+        .where(or(eq(user.email, clean), eq(studentProfiles.rollNumber, input.identifier.trim())))
+        .limit(1);
+
+      if (!row) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "No student profile found for that email or roll number",
+        });
+      }
+
+      const [activeAlloc] = await ctx.db
+        .select({ id: allocations.id })
+        .from(allocations)
+        .where(and(eq(allocations.studentId, row.profileId), isNull(allocations.endDate)))
+        .limit(1);
+
+      if (activeAlloc) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "This student already has a hostel allocation (mess is assigned automatically)",
+        });
+      }
+
+      await ctx.db
+        .update(studentProfiles)
+        .set({ status: "mess_only" })
+        .where(eq(studentProfiles.id, row.profileId));
+
+      await audit(ctx.db, ctx.session.user.id, "mess.enroll_mess_only", "student_profile", row.profileId, {
+        email: row.email,
+      });
+
+      return {
+        name: row.name,
+        email: row.email,
+        rollNumber: row.rollNumber,
+        status: "mess_only" as const,
+      };
+    }),
+
+  guestMealCreate: roleProcedure("mess_staff", "mess_manager", "administrator")
+    .input(
+      z.object({
+        messId: z.string().uuid().optional(),
+        meal: mealSchema.optional(),
+        guestName: z.string().trim().min(2).max(120),
+        guestPhone: z.string().trim().max(20).optional().or(z.literal("")),
+        payerType: z.enum(["outside", "student_extra"]).default("outside"),
+        amount: z.coerce.number().min(0).max(5000).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const mess = await requireMessScope(ctx.db, ctx.session.user.id, ctx.roles, input.messId);
+      const slots = await getMessSlots(ctx.db, mess.id);
+      const meal = input.meal ?? detectMeal(slots, istMinutesOf());
+      const share =
+        meal === "breakfast"
+          ? mess.breakfastShare
+          : meal === "lunch"
+            ? mess.lunchShare
+            : mess.dinnerShare;
+      const computedAmount =
+        input.amount !== undefined
+          ? input.amount
+          : Number(((Number(mess.dailyRate) * share) / 100).toFixed(2));
+
+      const [created] = await ctx.db
+        .insert(guestMeals)
+        .values({
+          messId: mess.id,
+          meal,
+          guestName: input.guestName,
+          guestPhone: input.guestPhone || null,
+          payerType: input.payerType,
+          amount: computedAmount.toFixed(2),
+          recordedById: ctx.session.user.id,
+        })
+        .returning();
+
+      await audit(ctx.db, ctx.session.user.id, "mess.guest_meal", "guest_meal", created!.id, {
+        messId: mess.id,
+        meal,
+        amount: created!.amount,
+        payerType: input.payerType,
+      });
+
+      return created!;
+    }),
+
+  guestMealsList: roleProcedure("mess_staff", "mess_manager", "administrator")
+    .input(z.object({ messId: z.string().uuid().optional() }))
+    .query(async ({ ctx, input }) => {
+      const mess = await requireMessScope(ctx.db, ctx.session.user.id, ctx.roles, input.messId);
+      const range = istDayRange(istDateOf());
+      return ctx.db
+        .select()
+        .from(guestMeals)
+        .where(
+          and(
+            eq(guestMeals.messId, mess.id),
+            gte(guestMeals.servedAt, range.start),
+            lt(guestMeals.servedAt, range.end),
+          ),
+        )
+        .orderBy(desc(guestMeals.servedAt))
+        .limit(30);
     }),
 });

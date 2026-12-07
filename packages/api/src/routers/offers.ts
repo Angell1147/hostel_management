@@ -24,6 +24,7 @@ import {
   groupMembers,
   hostels,
   ranklistEntries,
+  reservationCategories,
   roomHistory,
   rooms,
   studentProfiles,
@@ -38,6 +39,7 @@ import {
   requireStudentProfile,
   todayISO,
 } from "../lib/helpers";
+import { assignQuotaBuckets, getQuotaConfig, prioritySourceLabel } from "../lib/quotas";
 import { endAllocation } from "../lib/reallotment";
 import { notify, userIdsForStudents } from "../lib/notify";
 
@@ -73,7 +75,13 @@ async function expireStaleOffers(db: Database) {
 
 export const offersRouter = router({
   issue: roleProcedure(...STAFF_ROLES)
-    .input(z.object({ applicationId: z.string().uuid() }))
+    .input(
+      z.object({
+        applicationId: z.string().uuid(),
+        roomId: z.string().uuid().optional(),
+        bedIds: z.array(z.string().uuid()).min(1).optional(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const year = await getActiveYear(ctx.db);
 
@@ -223,24 +231,6 @@ export const offersRouter = router({
         ...new Set([...held.map((row) => row.bedId), ...occupied.map((row) => row.bedId)]),
       ];
 
-      const roomRows = await ctx.db
-        .select({ room: rooms, hostel: hostels })
-        .from(rooms)
-        .innerJoin(hostels, eq(rooms.hostelId, hostels.id))
-        .where(
-          and(
-            inArray(rooms.hostelId, preferredHostelIds),
-            eq(hostels.type, hostelTypeForGender(row.profile.gender)),
-            gte(rooms.capacity, members.length),
-          ),
-        );
-
-      roomRows.sort(
-        (a, b) =>
-          preferredHostelIds.indexOf(a.room.hostelId) -
-          preferredHostelIds.indexOf(b.room.hostelId),
-      );
-
       let choice:
         | {
             hostel: typeof hostels.$inferSelect;
@@ -249,26 +239,138 @@ export const offersRouter = router({
           }
         | null = null;
 
-      for (const candidate of roomRows) {
-        const freeBeds = await ctx.db
-          .select({ id: beds.id, label: beds.label })
-          .from(beds)
-          .where(
-            and(
-              eq(beds.roomId, candidate.room.id),
-              eq(beds.isOccupied, false),
-              excludedBedIds.length > 0 ? notInArray(beds.id, excludedBedIds) : undefined,
-            ),
-          )
-          .orderBy(asc(beds.label));
+      if (input.roomId || input.bedIds) {
+        if (input.bedIds && input.bedIds.length !== members.length) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Select exactly ${members.length} free bed(s) for this group`,
+          });
+        }
 
-        if (freeBeds.length >= members.length) {
+        const expectedType = hostelTypeForGender(row.profile.gender);
+        if (input.bedIds) {
+          const picked = await ctx.db
+            .select({ bed: beds, room: rooms, hostel: hostels })
+            .from(beds)
+            .innerJoin(rooms, eq(beds.roomId, rooms.id))
+            .innerJoin(hostels, eq(rooms.hostelId, hostels.id))
+            .where(inArray(beds.id, input.bedIds))
+            .orderBy(asc(beds.label));
+
+          if (picked.length !== input.bedIds.length) {
+            throw new TRPCError({ code: "NOT_FOUND", message: "Selected bed not found" });
+          }
+
+          const roomIds = new Set(picked.map((p) => p.room.id));
+          if (roomIds.size !== 1 || (input.roomId && !roomIds.has(input.roomId))) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "All selected beds must be in the same room",
+            });
+          }
+
+          if (picked[0]!.hostel.type !== expectedType) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: `Selected room belongs to a ${picked[0]!.hostel.type} hostel`,
+            });
+          }
+
+          if (picked.some((p) => p.bed.isOccupied || excludedBedIds.includes(p.bed.id))) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "One or more selected beds are already occupied or held",
+            });
+          }
+
           choice = {
-            hostel: candidate.hostel,
-            room: candidate.room,
+            hostel: picked[0]!.hostel,
+            room: picked[0]!.room,
+            freeBeds: picked.map((p) => ({ id: p.bed.id, label: p.bed.label })),
+          };
+        } else if (input.roomId) {
+          const [targetRoom] = await ctx.db
+            .select({ room: rooms, hostel: hostels })
+            .from(rooms)
+            .innerJoin(hostels, eq(rooms.hostelId, hostels.id))
+            .where(eq(rooms.id, input.roomId))
+            .limit(1);
+
+          if (!targetRoom) {
+            throw new TRPCError({ code: "NOT_FOUND", message: "Selected room not found" });
+          }
+          if (targetRoom.hostel.type !== expectedType) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: `Selected room belongs to a ${targetRoom.hostel.type} hostel`,
+            });
+          }
+
+          const freeBeds = await ctx.db
+            .select({ id: beds.id, label: beds.label })
+            .from(beds)
+            .where(
+              and(
+                eq(beds.roomId, targetRoom.room.id),
+                eq(beds.isOccupied, false),
+                excludedBedIds.length > 0 ? notInArray(beds.id, excludedBedIds) : undefined,
+              ),
+            )
+            .orderBy(asc(beds.label));
+
+          if (freeBeds.length < members.length) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: `Room ${targetRoom.room.number} does not have ${members.length} free bed(s)`,
+            });
+          }
+
+          choice = {
+            hostel: targetRoom.hostel,
+            room: targetRoom.room,
             freeBeds: freeBeds.slice(0, members.length),
           };
-          break;
+        }
+      } else {
+        const roomRows = await ctx.db
+          .select({ room: rooms, hostel: hostels })
+          .from(rooms)
+          .innerJoin(hostels, eq(rooms.hostelId, hostels.id))
+          .where(
+            and(
+              inArray(rooms.hostelId, preferredHostelIds),
+              eq(hostels.type, hostelTypeForGender(row.profile.gender)),
+              gte(rooms.capacity, members.length),
+            ),
+          );
+
+        roomRows.sort(
+          (a, b) =>
+            preferredHostelIds.indexOf(a.room.hostelId) -
+            preferredHostelIds.indexOf(b.room.hostelId),
+        );
+
+        for (const candidate of roomRows) {
+          const freeBeds = await ctx.db
+            .select({ id: beds.id, label: beds.label })
+            .from(beds)
+            .where(
+              and(
+                eq(beds.roomId, candidate.room.id),
+                eq(beds.isOccupied, false),
+                excludedBedIds.length > 0 ? notInArray(beds.id, excludedBedIds) : undefined,
+              ),
+            )
+            .orderBy(asc(beds.label));
+
+          if (freeBeds.length >= members.length) {
+            choice = {
+              hostel: candidate.hostel,
+              room: candidate.room,
+              freeBeds: freeBeds.slice(0, members.length),
+            };
+            break;
+          }
         }
       }
 
@@ -560,26 +662,31 @@ export const offersRouter = router({
 
     const year = await getActiveYear(ctx.db);
 
-    const entries = await ctx.db
-      .select({
-        entry: ranklistEntries,
-        application: applications,
-        profile: studentProfiles,
-        name: user.name,
-      })
-      .from(ranklistEntries)
-      .innerJoin(applications, eq(ranklistEntries.applicationId, applications.id))
-      .innerJoin(studentProfiles, eq(applications.studentId, studentProfiles.id))
-      .innerJoin(user, eq(studentProfiles.userId, user.id))
-      .where(
-        and(
-          eq(ranklistEntries.academicYearId, year.id),
-          eq(ranklistEntries.published, true),
-        ),
-      )
-      .orderBy(asc(ranklistEntries.rank));
-
-    const [pending, active] = await Promise.all([
+    const [entries, pending, active, quotaConfig, freeBedCounts, groupCounts] = await Promise.all([
+      ctx.db
+        .select({
+          entry: ranklistEntries,
+          application: applications,
+          profile: studentProfiles,
+          name: user.name,
+          categoryCode: reservationCategories.code,
+          categoryName: reservationCategories.name,
+        })
+        .from(ranklistEntries)
+        .innerJoin(applications, eq(ranklistEntries.applicationId, applications.id))
+        .innerJoin(studentProfiles, eq(applications.studentId, studentProfiles.id))
+        .innerJoin(user, eq(studentProfiles.userId, user.id))
+        .leftJoin(
+          reservationCategories,
+          eq(studentProfiles.reservationCategoryId, reservationCategories.id),
+        )
+        .where(
+          and(
+            eq(ranklistEntries.academicYearId, year.id),
+            eq(ranklistEntries.published, true),
+          ),
+        )
+        .orderBy(asc(ranklistEntries.rank)),
       ctx.db
         .select({ studentId: allotmentOffers.studentId })
         .from(allotmentOffers)
@@ -593,6 +700,23 @@ export const offersRouter = router({
         .select({ studentId: allocations.studentId })
         .from(allocations)
         .where(and(eq(allocations.academicYearId, year.id), isNull(allocations.endDate))),
+      getQuotaConfig(ctx.db),
+      ctx.db
+        .select({ type: hostels.type, total: count() })
+        .from(beds)
+        .innerJoin(rooms, eq(beds.roomId, rooms.id))
+        .innerJoin(hostels, eq(rooms.hostelId, hostels.id))
+        .where(eq(beds.isOccupied, false))
+        .groupBy(hostels.type),
+      ctx.db
+        .select({
+          leaderStudentId: allotmentGroups.leaderStudentId,
+          members: count(),
+        })
+        .from(allotmentGroups)
+        .innerJoin(groupMembers, eq(groupMembers.groupId, allotmentGroups.id))
+        .where(eq(allotmentGroups.academicYearId, year.id))
+        .groupBy(allotmentGroups.id, allotmentGroups.leaderStudentId),
     ]);
 
     const blocked = new Set([
@@ -600,12 +724,17 @@ export const offersRouter = router({
       ...active.map((row) => row.studentId),
     ]);
 
-    return entries
+    const freeGirls = Math.max(0, (freeBedCounts.find((r) => r.type === "girls")?.total ?? 0) - pending.length);
+    const freeBoys = Math.max(0, (freeBedCounts.find((r) => r.type === "boys")?.total ?? 0) - pending.length);
+    const groupSizeMap = new Map(groupCounts.map((g) => [g.leaderStudentId, g.members]));
+
+    const waiting = entries
       .filter((row) => !blocked.has(row.profile.id))
       .map((row) => ({
         applicationId: row.application.id,
         rank: row.entry.rank,
         score: row.entry.score,
+        prioritySource: prioritySourceLabel(row.profile),
         name: row.name,
         rollNumber: row.profile.rollNumber,
         branch: row.profile.branch,
@@ -613,7 +742,25 @@ export const offersRouter = router({
         gender: row.profile.gender,
         isDsy: row.profile.isDsy,
         applicationStatus: row.application.status,
+        categoryCode: row.categoryCode ?? "OPEN",
+        categoryName: row.categoryName ?? "Open",
+        groupSize: groupSizeMap.get(row.profile.id) ?? 1,
       }));
+
+    const buckets = assignQuotaBuckets(
+      waiting,
+      { female: freeGirls, male: freeBoys },
+      quotaConfig,
+    );
+
+    return waiting.map((row) => {
+      const assignment = buckets.get(row.applicationId);
+      return {
+        ...row,
+        quotaBucket: assignment?.quotaBucket ?? row.categoryCode,
+        quotaPool: assignment?.quotaPool ?? (row.gender === "female" ? "Ladies" : "General"),
+      };
+    });
   }),
 
   expireStale: roleProcedure(...STAFF_ROLES).mutation(async ({ ctx }) => {

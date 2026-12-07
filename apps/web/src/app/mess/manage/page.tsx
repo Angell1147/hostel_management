@@ -60,6 +60,7 @@ export default function MessManagePage() {
   const leaves = trpc.mess.leavesList.useQuery({ messId }, { enabled, retry: false });
   const [billMonth, setBillMonth] = useState(previousMonth());
   const bills = trpc.mess.billsList.useQuery({ messId, month: billMonth }, { enabled, retry: false });
+  const guestMeals = trpc.mess.guestMealsList.useQuery({ messId }, { enabled, retry: false });
   const utils = trpc.useUtils();
 
   const [rate, setRate] = useState("95");
@@ -67,6 +68,8 @@ export default function MessManagePage() {
   const [lunchShare, setLunchShare] = useState("40");
   const [dinnerShare, setDinnerShare] = useState("40");
   const [subscriptionOpen, setSubscriptionOpen] = useState(false);
+  const [allowInterMess, setAllowInterMess] = useState(false);
+  const [messOnlyIdentifier, setMessOnlyIdentifier] = useState("");
   const [slots, setSlots] = useState([
     { meal: "breakfast" as const, startTime: "07:30", endTime: "09:30" },
     { meal: "lunch" as const, startTime: "12:00", endTime: "14:30" },
@@ -85,6 +88,7 @@ export default function MessManagePage() {
     setLunchShare(String(settings.data.mess.lunchShare));
     setDinnerShare(String(settings.data.mess.dinnerShare));
     setSubscriptionOpen(settings.data.mess.subscriptionOpen);
+    setAllowInterMess(settings.data.allowInterMess);
     if (settings.data.slots.length === 3) {
       setSlots(
         settings.data.slots.map((slot) => ({
@@ -180,6 +184,13 @@ export default function MessManagePage() {
     },
   });
 
+  const enrollMessOnly = trpc.mess.enrollMessOnly.useMutation({
+    onSuccess: (data) => {
+      setMessage(`${data.name} (${data.rollNumber}) enabled as mess-only.`);
+      setMessOnlyIdentifier("");
+    },
+  });
+
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("messManage.checkingAccess")}</main>;
   }
@@ -233,7 +244,8 @@ export default function MessManagePage() {
     decideLeave.error ??
     generateBills.error ??
     issueBills.error ??
-    setBillStatus.error;
+    setBillStatus.error ??
+    enrollMessOnly.error;
 
   const latestMenu = menuList.data?.menus[0];
 
@@ -426,6 +438,14 @@ export default function MessManagePage() {
               />
               {t("messManage.subscriptionOpen")}
             </label>
+            <label className="flex items-center gap-2 font-bold">
+              <input
+                type="checkbox"
+                checked={allowInterMess}
+                onChange={(event) => setAllowInterMess(event.target.checked)}
+              />
+              {t("messManage.allowInterMess")}
+            </label>
             <Button
               type="button"
               disabled={updateSettings.isPending}
@@ -437,6 +457,7 @@ export default function MessManagePage() {
                   lunchShare: Number(lunchShare),
                   dinnerShare: Number(dinnerShare),
                   subscriptionOpen,
+                  allowInterMess,
                 })
               }
             >
@@ -734,6 +755,52 @@ export default function MessManagePage() {
                   </div>
                 ))}
               </div>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("messManage.enrollMessOnlyTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-muted-foreground">{t("messManage.enrollMessOnlyNote")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                placeholder={t("messManage.enrollPlaceholder")}
+                value={messOnlyIdentifier}
+                onChange={(event) => setMessOnlyIdentifier(event.target.value)}
+                className="max-w-xs"
+              />
+              <Button
+                type="button"
+                disabled={enrollMessOnly.isPending || messOnlyIdentifier.trim().length < 2}
+                onClick={() => enrollMessOnly.mutate({ identifier: messOnlyIdentifier })}
+              >
+                {enrollMessOnly.isPending ? t("messManage.enrolling") : t("messManage.enrollButton")}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("messManage.guestMealsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {(guestMeals.data ?? []).length === 0 ? (
+              <p className="text-muted-foreground">{t("messManage.noGuestMeals")}</p>
+            ) : (
+              (guestMeals.data ?? []).map((row) => (
+                <div key={row.id} className="nb-row">
+                  <span>
+                    <span className="font-bold">{row.guestName}</span> · {row.meal} ({row.payerType})
+                  </span>
+                  <span className="font-bold">₹{row.amount}</span>
+                </div>
+              ))
             )}
           </CardContent>
         </Card>

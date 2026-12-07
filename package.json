@@ -15,6 +15,7 @@
     "db:push": "pnpm --filter @hostel/db db:push",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed-residents": "tsx scripts/seed-test-residents.ts",
+    "db:seed-dummy": "tsx scripts/seed-dummy.ts",
     "db:studio": "pnpm --filter @hostel/db db:studio",
     "email:check": "tsx scripts/email-check.ts",
     "format": "prettier --write ."

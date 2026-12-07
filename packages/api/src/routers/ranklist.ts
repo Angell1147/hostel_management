@@ -1,17 +1,62 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray } from "drizzle-orm";
+import { z } from "zod";
+import type { Database } from "@hostel/db";
 import {
   allotmentGroups,
+  allotmentOffers,
   applications,
+  beds,
   groupMembers,
+  hostels,
   ranklistEntries,
+  reservationCategories,
+  rooms,
+  settings,
   studentProfiles,
   user,
 } from "@hostel/db/schema";
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import { audit, getActiveYear, priorityScore } from "../lib/helpers";
+import {
+  assignQuotaBuckets,
+  getQuotaConfig,
+  prioritySourceLabel,
+  QUOTA_CATEGORIES,
+  QUOTA_SETTING_KEY,
+} from "../lib/quotas";
 import { evaluateRetention } from "../lib/reallotment";
 import { notify, userIdsForStudents } from "../lib/notify";
+
+async function freeBedCountsByGender(db: Database) {
+  const [freeRows, heldRows] = await Promise.all([
+    db
+      .select({ type: hostels.type, total: count() })
+      .from(beds)
+      .innerJoin(rooms, eq(beds.roomId, rooms.id))
+      .innerJoin(hostels, eq(rooms.hostelId, hostels.id))
+      .where(eq(beds.isOccupied, false))
+      .groupBy(hostels.type),
+    db
+      .select({ type: hostels.type, total: count() })
+      .from(allotmentOffers)
+      .innerJoin(hostels, eq(allotmentOffers.hostelId, hostels.id))
+      .where(
+        and(
+          eq(allotmentOffers.status, "pending"),
+          gt(allotmentOffers.expiresAt, new Date()),
+        ),
+      )
+      .groupBy(hostels.type),
+  ]);
+
+  const freeMap = new Map(freeRows.map((r) => [r.type, r.total]));
+  const heldMap = new Map(heldRows.map((r) => [r.type, r.total]));
+  return {
+    female: Math.max(0, (freeMap.get("girls") ?? 0) - (heldMap.get("girls") ?? 0)),
+    male: Math.max(0, (freeMap.get("boys") ?? 0) - (heldMap.get("boys") ?? 0)),
+  };
+}
 
 export const ranklistRouter = router({
   generate: roleProcedure("allocator", "administrator").mutation(async ({ ctx }) => {
@@ -176,22 +221,87 @@ export const ranklistRouter = router({
     };
   }),
 
+  getQuotas: roleProcedure("allocator", "administrator", "rector", "warden").query(
+    async ({ ctx }) => {
+      const [config, categories] = await Promise.all([
+        getQuotaConfig(ctx.db),
+        ctx.db
+          .select({
+            id: reservationCategories.id,
+            code: reservationCategories.code,
+            name: reservationCategories.name,
+          })
+          .from(reservationCategories)
+          .where(inArray(reservationCategories.code, [...QUOTA_CATEGORIES]))
+          .orderBy(asc(reservationCategories.name)),
+      ]);
+      const order = new Map(QUOTA_CATEGORIES.map((c, i) => [c, i]));
+      categories.sort((a, b) => (order.get(a.code as (typeof QUOTA_CATEGORIES)[number]) ?? 99) - (order.get(b.code as (typeof QUOTA_CATEGORIES)[number]) ?? 99));
+      return {
+        ...config,
+        categories: categories.map((cat) => ({
+          ...cat,
+          hasLadiesSplit: cat.code !== "ORPHAN",
+        })),
+      };
+    },
+  ),
+
+  setQuotas: roleProcedure("allocator", "administrator")
+    .input(
+      z.object({
+        enabled: z.boolean(),
+        percentages: z.record(z.string(), z.coerce.number().min(0).max(100)),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const total = Object.values(input.percentages).reduce((sum, v) => sum + v, 0);
+      if (total > 100) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Quota percentages add up to ${total}% (must be 100% or less)`,
+        });
+      }
+
+      const value = { enabled: input.enabled, percentages: input.percentages };
+      await ctx.db
+        .insert(settings)
+        .values({ key: QUOTA_SETTING_KEY, value })
+        .onConflictDoUpdate({
+          target: settings.key,
+          set: { value, updatedAt: new Date() },
+        });
+
+      await audit(ctx.db, ctx.session.user.id, "allotment.quotas.update", "setting", QUOTA_SETTING_KEY, value);
+      return value;
+    }),
+
   list: roleProcedure().query(async ({ ctx }) => {
     const year = await getActiveYear(ctx.db);
 
-    const rows = await ctx.db
-      .select({
-        entry: ranklistEntries,
-        application: applications,
-        profile: studentProfiles,
-        name: user.name,
-      })
-      .from(ranklistEntries)
-      .innerJoin(applications, eq(ranklistEntries.applicationId, applications.id))
-      .innerJoin(studentProfiles, eq(applications.studentId, studentProfiles.id))
-      .innerJoin(user, eq(studentProfiles.userId, user.id))
-      .where(eq(ranklistEntries.academicYearId, year.id))
-      .orderBy(asc(ranklistEntries.rank));
+    const [rows, quotaConfig, freeBeds] = await Promise.all([
+      ctx.db
+        .select({
+          entry: ranklistEntries,
+          application: applications,
+          profile: studentProfiles,
+          name: user.name,
+          categoryCode: reservationCategories.code,
+          categoryName: reservationCategories.name,
+        })
+        .from(ranklistEntries)
+        .innerJoin(applications, eq(ranklistEntries.applicationId, applications.id))
+        .innerJoin(studentProfiles, eq(applications.studentId, studentProfiles.id))
+        .innerJoin(user, eq(studentProfiles.userId, user.id))
+        .leftJoin(
+          reservationCategories,
+          eq(studentProfiles.reservationCategoryId, reservationCategories.id),
+        )
+        .where(eq(ranklistEntries.academicYearId, year.id))
+        .orderBy(asc(ranklistEntries.rank)),
+      getQuotaConfig(ctx.db),
+      freeBedCountsByGender(ctx.db),
+    ]);
 
     const canPreview = ctx.roles.some((role) =>
       ["allocator", "administrator", "rector"].includes(role),
@@ -208,10 +318,11 @@ export const ranklistRouter = router({
       });
     }
 
-    return rows.map((row) => ({
+    const mapped = rows.map((row) => ({
       applicationId: row.application.id,
       rank: row.entry.rank,
       score: row.entry.score,
+      prioritySource: prioritySourceLabel(row.profile),
       published: row.entry.published,
       name: row.name,
       rollNumber: row.profile.rollNumber,
@@ -220,6 +331,19 @@ export const ranklistRouter = router({
       isDsy: row.profile.isDsy,
       gender: row.profile.gender,
       status: row.application.status,
+      categoryCode: row.categoryCode ?? "OPEN",
+      categoryName: row.categoryName ?? "Open",
     }));
+
+    const buckets = assignQuotaBuckets(mapped, freeBeds, quotaConfig);
+
+    return mapped.map((row) => {
+      const assignment = buckets.get(row.applicationId);
+      return {
+        ...row,
+        quotaBucket: assignment?.quotaBucket ?? row.categoryCode,
+        quotaPool: assignment?.quotaPool ?? (row.gender === "female" ? "Ladies" : "General"),
+      };
+    });
   }),
 });

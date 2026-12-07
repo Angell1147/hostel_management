@@ -182,3 +182,21 @@ export const messBills = pgTable(
   },
   (table) => [uniqueIndex("mess_bill_user_mess_month_uq").on(table.userId, table.messId, table.month)],
 );
+
+export const guestMeals = pgTable(
+  "guest_meal",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messId: uuid("mess_id")
+      .notNull()
+      .references(() => messes.id, { onDelete: "cascade" }),
+    meal: mealEnum("meal").notNull(),
+    guestName: text("guest_name").notNull(),
+    guestPhone: text("guest_phone"),
+    payerType: text("payer_type").notNull().default("outside"),
+    amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+    recordedById: text("recorded_by_id").references(() => user.id, { onDelete: "set null" }),
+    servedAt: timestamp("served_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("guest_meal_mess_served_idx").on(table.messId, table.servedAt)],
+);
