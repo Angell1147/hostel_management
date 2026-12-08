@@ -7,12 +7,17 @@ import { useLocale } from "@/lib/locale";
 
 export default function AppError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
   const { t } = useLocale();
+  // A full reload asks the server again (e.g. after a brief database failure
+  // on /dashboard). reset() alone re-renders the same failed server result,
+  // and router.refresh() + reset() left the page on "Loading page..." here.
+  function retry() {
+    window.location.reload();
+  }
 
   useEffect(() => {
     console.error(error);
@@ -27,7 +32,7 @@ export default function AppError({
         <CardContent className="space-y-4 text-sm">
           <p>{t("shared.errorBody")}</p>
           <div className="flex flex-wrap gap-3">
-            <Button onClick={reset}>{t("shared.retry")}</Button>
+            <Button onClick={retry}>{t("shared.retry")}</Button>
             <Link className="nb-btn nb-btn--secondary" href="/dashboard">
               {t("shared.backToDashboard")}
             </Link>

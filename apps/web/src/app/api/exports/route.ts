@@ -19,11 +19,6 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const type = searchParams.get("type");
   const dataset = searchParams.get("dataset");
-  const ctx = await createContext({ headers: request.headers });
-
-  if (!ctx.session) return problem("Sign in to download exports.", 401);
-
-  const caller = createCaller(ctx);
   const month = searchParams.get("month") ?? undefined;
   const hostelId = searchParams.get("hostelId") ?? undefined;
   const messId = searchParams.get("messId") ?? undefined;
@@ -31,6 +26,10 @@ export async function GET(request: Request) {
   const to = searchParams.get("to") ?? undefined;
 
   try {
+    const ctx = await createContext({ headers: request.headers });
+    if (!ctx.session) return problem("Sign in to download exports.", 401);
+    const caller = createCaller(ctx);
+
     if (type === "general" && isOneOf<GeneralDataset>(GENERAL_DATASETS, dataset)) {
       const file = await caller.exports.general({ dataset, hostelId, from, to });
       return download(file.filename, file.csv);

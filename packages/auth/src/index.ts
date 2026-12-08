@@ -26,6 +26,16 @@ export const auth = betterAuth({
   secret:
     process.env.BETTER_AUTH_SECRET ?? "dev-only-insecure-secret-change-me",
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  // better-auth logs a failed query as the whole drizzle error, whose text
+  // ends with the query params (session tokens, emails). Those would land in
+  // the Vercel logs on every database hiccup, so print the error chain
+  // without them.
+  logger: {
+    log(level, message, ...args) {
+      const write = level === "error" ? console.error : level === "warn" ? console.warn : console.log;
+      write(`[better-auth] ${level.toUpperCase()} ${message}`, ...args.map(withoutQueryParams));
+    },
+  },
   emailAndPassword: {
     enabled: true,
     // New signups must verify their email with a 6-digit code (D-123).
@@ -130,3 +140,19 @@ export {
 } from "./supabase-mail";
 
 export { isEmailSuppressed, withoutEmails } from "./mail-control";
+
+// Reads the session cookie without touching the database.
+export { getSessionCookie } from "better-auth/cookies";
+
+function withoutQueryParams(arg: unknown): unknown {
+  if (!(arg instanceof Error)) return arg;
+  const chain: string[] = [];
+  let current: unknown = arg;
+  for (let depth = 0; current instanceof Error && depth < 5; depth++) {
+    const code = (current as { code?: unknown }).code;
+    const text = current.message.split("\nparams:")[0];
+    chain.push(`${current.name}${typeof code === "string" ? ` [${code}]` : ""}: ${text}`);
+    current = current.cause;
+  }
+  return chain.join("\n  caused by ");
+}
