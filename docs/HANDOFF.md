@@ -2,7 +2,28 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-12-08** (live-site check and session lookup fix, after the UX consistency pass).
+> Last updated: **2026-12-09** (transaction fix, demo video and presentation deck).
+>
+> **▶ RESUME POINT (2026-12-09, transaction fix + demo video + deck):**
+> - **Transaction bug (fix uncommitted, 1 file).** With `max_pipeline: 0`, postgres.js 3.4.9 never hands a transaction a connection, so `sql.begin()` and every `db.transaction()` failed with `UNSAFE_TRANSACTION`. On the live site this breaks:
+>   - Accept offer, Verify payment, vacate
+>   - the mess scan and manual mark, the gate scan, nightly attendance save
+>   - creating a notice, complaint or listing, plus mess menu and slot edits
+>
+>   Fix: `packages/db/src/client.ts` replaces `client.begin` with `beginOnReservedConnection`. It runs on a `sql.reserve()` connection, keeps savepoints for nested transactions, raises an error when COMMIT turns into ROLLBACK, and does not release a connection that died. Checks: typecheck clean and a 7/7 stress test. The demo recording also ran it end to end: accept, verify, both scans, notice, complaint and listing. The full smoke regression was **not** run. **Owner to do:** review, commit and push it before any live demo.
+> - **Demo video.** `Hostel-Management-Demo.mp4` (7.4 min, 1080p) is in `/Users/angellgandhi/Desktop/mini_projects/hostel_management_presentation/`, outside the repo.
+>   - It runs 8 accounts in separate windows through 9 chapters: sign-in, allotment, fees, mess, outpass and gate, notices and complaints, marketplace, feedback, admin.
+>   - It was recorded against a local `next start` (with the fix) on the live Supabase DB; the address bar shows the live domain.
+>   - The recording scripts are in `source/` in that folder.
+> - **Deck.** `Hostel-Management-System.pptx` (18 slides, neobrutalist, video embedded on slide 16) and `Demo-Runsheet.md` (accounts, order of steps, pitfalls) are in the same folder.
+> - **Live DB side effects of the recording:**
+>   - The 2026-27 ranklist was regenerated and published on each run.
+>   - Mess-2 breakfast was moved during the mess chapter and restored to 07:30.
+>   - The demo student `demo.rohan_b26@it.vjti.ac.in` was deleted and recreated fresh afterwards (no application, password `ChangeMe123!`), along with the "Water supply off on Saturday" notice.
+>   - Staff accounts used: allocator, accounts, messstaff2, warden.c, watchman.c, admin, and the student testresidentc_b23.
+> - **Found, not fixed:**
+>   - Report figure `45-mess-scan-phone` shows "Sign in required"; a fresh capture is in `source/deck/img/45-mess-scan-live.jpg`.
+>   - The mess card has no copyable code, so the live counter needs a camera or Manual lookup.
 >
 > **▶ RESUME POINT (2026-12-08, live check + session lookup fix):** Checked https://hostel-management-fyp.vercel.app/ with the same Playwright scripts. It still runs `a6d42ce`: the UX pass is committed locally as `d34a408` but **not pushed**, so every old issue is still visible live, the Fee/Mess manager and Admin pages still take ~30 s (CSV prefetch), and 2 of 8 role sign-ins landed back on /login. Auth calls on the live site were otherwise fast (0/56 failures over 7 min of idle gaps, no stalls in 48 requests). **Root cause of the /login bounce and some "keeps loading" pages:** `packages/api/src/context.ts` turned *any* failed session lookup into "signed out". Reproduced with a TCP proxy between `next start` and the Supabase pooler that resets connections (one broken connection, database down, and Vercel-style freeze → sockets die → thaw). On reset connections postgres.js 3.4.9 sometimes rejects (ECONNRESET/EPIPE), sometimes **resolves an empty result**, and sometimes **never settles** (all three reproduced with the driver alone; 3.4.10 does not change this). The old code sent signed-in users to /login in every scenario. **Fix (uncommitted, 4 files):**
 > - `packages/api/src/context.ts`: retry an errored lookup (3 tries), time out a stuck one after 5 s, re-check once when "no session" comes back but a session cookie was sent, treat only better-auth's 401 as signed out, then throw a clean `Session lookup failed (<code>)` error (shown as the error card with Try again).
