@@ -13,8 +13,10 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { ExportLinks } from "@/components/export-links";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel, placeLabel } from "@/lib/labels";
 
 const TABS = [
   ["attendance", "sec.tabAttendance"],
@@ -106,7 +108,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
                 <option value="">{t("sec.allMyHostels")}</option>
                 {board.data?.hostels.map((hostel) => (
                   <option key={hostel.hostelId} value={hostel.hostelId}>
-                    {hostel.hostelCode} - {hostel.hostelName}
+                    {placeLabel(hostel.hostelName, hostel.hostelCode)}
                   </option>
                 ))}
               </select>
@@ -132,7 +134,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
               <div key={hostel.hostelId} className="space-y-2 border-2 border-nb-black bg-white p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold">
-                    {hostel.hostelCode} - {hostel.hostelName}
+                    {placeLabel(hostel.hostelName, hostel.hostelCode)}
                   </p>
                   <span className={hostel.marked ? "nb-tag nb-tag--green" : "nb-tag nb-tag--orange"}>
                     {hostel.marked ? t("sec.saved") : t("sec.notSaved")}
@@ -278,7 +280,7 @@ function OutpassTab() {
               })}
             </p>
           </div>
-          <span className={statusClass(pass.status)}>{pass.status}</span>
+          <span className={statusClass(pass.status)}>{enumLabel(t, pass.status)}</span>
         </div>
         {isOverdue ? (
           <p className="nb-alert">{t("sec.overdueHint")}</p>
@@ -419,7 +421,7 @@ function VisitorsTab() {
 }
 
 function StaffTab() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const list = trpc.security.staffLeave.list.useQuery({ status: "pending" }, { retry: false });
   const decide = trpc.security.staffLeave.decide.useMutation({
@@ -445,8 +447,8 @@ function StaffTab() {
                 <p className="text-xs text-muted-foreground">{request.userEmail}</p>
                 <p className="text-xs">
                   {t("sec.dateRange", {
-                    from: request.fromDate,
-                    to: request.toDate,
+                    from: formatDate(request.fromDate, locale),
+                    to: formatDate(request.toDate, locale),
                     level: request.level,
                   })}
                 </p>
@@ -454,7 +456,7 @@ function StaffTab() {
                   {request.reason ?? t("shared.noReason")}
                 </p>
               </div>
-              <span className={statusClass(request.status)}>{request.status}</span>
+              <span className={statusClass(request.status)}>{enumLabel(t, request.status)}</span>
             </div>
             <div className="flex gap-2">
               <Button
@@ -607,6 +609,10 @@ export default function SecurityPage() {
     return (
       <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>
     );
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !canView) {

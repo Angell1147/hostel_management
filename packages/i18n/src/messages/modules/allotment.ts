@@ -11,7 +11,7 @@ const en = {
   "apply.dashboard": "Dashboard",
   "apply.allocatorConsole": "Allocator console",
   "apply.structureManager": "Structure manager",
-  "apply.tag": "M1 - Allotment",
+  "apply.tag": "Allotment",
   "apply.title": "Hostel application",
   "apply.registration": "registration",
   "apply.open": "open",
@@ -23,6 +23,7 @@ const en = {
   "apply.reviewOffer": "Review offer",
   "apply.currentAllocation": "Current allocation",
   "apply.allocatedOn": "Allocated on {date}",
+  "apply.roomSettled": "You have a room for {year}, so there is nothing to apply for. Application, hostel preferences and room groups open again at the next allotment round.",
   "apply.studentProfile": "Student profile",
   "apply.profileLocked":
     "Your profile is locked after allocation. Contact the Rector to change details.",
@@ -55,11 +56,11 @@ const en = {
   "apply.saveGuardian": "Save guardian",
   "apply.documents": "Documents",
   "apply.documentsHint":
-    "Admission letter and marksheet are required before submitting. Paste a file URL for now.",
+    "Admission letter and marksheet are required before submitting. Add each as a link to the file (for example a Google Drive link that anyone with the link can view).",
   "apply.noDocuments": "No documents uploaded.",
   "apply.verified": "verified",
   "apply.pending": "pending",
-  "apply.openDocument": "open",
+  "apply.openDocument": "Open",
   "apply.remove": "remove",
   "apply.type": "Type",
   "apply.fileUrl": "File URL",
@@ -128,7 +129,7 @@ const en = {
   "offers.unauthorized":
     "Sign in with your student account to see allotment offers.",
   "offers.goToSignIn": "Go to sign in",
-  "offers.tag": "M1 - Allotment",
+  "offers.tag": "Allotment",
   "offers.title": "My offers",
   "offers.subtitle":
     "Accept before the expiry shown on the offer. Expired offers return you to the ranklist.",
@@ -157,7 +158,7 @@ const en = {
   "doc.vaultTag": "Document vault",
   "doc.title": "Personal & fee documents",
   "doc.subtitle":
-    "Fee proofs go to the Accountant. Personal documents go to the Rector.",
+    "Admission letter and marksheet go to the Allocator; other documents go to your block's Rector. Submit fee payment proof on the Fees page.",
   "doc.fees": "Fees",
   "doc.dashboard": "Dashboard",
   "doc.staffAccount": "Staff account",
@@ -203,7 +204,7 @@ const mr: Record<Key, string> = {
   "apply.dashboard": "डॅशबोर्ड",
   "apply.allocatorConsole": "वाटप कन्सोल",
   "apply.structureManager": "रचना व्यवस्थापक",
-  "apply.tag": "M1 - वाटप",
+  "apply.tag": "वाटप",
   "apply.title": "वसतिगृह अर्ज",
   "apply.registration": "नोंदणी",
   "apply.open": "सुरू",
@@ -215,6 +216,7 @@ const mr: Record<Key, string> = {
   "apply.reviewOffer": "ऑफर पहा",
   "apply.currentAllocation": "सध्याचे वाटप",
   "apply.allocatedOn": "{date} रोजी वाटप झाले",
+  "apply.roomSettled": "{year} साठी तुम्हाला खोली मिळाली आहे, त्यामुळे अर्ज करण्याची गरज नाही. अर्ज, वसतिगृह पसंती आणि खोली गट पुढील वाटप फेरीत पुन्हा उघडतील.",
   "apply.studentProfile": "विद्यार्थी प्रोफाइल",
   "apply.profileLocked":
     "वाटपानंतर तुमचे प्रोफाइल लॉक होते. तपशील बदलण्यासाठी रेक्टरशी संपर्क करा.",
@@ -247,7 +249,7 @@ const mr: Record<Key, string> = {
   "apply.saveGuardian": "पालक जतन करा",
   "apply.documents": "कागदपत्रे",
   "apply.documentsHint":
-    "सबमिट करण्यापूर्वी प्रवेश पत्र आणि गुणपत्रक आवश्यक आहेत. सध्या फाइल URL पेस्ट करा.",
+    "सबमिट करण्यापूर्वी प्रवेश पत्र आणि गुणपत्रक आवश्यक आहेत. प्रत्येक फाइलची लिंक जोडा (उदा. लिंक असलेल्या कोणालाही पाहता येईल अशी Google Drive लिंक).",
   "apply.noDocuments": "कोणतीही कागदपत्रे अपलोड केलेली नाहीत.",
   "apply.verified": "सत्यापित",
   "apply.pending": "प्रलंबित",
@@ -320,7 +322,7 @@ const mr: Record<Key, string> = {
   "offers.unauthorized":
     "वाटप ऑफर्स पाहण्यासाठी तुमच्या विद्यार्थी खात्याने साइन इन करा.",
   "offers.goToSignIn": "साइन इनकडे जा",
-  "offers.tag": "M1 - वाटप",
+  "offers.tag": "वाटप",
   "offers.title": "माझ्या ऑफर्स",
   "offers.subtitle":
     "ऑफरवर दर्शविलेल्या कालबाह्यतेपूर्वी स्वीकारा. कालबाह्य ऑफर्स तुम्हाला रँकलिस्टमध्ये परत पाठवतात.",
@@ -349,7 +351,7 @@ const mr: Record<Key, string> = {
   "doc.vaultTag": "कागदपत्र कोष",
   "doc.title": "वैयक्तिक आणि शुल्क कागदपत्रे",
   "doc.subtitle":
-    "शुल्क पुरावे लेखापालाकडे जातात. वैयक्तिक कागदपत्रे रेक्टरकडे जातात.",
+    "प्रवेश पत्र आणि गुणपत्रिका वाटप अधिकाऱ्याकडे जातात; इतर कागदपत्रे तुमच्या ब्लॉकच्या रेक्टरकडे जातात. शुल्क भरणा पुरावा शुल्क पृष्ठावर सादर करा.",
   "doc.fees": "शुल्क",
   "doc.dashboard": "डॅशबोर्ड",
   "doc.staffAccount": "कर्मचारी खाते",
@@ -393,7 +395,7 @@ const hi: Record<Key, string> = {
   "apply.dashboard": "डैशबोर्ड",
   "apply.allocatorConsole": "आवंटन कंसोल",
   "apply.structureManager": "संरचना प्रबंधक",
-  "apply.tag": "M1 - आवंटन",
+  "apply.tag": "आवंटन",
   "apply.title": "छात्रावास आवेदन",
   "apply.registration": "पंजीकरण",
   "apply.open": "खुला",
@@ -405,6 +407,7 @@ const hi: Record<Key, string> = {
   "apply.reviewOffer": "ऑफ़र देखें",
   "apply.currentAllocation": "वर्तमान आवंटन",
   "apply.allocatedOn": "{date} को आवंटित",
+  "apply.roomSettled": "{year} के लिए आपको कमरा मिल चुका है, इसलिए आवेदन की ज़रूरत नहीं है। आवेदन, छात्रावास वरीयताएँ और कमरा समूह अगले आवंटन दौर में फिर खुलेंगे।",
   "apply.studentProfile": "छात्र प्रोफ़ाइल",
   "apply.profileLocked":
     "आवंटन के बाद आपकी प्रोफ़ाइल लॉक हो जाती है। विवरण बदलने के लिए रेक्टर से संपर्क करें।",
@@ -437,7 +440,7 @@ const hi: Record<Key, string> = {
   "apply.saveGuardian": "अभिभावक सहेजें",
   "apply.documents": "दस्तावेज़",
   "apply.documentsHint":
-    "जमा करने से पहले प्रवेश पत्र और अंकतालिका आवश्यक हैं। अभी फ़ाइल URL पेस्ट करें।",
+    "जमा करने से पहले प्रवेश पत्र और अंकतालिका आवश्यक हैं। हर फ़ाइल का लिंक जोड़ें (जैसे ऐसा Google Drive लिंक जिसे लिंक वाला कोई भी देख सके)।",
   "apply.noDocuments": "कोई दस्तावेज़ अपलोड नहीं किए गए।",
   "apply.verified": "सत्यापित",
   "apply.pending": "लंबित",
@@ -510,7 +513,7 @@ const hi: Record<Key, string> = {
   "offers.unauthorized":
     "आवंटन ऑफ़र देखने के लिए अपने छात्र खाते से साइन इन करें।",
   "offers.goToSignIn": "साइन इन पर जाएँ",
-  "offers.tag": "M1 - आवंटन",
+  "offers.tag": "आवंटन",
   "offers.title": "मेरे ऑफ़र",
   "offers.subtitle":
     "ऑफ़र पर दिखाई गई समाप्ति से पहले स्वीकार करें। समाप्त ऑफ़र आपको रैंकलिस्ट में वापस भेज देते हैं।",
@@ -539,7 +542,7 @@ const hi: Record<Key, string> = {
   "doc.vaultTag": "दस्तावेज़ तिजोरी",
   "doc.title": "व्यक्तिगत और शुल्क दस्तावेज़",
   "doc.subtitle":
-    "शुल्क प्रमाण लेखाकार के पास जाते हैं। व्यक्तिगत दस्तावेज़ रेक्टर के पास जाते हैं।",
+    "प्रवेश पत्र और अंकतालिका आवंटन अधिकारी के पास जाते हैं; अन्य दस्तावेज़ आपके ब्लॉक के रेक्टर के पास जाते हैं। शुल्क भुगतान प्रमाण शुल्क पृष्ठ पर जमा करें।",
   "doc.fees": "शुल्क",
   "doc.dashboard": "डैशबोर्ड",
   "doc.staffAccount": "स्टाफ खाता",

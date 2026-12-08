@@ -6,7 +6,9 @@ import type { Html5Qrcode } from "html5-qrcode";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatMoney } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const QUEUE_KEY = "hostel.messScanQueue";
 const MEALS = ["breakfast", "lunch", "dinner"] as const;
@@ -126,9 +128,9 @@ export default function MessScanPage() {
     onSuccess: (created) => {
       setNotice(
         t("scan.guestRecorded", {
-          meal: created.meal,
+          meal: enumLabel(t, created.meal),
           name: created.guestName,
-          amount: created.amount,
+          amount: formatMoney(created.amount),
         }),
       );
       setScanError(null);
@@ -255,6 +257,10 @@ export default function MessScanPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-4xl px-6 py-12">{t("scan.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error) {
@@ -477,12 +483,12 @@ export default function MessScanPage() {
                       : "nb-tag nb-tag--red"
                 }
               >
-                {scanResult.status}
+                {enumLabel(t, scanResult.status)}
               </span>
             </div>
             <p className="font-bold">{scanResult.message}</p>
             <p className="capitalize text-muted-foreground">
-              {scanResult.meal} · {formatDateTime(scanResult.scannedAt, locale)}
+              {enumLabel(t, scanResult.meal)} · {formatDateTime(scanResult.scannedAt, locale)}
               {scanResult.mess ? ` · ${scanResult.mess.name}` : ""}
             </p>
             {scanResult.previousScanAt ? (
@@ -616,9 +622,9 @@ export default function MessScanPage() {
               {(guestMeals.data ?? []).slice(0, 5).map((row) => (
                 <div key={row.id} className="nb-row text-xs">
                   <span>
-                    <span className="font-bold">{row.guestName}</span> · {row.meal} ({row.payerType})
+                    <span className="font-bold">{row.guestName}</span> · {enumLabel(t, row.meal)} ({row.payerType})
                   </span>
-                  <span className="font-bold">₹{row.amount}</span>
+                  <span className="font-bold">{formatMoney(row.amount)}</span>
                 </div>
               ))}
             </div>

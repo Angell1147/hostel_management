@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
+import { placeLabel } from "@/lib/labels";
 
 function formatMoney(value: string | number) {
   return new Intl.NumberFormat("en-IN", {
@@ -112,7 +113,7 @@ export default function ReceiptPage() {
             <div className="nb-row border-0 border-b-2">
               <span>Hostel</span>
               <span className="font-bold">
-                {data.hostel.name} ({data.hostel.code})
+                {placeLabel(data.hostel.name, data.hostel.code)}
               </span>
             </div>
             <div className="nb-row border-0 border-b-2">

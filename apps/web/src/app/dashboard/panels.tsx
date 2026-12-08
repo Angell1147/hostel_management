@@ -4,6 +4,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@hostel/api";
 import type { Locale, MessageKey } from "@hostel/i18n";
 import { formatMoney, intlLocale } from "@/lib/format";
+import { enumLabel } from "@/lib/labels";
 
 type Dashboard = inferRouterOutputs<AppRouter>["dashboard"];
 type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -16,6 +17,7 @@ function formatDateTime(value: string | Date, locale: Locale) {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   });
 }
 
@@ -85,6 +87,17 @@ function Widget({
   );
 }
 
+// Stat captions follow the count: "1 leave pending", "3 leaves pending".
+// A KEY_one string is used when the count is 1 and one exists.
+function countLabel(t: Translate, key: MessageKey, count: unknown) {
+  if (count === 1) {
+    const oneKey = `${key}_one` as MessageKey;
+    const text = t(oneKey);
+    if (text !== oneKey) return text;
+  }
+  return t(key);
+}
+
 function Stat({ value, label, alert = false }: { value: ReactNode; label: string; alert?: boolean }) {
   return (
     <div className={`nb-stat ${alert ? "nb-stat--alert" : ""}`}>
@@ -118,7 +131,7 @@ function NoticesWidget({
   return (
     <Widget title={t("dash.noticesTitle")} href="/notices" openLabel={t("dash.openLink")}>
       <Stats>
-        <Stat value={notices.unread} label={t("dash.unread")} alert={notices.unread > 0} />
+        <Stat value={notices.unread} label={countLabel(t, "dash.unread", notices.unread)} alert={notices.unread > 0} />
       </Stats>
       {notices.latest.length === 0 ? (
         <Muted>{t("dash.noNotices")}</Muted>
@@ -181,15 +194,15 @@ function ComplaintsWidget({
     <Widget title={t("dash.complaintsTitle")} href="/complaints" openLabel={t("dash.openLink")}>
       <Muted>{scope}</Muted>
       <Stats>
-        <Stat value={complaints.open} label={t("dash.openLabel")} alert={complaints.open > 0} />
-        <Stat value={complaints.inProgress} label={t("dash.inProgress")} />
+        <Stat value={complaints.open} label={countLabel(t, "dash.openLabel", complaints.open)} alert={complaints.open > 0} />
+        <Stat value={complaints.inProgress} label={countLabel(t, "dash.inProgress", complaints.inProgress)} />
       </Stats>
       {complaints.latest.length > 0 ? (
         <ul className="space-y-2">
           {complaints.latest.map((complaint) => (
             <li key={complaint.id} className="nb-row items-start text-sm">
               <span>
-                <span className="nb-tag mr-2">{complaint.category}</span>
+                <span className="nb-tag mr-2">{enumLabel(t, complaint.category)}</span>
                 {complaint.body}
               </span>
               <span className="shrink-0 text-xs text-muted-foreground">
@@ -339,7 +352,7 @@ export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"
           </p>
         ) : null}
         <Stats>
-          <Stat value={mess.pendingLeaves} label={t("dash.leavesPending")} />
+          <Stat value={mess.pendingLeaves} label={countLabel(t, "dash.leavesPending", mess.pendingLeaves)} />
         </Stats>
         <Link className="nb-btn nb-btn--primary" href="/mess">
           {t("dash.showMessCard")}
@@ -363,7 +376,7 @@ export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"
           <Muted>{t("dash.noActiveOutpass")}</Muted>
         )}
         <Stats>
-          <Stat value={outpass.pending} label={t("dash.awaitingApproval")} />
+          <Stat value={outpass.pending} label={countLabel(t, "dash.awaitingApproval", outpass.pending)} />
         </Stats>
         {outpass.lastReturnAt ? (
           <Muted>
@@ -381,15 +394,18 @@ export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"
         ) : (
           <Muted>{t("dash.noFee")}</Muted>
         )}
-        <Muted>
-          {fee.windowOpen
-            ? fee.closesAt
-              ? t("dash.paymentWindowOpenCloses", {
-                  date: formatDate(fee.closesAt, locale),
-                })
-              : t("dash.paymentWindowOpen")
-            : t("dash.paymentWindowClosed")}
-        </Muted>
+        {/* The payment window only matters while something is still owed. */}
+        {fee.status !== "verified" ? (
+          <Muted>
+            {fee.windowOpen
+              ? fee.closesAt
+                ? t("dash.paymentWindowOpenCloses", {
+                    date: formatDate(fee.closesAt, locale),
+                  })
+                : t("dash.paymentWindowOpen")
+              : t("dash.paymentWindowClosed")}
+          </Muted>
+        ) : null}
       </Widget>
 
       <NoticesWidget notices={data.notices} t={t} locale={locale} />
@@ -397,7 +413,7 @@ export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"
       <Widget title={t("dash.complaintsTitle")} href="/complaints" openLabel={t("dash.openLink")}>
         <Muted>{t("dash.anonymousNote")}</Muted>
         <Stats>
-          <Stat value={complaints.openRequests} label={t("dash.openMaintenance")} />
+          <Stat value={complaints.openRequests} label={countLabel(t, "dash.openMaintenance", complaints.openRequests)} />
         </Stats>
       </Widget>
 
@@ -405,10 +421,10 @@ export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"
         <Stats>
           <Stat
             value={marketplace.unreadMessages}
-            label={t("dash.unreadMessages")}
+            label={countLabel(t, "dash.unreadMessages", marketplace.unreadMessages)}
             alert={marketplace.unreadMessages > 0}
           />
-          <Stat value={marketplace.activeListings} label={t("dash.myListings")} />
+          <Stat value={marketplace.activeListings} label={countLabel(t, "dash.myListings", marketplace.activeListings)} />
         </Stats>
         <Link className="nb-link text-sm" href="/marketplace/chats">
           {t("dash.openChats")}
@@ -426,13 +442,13 @@ export function WardenPanel({ data, t, locale }: PanelProps<Dashboard["warden"]>
         <Stats>
           <Stat
             value={data.outpass.pending}
-            label={t("dash.toApprove")}
+            label={countLabel(t, "dash.toApprove", data.outpass.pending)}
             alert={data.outpass.pending > 0}
           />
-          <Stat value={data.outpass.out} label={t("dash.outNow")} />
+          <Stat value={data.outpass.out} label={countLabel(t, "dash.outNow", data.outpass.out)} />
           <Stat
             value={data.outpass.overdue}
-            label={t("dash.overdue")}
+            label={countLabel(t, "dash.overdue", data.outpass.overdue)}
             alert={data.outpass.overdue > 0}
           />
         </Stats>
@@ -463,10 +479,10 @@ export function RectorPanel({ data, t, locale }: PanelProps<Dashboard["rector"]>
       <AttendanceWidget attendance={data.attendance} t={t} />
       <Widget title={t("dash.staffOnLeave")} href="/staff" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.staffLeave.onLeaveToday.length} label={t("dash.onLeaveToday")} />
+          <Stat value={data.staffLeave.onLeaveToday.length} label={countLabel(t, "dash.onLeaveToday", data.staffLeave.onLeaveToday.length)} />
           <Stat
             value={data.staffLeave.pending}
-            label={t("dash.toDecide")}
+            label={countLabel(t, "dash.toDecide", data.staffLeave.pending)}
             alert={data.staffLeave.pending > 0}
           />
         </Stats>
@@ -502,12 +518,12 @@ export function MessManagerPanel({
         paper
       >
         <Stats>
-          <Stat value={data.scansToday} label={t("dash.mealsServed")} />
-          <Stat value={data.absentToday} label={t("dash.onLeaveToday")} />
-          <Stat value={data.subscribers} label={t("dash.subscribers")} />
+          <Stat value={data.scansToday} label={countLabel(t, "dash.mealsServed", data.scansToday)} />
+          <Stat value={data.absentToday} label={countLabel(t, "dash.onLeaveToday", data.absentToday)} />
+          <Stat value={data.subscribers} label={countLabel(t, "dash.subscribers", data.subscribers)} />
           <Stat
             value={data.pendingLeaves}
-            label={t("dash.leavesToDecide")}
+            label={countLabel(t, "dash.leavesToDecide", data.pendingLeaves)}
             alert={data.pendingLeaves > 0}
           />
         </Stats>
@@ -565,7 +581,7 @@ export function MessStaffPanel({ data, t }: PanelProps<Dashboard["messStaff"]>) 
             : t("dash.noMealWindow")}
         </p>
         <Stats>
-          <Stat value={data.scansToday} label={t("dash.mealsServedToday")} />
+          <Stat value={data.scansToday} label={countLabel(t, "dash.mealsServedToday", data.scansToday)} />
         </Stats>
         <ul className="space-y-1 text-xs">
           {data.slots.map((slot) => (
@@ -597,12 +613,12 @@ export function WatchmanPanel({
       >
         <Muted>{t("dash.zones", { zones: data.zones.map((zone) => zone.name).join(", ") })}</Muted>
         <Stats>
-          <Stat value={data.gate.outToday} label={t("dash.wentOut")} />
-          <Stat value={data.gate.inToday} label={t("dash.cameIn")} />
-          <Stat value={data.outNow.out} label={t("dash.stillOut")} />
+          <Stat value={data.gate.outToday} label={countLabel(t, "dash.wentOut", data.gate.outToday)} />
+          <Stat value={data.gate.inToday} label={countLabel(t, "dash.cameIn", data.gate.inToday)} />
+          <Stat value={data.outNow.out} label={countLabel(t, "dash.stillOut", data.outNow.out)} />
           <Stat
             value={data.outNow.overdue}
-            label={t("dash.overdue")}
+            label={countLabel(t, "dash.overdue", data.outNow.overdue)}
             alert={data.outNow.overdue > 0}
           />
         </Stats>
@@ -614,7 +630,7 @@ export function WatchmanPanel({
                   <span
                     className={`nb-tag mr-2 ${row.direction === "in" ? "nb-tag--green" : "nb-tag--yellow"}`}
                   >
-                    {row.direction}
+                    {enumLabel(t, row.direction)}
                   </span>
                   {row.studentName}{" "}
                   <span className="text-muted-foreground">{row.hostelCode}</span>
@@ -629,10 +645,10 @@ export function WatchmanPanel({
         <Stats>
           <Stat
             value={data.visitors.insideCount}
-            label={t("dash.insideNow")}
+            label={countLabel(t, "dash.insideNow", data.visitors.insideCount)}
             alert={data.visitors.insideCount > 0}
           />
-          <Stat value={data.visitors.today} label={t("dash.today")} />
+          <Stat value={data.visitors.today} label={countLabel(t, "dash.today", data.visitors.today)} />
         </Stats>
         {data.visitors.inside.length > 0 ? (
           <ul className="space-y-2">
@@ -668,18 +684,18 @@ export function AllocatorPanel({
         paper
       >
         <Stats>
-          <Stat value={data.toVerify} label={t("dash.toVerify")} alert={data.toVerify > 0} />
-          <Stat value={data.ranklist.verified} label={t("dash.verified")} />
-          <Stat value={data.ranklist.generated} label={t("dash.ranked")} />
-          <Stat value={data.ranklist.published} label={t("dash.published")} />
+          <Stat value={data.toVerify} label={countLabel(t, "dash.toVerify", data.toVerify)} alert={data.toVerify > 0} />
+          <Stat value={data.ranklist.verified} label={countLabel(t, "dash.verified", data.ranklist.verified)} />
+          <Stat value={data.ranklist.generated} label={countLabel(t, "dash.ranked", data.ranklist.generated)} />
+          <Stat value={data.ranklist.published} label={countLabel(t, "dash.published", data.ranklist.published)} />
         </Stats>
       </Widget>
       <Widget title={t("dash.offers")} href="/allocator" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.offers.pending} label={t("dash.pending")} />
+          <Stat value={data.offers.pending} label={countLabel(t, "dash.pending", data.offers.pending)} />
           <Stat
             value={data.offers.expiringSoon}
-            label={t("dash.expire24")}
+            label={countLabel(t, "dash.expire24", data.offers.expiringSoon)}
             alert={data.offers.expiringSoon > 0}
           />
         </Stats>
@@ -729,10 +745,10 @@ export function AccountantPanel({
         <Stats>
           <Stat
             value={data.queue.submitted}
-            label={t("dash.paymentsToVerify")}
+            label={countLabel(t, "dash.paymentsToVerify", data.queue.submitted)}
             alert={data.queue.submitted > 0}
           />
-          <Stat value={data.feeProofsToVerify} label={t("dash.feeProofsToVerify")} />
+          <Stat value={data.feeProofsToVerify} label={countLabel(t, "dash.feeProofsToVerify", data.feeProofsToVerify)} />
         </Stats>
         {data.queue.oldest.length > 0 ? (
           <ul className="space-y-2">
@@ -770,7 +786,7 @@ export function AccountantPanel({
       </Widget>
       <Widget title={t("dash.receipts")} href="/fees/manage" openLabel={t("dash.openLink")}>
         <Stats>
-          <Stat value={data.receipts.thisYear} label={t("dash.issuedThisYear")} />
+          <Stat value={data.receipts.thisYear} label={countLabel(t, "dash.issuedThisYear", data.receipts.thisYear)} />
         </Stats>
         {data.receipts.latest.length > 0 ? (
           <ul className="space-y-2">
@@ -802,28 +818,28 @@ export function AdminPanel({ data, t, locale }: PanelProps<Dashboard["admin"]>) 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat
             value={counts.applicationsToVerify}
-            label={t("dash.applicationsToVerify")}
+            label={countLabel(t, "dash.applicationsToVerify", counts.applicationsToVerify)}
             alert={counts.applicationsToVerify > 0}
           />
-          <Stat value={counts.pendingOffers} label={t("dash.pendingOffers")} />
+          <Stat value={counts.pendingOffers} label={countLabel(t, "dash.pendingOffers", counts.pendingOffers)} />
           <Stat
             value={counts.feePaymentsToVerify}
-            label={t("dash.feePaymentsToVerify")}
+            label={countLabel(t, "dash.feePaymentsToVerify", counts.feePaymentsToVerify)}
             alert={counts.feePaymentsToVerify > 0}
           />
           <Stat
             value={counts.openComplaints}
-            label={t("dash.openComplaints")}
+            label={countLabel(t, "dash.openComplaints", counts.openComplaints)}
             alert={counts.openComplaints > 0}
           />
-          <Stat value={counts.pendingOutpasses} label={t("dash.outpassesToApprove")} />
+          <Stat value={counts.pendingOutpasses} label={countLabel(t, "dash.outpassesToApprove", counts.pendingOutpasses)} />
           <Stat
             value={counts.overdueOutpasses}
-            label={t("dash.overdueReturns")}
+            label={countLabel(t, "dash.overdueReturns", counts.overdueOutpasses)}
             alert={counts.overdueOutpasses > 0}
           />
-          <Stat value={counts.pendingStaffLeave} label={t("dash.staffLeavePending")} />
-          <Stat value={counts.disabledAccounts} label={t("dash.disabledAccounts")} />
+          <Stat value={counts.pendingStaffLeave} label={countLabel(t, "dash.staffLeavePending", counts.pendingStaffLeave)} />
+          <Stat value={counts.disabledAccounts} label={countLabel(t, "dash.disabledAccounts", counts.disabledAccounts)} />
         </div>
       </Widget>
       <Widget title={t("dash.occupancy")} href="/structure" openLabel={t("dash.openLink")}>

@@ -14,6 +14,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDate } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
 
 const VIEW_ROLES = ["mess_manager", "rector", "administrator"];
 type Target = "mess" | "hostel_service";
@@ -62,6 +63,10 @@ export default function FeedbackPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-6xl px-6 py-12">{t("feedback.loading")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error) {

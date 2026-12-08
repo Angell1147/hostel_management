@@ -16,6 +16,7 @@ import { ListingImageEditor } from "@/components/listing-image-editor";
 import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
+import { LoadError, isSignedOut } from "@/components/load-error";
 
 const CATEGORIES = ["furniture", "electronics", "books", "other"] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -48,6 +49,10 @@ export default function NewListingPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-3xl px-6 py-12">{t("shared.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !isStudent) {

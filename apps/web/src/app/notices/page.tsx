@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const MANAGE_ROLES = ["administrator", "rector", "warden", "mess_manager"];
 
@@ -26,12 +28,16 @@ export default function NoticesPage() {
     onSuccess: () => {
       utils.notices.list.invalidate();
       utils.notices.unreadCount.invalidate();
+      // markAllRead also clears notice notifications; refresh the bell now.
+      utils.notifications.unreadCount.invalidate();
     },
   });
   const autoMarked = useRef(false);
 
+  // Opening /notices reads them all. Run once per visit even when no notice is
+  // unread, so bell notifications left unread from before stay in step.
   useEffect(() => {
-    if (!autoMarked.current && unread.data && unread.data > 0) {
+    if (!autoMarked.current && unread.data !== undefined) {
       autoMarked.current = true;
       markAll.mutate();
     }
@@ -42,6 +48,18 @@ export default function NoticesPage() {
 
   if (me.isLoading || list.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("notices.loading")}</main>;
+  }
+
+  const loadError = me.error ?? list.error;
+  if (loadError && !isSignedOut(loadError)) {
+    return (
+      <LoadError
+        onRetry={() => {
+          void me.refetch();
+          void list.refetch();
+        }}
+      />
+    );
   }
 
   if (me.error || list.error) {
@@ -107,11 +125,18 @@ export default function NoticesPage() {
       ) : null}
 
       {list.data?.map((notice) => (
-        <Card key={notice.id} className={notice.pinned ? "nb-card--paper" : undefined}>
+        <Card
+          key={notice.id}
+          id={`notice-${notice.id}`}
+          className={`scroll-mt-6 ${notice.pinned ? "nb-card--paper" : ""}`}
+        >
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
-              <span className={categoryClass(notice.category)}>{notice.category}</span>
-              <span className="nb-tag">{notice.scope}</span>
+              <span className={categoryClass(notice.category)}>{enumLabel(t, notice.category)}</span>
+              {/* Scope "mess" + category "mess" read as "MESS MESS"; show scope only when it adds something. */}
+              {notice.scope !== notice.category ? (
+                <span className="nb-tag">{enumLabel(t, notice.scope)}</span>
+              ) : null}
               {notice.pinned ? (
                 <span className="nb-tag nb-tag--yellow">{t("notices.pinned")}</span>
               ) : null}

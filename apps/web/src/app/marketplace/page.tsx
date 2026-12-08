@@ -15,6 +15,8 @@ import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatMoney } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel, placeLabel } from "@/lib/labels";
 
 const CATEGORIES = ["furniture", "electronics", "books", "other"] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -66,6 +68,10 @@ export default function MarketplacePage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-6xl px-6 py-12">{t("market.loading")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error) {
@@ -172,7 +178,7 @@ export default function MarketplacePage() {
               <option value="">{t("market.allBlocks")}</option>
               {hostels.data?.map((hostel) => (
                 <option key={hostel.id} value={hostel.id}>
-                  {hostel.code} - {hostel.name}
+                  {placeLabel(hostel.name, hostel.code)}
                 </option>
               ))}
             </select>
@@ -249,7 +255,7 @@ export default function MarketplacePage() {
               )}
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{row.status}</span>
+                  <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{enumLabel(t, row.status)}</span>
                   <span className="nb-tag">{categoryLabel(row.category)}</span>
                   {row.isMine ? (
                     <span className="nb-tag nb-tag--yellow">{t("market.mine")}</span>

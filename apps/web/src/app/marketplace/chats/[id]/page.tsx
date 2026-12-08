@@ -16,6 +16,7 @@ import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
 
 export default function MarketplaceChatPage() {
   const { t, locale } = useLocale();
@@ -67,6 +68,10 @@ export default function MarketplaceChatPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-4xl px-6 py-12">{t("chat.loading")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !isStudent) {

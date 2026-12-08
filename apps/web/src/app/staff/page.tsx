@@ -13,6 +13,9 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
+import { formatDate } from "@/lib/format";
 
 function todayClient() {
   return new Date().toLocaleDateString("en-CA");
@@ -25,7 +28,7 @@ function statusClass(status: string) {
 }
 
 export default function StaffLeavePage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
@@ -66,6 +69,10 @@ export default function StaffLeavePage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !isStaff) {
@@ -187,8 +194,8 @@ export default function StaffLeavePage() {
               <div>
                 <p className="font-bold">
                   {t("staff.dateLevel", {
-                    from: request.fromDate,
-                    to: request.toDate,
+                    from: formatDate(request.fromDate, locale),
+                    to: formatDate(request.toDate, locale),
                     level: request.level,
                   })}
                 </p>
@@ -196,7 +203,7 @@ export default function StaffLeavePage() {
                   {request.reason ?? t("shared.noReason")}
                 </p>
               </div>
-              <span className={statusClass(request.status)}>{request.status}</span>
+              <span className={statusClass(request.status)}>{enumLabel(t, request.status)}</span>
             </div>
           ))}
         </CardContent>
@@ -221,8 +228,8 @@ export default function StaffLeavePage() {
                     <p className="text-xs text-muted-foreground">{request.userEmail}</p>
                     <p className="text-xs">
                       {t("staff.dateLevel", {
-                        from: request.fromDate,
-                        to: request.toDate,
+                        from: formatDate(request.fromDate, locale),
+                        to: formatDate(request.toDate, locale),
                         level: request.level,
                       })}
                     </p>
@@ -230,7 +237,7 @@ export default function StaffLeavePage() {
                       {request.reason ?? t("shared.noReason")}
                     </p>
                   </div>
-                  <span className={statusClass(request.status)}>{request.status}</span>
+                  <span className={statusClass(request.status)}>{enumLabel(t, request.status)}</span>
                 </div>
                 <div className="flex gap-2">
                   <Button

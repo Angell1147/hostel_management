@@ -120,6 +120,11 @@ async function noticeAudience(db: Database, notice: typeof notices.$inferSelect)
   return [];
 }
 
+/** Deep link to one notice card on /notices (the card carries this id). */
+export function noticeLink(noticeId: string) {
+  return `/notices#notice-${noticeId}`;
+}
+
 export async function notifyNotice(
   db: Database,
   notice: typeof notices.$inferSelect,
@@ -130,7 +135,7 @@ export async function notifyNotice(
     category: "notice",
     title: kind === "new" ? `New notice: ${notice.title}` : `Notice updated: ${notice.title}`,
     body: notice.body.slice(0, 160),
-    link: "/notices",
+    link: noticeLink(notice.id),
   });
   await db.update(notices).set({ notifiedAt: new Date() }).where(eq(notices.id, notice.id));
 }

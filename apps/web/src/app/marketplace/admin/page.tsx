@@ -6,6 +6,8 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const STATUS_CLASS: Record<string, string> = {
   available: "nb-tag nb-tag--green",
@@ -42,6 +44,10 @@ export default function MarketplaceAdminPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !isAdmin) {
@@ -114,7 +120,7 @@ export default function MarketplaceAdminPage() {
             )}
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{row.status}</span>
+                <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{enumLabel(t, row.status)}</span>
                 <span className="nb-tag">{categoryLabel(row.category)}</span>
                 {row.expired ? (
                   <span className="nb-tag nb-tag--red">{t("listing.expired")}</span>

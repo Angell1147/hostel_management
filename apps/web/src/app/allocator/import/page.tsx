@@ -14,6 +14,7 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
+import { LoadError, isSignedOut } from "@/components/load-error";
 
 const TEMPLATE =
   "name,email,rollNumber,branch,admissionYear,studyYear,isDsy,gender,hostelCode,roomNumber,bedLabel,phone,password,startDate\n" +
@@ -222,6 +223,10 @@ export default function ResidentImportPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("import.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !canManage) {

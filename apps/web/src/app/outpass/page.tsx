@@ -15,6 +15,7 @@ import { QrImage } from "@/components/qr-image";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { enumLabel, placeLabel } from "@/lib/labels";
 
 const STATUS_CLASS: Record<string, string> = {
   pending: "nb-tag nb-tag--yellow",
@@ -164,10 +165,10 @@ export default function OutpassPage() {
           </CardHeader>
           <CardContent className="text-sm">
             <p className="font-bold">
-              {data.hostel ? `${data.hostel.hostelCode} - ${data.hostel.hostelName}` : t("pass.noActiveAllocation")}
+              {data.hostel ? placeLabel(data.hostel.hostelName, data.hostel.hostelCode) : t("pass.noActiveAllocation")}
             </p>
             <p className="text-muted-foreground">
-              {data.active ? t("pass.activePass", { status: data.active.status }) : t("pass.noActiveOutpass")}
+              {data.active ? t("pass.activePass", { status: enumLabel(t, data.active.status) }) : t("pass.noActiveOutpass")}
             </p>
           </CardContent>
         </Card>
@@ -281,7 +282,7 @@ export default function OutpassPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={statusClass(pass.status)}>{pass.status}</span>
+                      <span className={statusClass(pass.status)}>{enumLabel(t, pass.status)}</span>
                       <span className="text-sm font-bold">{pass.destination}</span>
                     </div>
                     <p className="text-sm">{pass.reason}</p>
@@ -307,19 +308,25 @@ export default function OutpassPage() {
                   {pass.qrToken ? (
                     <div className="flex flex-col items-center gap-2">
                       <QrImage value={pass.qrToken} size={170} label={t("pass.qrLabel")} />
-                      <p className="max-w-44 break-all text-center text-[10px] text-muted-foreground">
-                        {pass.qrToken}
-                      </p>
+                      {/* Fallback for a broken camera at the gate; hidden by default. */}
+                      <details className="max-w-44 text-center text-xs">
+                        <summary className="cursor-pointer font-bold">{t("pass.showCode")}</summary>
+                        <p className="mt-1 select-all break-all text-[10px] text-muted-foreground">
+                          {pass.qrToken}
+                        </p>
+                      </details>
                     </div>
-                  ) : (
+                  ) : pass.status === "pending" ? (
                     <p className="text-xs text-muted-foreground">{t("pass.qrAfterApproval")}</p>
-                  )}
+                  ) : null}
                 </div>
                 {pass.gates.length > 0 ? (
                   <ul className="mt-3 space-y-1 border-t-2 border-nb-black pt-2 text-xs">
-                    {pass.gates.map((gate) => (
+                    {[...pass.gates]
+                      .sort((a, b) => new Date(a.scannedAt).getTime() - new Date(b.scannedAt).getTime())
+                      .map((gate) => (
                       <li key={gate.id} className="flex justify-between gap-2">
-                        <span className="font-bold uppercase">{gate.direction}</span>
+                        <span className="font-bold uppercase">{enumLabel(t, gate.direction)}</span>
                         <span className="text-muted-foreground">
                           {formatDateTime(gate.scannedAt, locale, true)}
                         </span>

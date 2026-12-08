@@ -101,7 +101,7 @@ export default async function DashboardPage({
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <p className="nb-tag nb-tag--yellow">{t("dashboardSubtitle")}</p>
+          <p className="nb-tag nb-tag--yellow">{t("vjtiHostel")}</p>
           <h1 className="text-3xl font-bold tracking-tight">
             {t("welcome")}, {me.user.name}
           </h1>

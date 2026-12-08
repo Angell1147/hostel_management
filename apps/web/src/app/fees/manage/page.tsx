@@ -15,6 +15,9 @@ import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
 import { ExportLinks } from "@/components/export-links";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel, placeLabel } from "@/lib/labels";
+import { hasStudentRole } from "@/lib/roles";
 
 const STATUS_CLASS: Record<string, string> = {
   unpaid: "nb-tag nb-tag--orange",
@@ -40,14 +43,24 @@ export default function FeeManagerPage() {
   const structures = trpc.fees.structures.useQuery(undefined, { retry: false });
   const assignments = trpc.fees.assignments.useQuery({}, { retry: false });
   const payments = trpc.fees.payments.useQuery({}, { retry: false });
-  const documents = trpc.fees.documentsQueue.useQuery(
-    { scope: "all" },
-    { retry: false },
-  );
   const hostels = trpc.hostels.list.useQuery(undefined, { retry: false });
   const categories = trpc.fees.categories.useQuery(undefined, { retry: false });
   const roles = me.data?.assignments.map((assignment) => assignment.role) ?? [];
   const isAdmin = roles.includes("administrator");
+  // Show only the documents this user verifies: fee proofs for the Accountant,
+  // personal documents for the Rector, everything for the Administrator (or a
+  // user holding both roles). Otherwise the Accountant saw Rector-only rows
+  // counted as "awaiting action" with no way to act on them.
+  const documentScope =
+    isAdmin || (roles.includes("accountant") && roles.includes("rector"))
+      ? "all"
+      : roles.includes("rector")
+        ? "other"
+        : "fee";
+  const documents = trpc.fees.documentsQueue.useQuery(
+    { scope: documentScope },
+    { retry: false, enabled: me.isSuccess },
+  );
   const settings = trpc.settings.get.useQuery(undefined, {
     enabled: isAdmin,
     retry: false,
@@ -145,6 +158,10 @@ export default function FeeManagerPage() {
     );
   }
 
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
+  }
+
   if (me.error) {
     return (
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
@@ -209,15 +226,18 @@ export default function FeeManagerPage() {
               documents: pendingDocuments.length,
             })}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link className="nb-btn nb-btn--secondary" href="/fees">
-            {t("feesManage.myFees")}
-          </Link>
-          <Link className="nb-btn nb-btn--ghost" href="/dashboard">
-            {t("feesManage.dashboard")}
+          <Link className="nb-link text-sm" href="/dashboard">
+            {t("shared.backToDashboard")}
           </Link>
         </div>
+        {/* Only staff who are also students have a fee account of their own. */}
+        {hasStudentRole(roles) ? (
+          <div className="flex flex-wrap gap-2">
+            <Link className="nb-btn nb-btn--secondary" href="/fees">
+              {t("feesManage.myFees")}
+            </Link>
+          </div>
+        ) : null}
       </header>
 
       {message ? (
@@ -291,7 +311,7 @@ export default function FeeManagerPage() {
                   <option value="">{t("feesManage.selectHostel")}</option>
                   {(hostels.data ?? []).map((hostel) => (
                     <option key={hostel.id} value={hostel.id}>
-                      {hostel.code} - {hostel.name}
+                      {placeLabel(hostel.name, hostel.code)}
                     </option>
                   ))}
                 </select>
@@ -431,7 +451,7 @@ export default function FeeManagerPage() {
                   {formatMoney(assignment.amount)}
                 </p>
                 <span className={statusClass(assignment.status)}>
-                  {assignment.status}
+                  {enumLabel(t, assignment.status)}
                 </span>
               </div>
               {canManage ? (
@@ -487,7 +507,7 @@ export default function FeeManagerPage() {
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className={statusClass(payment.status)}>
-                    {payment.status}
+                    {enumLabel(t, payment.status)}
                   </span>
                   {payment.transactionRef ? (
                     <span>
@@ -584,7 +604,7 @@ export default function FeeManagerPage() {
                     {document.rollNumber} · {document.studentName}
                   </p>
                   <p className="text-xs font-medium text-muted-foreground">
-                    {document.type.replaceAll("_", " ")} ·{" "}
+                    {enumLabel(t, document.type)} ·{" "}
                     {formatDate(document.createdAt, locale)}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs">

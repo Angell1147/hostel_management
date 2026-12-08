@@ -15,6 +15,8 @@ import {
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { placeLabel } from "@/lib/labels";
 
 function todayClient() {
   return new Date().toLocaleDateString("en-CA");
@@ -193,7 +195,7 @@ function VisitorDesk() {
             >
               {zones.data?.map((zone) => (
                 <option key={zone.id} value={zone.id}>
-                  {zone.code} - {zone.name}
+                  {placeLabel(zone.name, zone.code)}
                 </option>
               ))}
             </select>
@@ -412,6 +414,10 @@ export default function GatePage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("shared.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !canView) {

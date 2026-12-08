@@ -36,7 +36,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang={locale}>
-      <body className={`${spaceGrotesk.variable} ${notoSansDevanagari.variable} min-h-screen`}>
+      {/* pb-20 keeps the last row of every page clear of the floating notification bell. */}
+      <body className={`${spaceGrotesk.variable} ${notoSansDevanagari.variable} min-h-screen pb-20`}>
         <Providers>
           {children}
           <NotificationBell />

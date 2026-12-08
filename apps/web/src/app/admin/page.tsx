@@ -65,9 +65,16 @@ export default function AdminHomePage() {
               </CardHeader>
               <CardContent className="space-y-4 text-sm">
                 <p className="text-muted-foreground">{tool.detail}</p>
-                <Link className="nb-btn nb-btn--primary nb-btn--sm" href={tool.href}>
-                  {tool.action ?? t("admin.open")}
-                </Link>
+                {/* CSV downloads use a plain <a> so production prefetch doesn't build them on every visit. */}
+                {tool.href.startsWith("/api/") ? (
+                  <a className="nb-btn nb-btn--primary nb-btn--sm" href={tool.href} download>
+                    {tool.action ?? t("admin.open")}
+                  </a>
+                ) : (
+                  <Link className="nb-btn nb-btn--primary nb-btn--sm" href={tool.href}>
+                    {tool.action ?? t("admin.open")}
+                  </Link>
+                )}
               </CardContent>
             </Card>
           ))}

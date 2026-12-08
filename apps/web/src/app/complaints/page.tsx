@@ -11,13 +11,12 @@ import {
   Input,
   Label,
 } from "@hostel/ui";
-import {
-  AttachmentEditor,
-  type AttachmentDraft,
-} from "@/components/attachment-editor";
+import { AttachmentEditor, type AttachmentDraft, toAttachmentInput } from "@/components/attachment-editor";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const CATEGORIES = ["mess", "hygiene", "discipline", "maintenance", "other"] as const;
 const STATUSES = ["open", "in_progress", "resolved", "closed", "spam"] as const;
@@ -131,6 +130,10 @@ export default function ComplaintsPage() {
     return <main className="mx-auto max-w-6xl px-6 py-12">{t("complaints.loading")}</main>;
   }
 
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
+  }
+
   if (me.error) {
     return (
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
@@ -156,10 +159,7 @@ export default function ComplaintsPage() {
       deviceId: deviceId || undefined,
       attachments: attachments
         .filter((attachment) => attachment.fileUrl.trim())
-        .map((attachment) => ({
-          ...attachment,
-          sizeBytes: Math.max(1, attachment.sizeBytes),
-        })),
+        .map(toAttachmentInput),
     });
   }
 
@@ -219,7 +219,7 @@ export default function ComplaintsPage() {
                 >
                   {CATEGORIES.map((option) => (
                     <option key={option} value={option}>
-                      {option}
+                      {enumLabel(t, option)}
                     </option>
                   ))}
                 </select>
@@ -292,9 +292,9 @@ export default function ComplaintsPage() {
             <div className="space-y-3 border-2 border-nb-black bg-white p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={STATUS_CLASS[tracked.status] ?? "nb-tag"}>
-                  {tracked.status}
+                  {enumLabel(t, tracked.status)}
                 </span>
-                <span className="nb-tag">{tracked.category}</span>
+                <span className="nb-tag">{enumLabel(t, tracked.category)}</span>
                 {tracked.roomNumber ? (
                   <span className="nb-tag nb-tag--orange">
                     {tracked.hostelCode}-{tracked.roomNumber}
@@ -369,7 +369,7 @@ export default function ComplaintsPage() {
                   <option value="">{t("shared.all")}</option>
                   {CATEGORIES.map((option) => (
                     <option key={option} value={option}>
-                      {option}
+                      {enumLabel(t, option)}
                     </option>
                   ))}
                 </select>
@@ -385,7 +385,7 @@ export default function ComplaintsPage() {
                   <option value="">{t("shared.all")}</option>
                   {STATUSES.map((option) => (
                     <option key={option} value={option}>
-                      {option}
+                      {enumLabel(t, option)}
                     </option>
                   ))}
                 </select>
@@ -425,9 +425,9 @@ export default function ComplaintsPage() {
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={STATUS_CLASS[complaint.status] ?? "nb-tag"}>
-                        {complaint.status}
+                        {enumLabel(t, complaint.status)}
                       </span>
-                      <span className="nb-tag">{complaint.category}</span>
+                      <span className="nb-tag">{enumLabel(t, complaint.category)}</span>
                       {complaint.identified ? (
                         <span className="nb-tag nb-tag--orange">
                           {t("complaints.identified")}
@@ -457,9 +457,9 @@ export default function ComplaintsPage() {
                   <>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={STATUS_CLASS[selected.status] ?? "nb-tag"}>
-                        {selected.status}
+                        {enumLabel(t, selected.status)}
                       </span>
-                      <span className="nb-tag">{selected.category}</span>
+                      <span className="nb-tag">{enumLabel(t, selected.category)}</span>
                       {selected.identified ? (
                         <span className="nb-tag nb-tag--orange">
                           {selected.authorName
@@ -543,7 +543,7 @@ export default function ComplaintsPage() {
                         >
                           {STATUSES.map((option) => (
                             <option key={option} value={option}>
-                              {option}
+                              {enumLabel(t, option)}
                             </option>
                           ))}
                         </select>

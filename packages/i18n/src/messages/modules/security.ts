@@ -1,5 +1,5 @@
 const en = {
-  "sec.tag": "M4 - Security",
+  "sec.tag": "Security",
   "sec.title": "Security desk",
   "sec.subtitle":
     "Nightly attendance, outpass approvals, visitor records, staff leave and delegation.",
@@ -69,7 +69,7 @@ const en = {
   "sec.myDelegations": "My delegations",
   "sec.noDelegations": "No delegations.",
 
-  "pass.tag": "M4 - Security",
+  "pass.tag": "Security",
   "pass.title": "Outpass & gate pass",
   "pass.subtitle":
     "Request a leave pass, show the signed QR at the gate, and return with the same code.",
@@ -111,8 +111,9 @@ const en = {
   "pass.remark": "Remark: {remark}",
   "pass.qrLabel": "Outpass QR",
   "pass.qrAfterApproval": "QR appears after approval.",
+  "pass.showCode": "Can't scan? Show code",
 
-  "gate.tag": "M4 - Security",
+  "gate.tag": "Security",
   "gate.title": "Gate desk",
   "gate.subtitle": "Scan outpass QR codes, log visitors and review gate movements.",
   "gate.myStaffLeave": "My staff leave",
@@ -122,13 +123,13 @@ const en = {
     "Gate operations are limited to Watchmen, Wardens, Rectors and Administrators.",
   "gate.scannerTitle": "Outpass gate scanner",
   "gate.scannerBody":
-    "First scan records OUT, second scan records RETURN. The signed QR is checked server-side.",
+    "First scan records OUT, second scan records RETURN. Invalid, unapproved or already-closed passes are refused.",
   "gate.stopCamera": "Stop camera",
   "gate.startCamera": "Start camera",
   "gate.cameraError": "Camera could not start",
-  "gate.manualToken": "Manual QR token",
+  "gate.manualToken": "Pass code",
   "gate.manualTokenPlaceholder":
-    "Paste signed token if camera is unavailable",
+    "If the camera is unavailable, paste the code shown under the student's QR",
   "gate.recording": "Recording...",
   "gate.recordScan": "Record scan",
   "gate.newVisitor": "New visitor entry",
@@ -154,7 +155,7 @@ const en = {
   "gate.inAt": "In {time}",
   "gate.logLine": "{hostel} · {destination} · expected {time}",
 
-  "staff.tag": "M4 - Security",
+  "staff.tag": "Security",
   "staff.title": "Staff leave",
   "staff.subtitle":
     "Watchman and Mess Manager requests go to the Rector. Rector requests go to the Administrator.",
@@ -179,7 +180,7 @@ const en = {
 type Key = keyof typeof en;
 
 const mr: Record<Key, string> = {
-  "sec.tag": "M4 - सुरक्षा",
+  "sec.tag": "सुरक्षा",
   "sec.title": "सुरक्षा डेस्क",
   "sec.subtitle":
     "रात्रीची हजेरी, आउटपास मंजुरी, अभ्यागत नोंदी, कर्मचारी रजा आणि प्रतिनिधित्व.",
@@ -250,7 +251,7 @@ const mr: Record<Key, string> = {
   "sec.myDelegations": "माझे प्रतिनिधित्व",
   "sec.noDelegations": "प्रतिनिधित्व नाही.",
 
-  "pass.tag": "M4 - सुरक्षा",
+  "pass.tag": "सुरक्षा",
   "pass.title": "आउटपास आणि गेट पास",
   "pass.subtitle":
     "रजा पासची विनंती करा, गेटवर स्वाक्षरी केलेला QR दाखवा आणि त्याच कोडने परत या.",
@@ -292,8 +293,9 @@ const mr: Record<Key, string> = {
   "pass.remark": "टिप्पणी: {remark}",
   "pass.qrLabel": "आउटपास QR",
   "pass.qrAfterApproval": "मंजुरीनंतर QR दिसेल.",
+  "pass.showCode": "स्कॅन होत नाही? कोड दाखवा",
 
-  "gate.tag": "M4 - सुरक्षा",
+  "gate.tag": "सुरक्षा",
   "gate.title": "गेट डेस्क",
   "gate.subtitle":
     "आउटपास QR कोड स्कॅन करा, अभ्यागतांची नोंद करा आणि गेट हालचाली पाहा.",
@@ -304,13 +306,13 @@ const mr: Record<Key, string> = {
     "गेट कामे रखवालदार, वॉर्डन, रेक्टर आणि प्रशासकांपुरती मर्यादित आहेत.",
   "gate.scannerTitle": "आउटपास गेट स्कॅनर",
   "gate.scannerBody":
-    "पहिला स्कॅन OUT नोंदवतो, दुसरा RETURN. स्वाक्षरी केलेला QR सर्व्हरवर तपासला जातो.",
+    "पहिला स्कॅन OUT नोंदवतो, दुसरा RETURN. अवैध, मंजूर नसलेले किंवा आधीच बंद झालेले पास नाकारले जातात.",
   "gate.stopCamera": "कॅमेरा थांबवा",
   "gate.startCamera": "कॅमेरा सुरू करा",
   "gate.cameraError": "कॅमेरा सुरू होऊ शकला नाही",
-  "gate.manualToken": "मॅन्युअल QR टोकन",
+  "gate.manualToken": "पास कोड",
   "gate.manualTokenPlaceholder":
-    "कॅमेरा उपलब्ध नसल्यास स्वाक्षरी केलेले टोकन पेस्ट करा",
+    "कॅमेरा उपलब्ध नसल्यास विद्यार्थ्याच्या QR खालील कोड पेस्ट करा",
   "gate.recording": "नोंद करत आहे...",
   "gate.recordScan": "स्कॅन नोंदवा",
   "gate.newVisitor": "नवीन अभ्यागत नोंद",
@@ -336,7 +338,7 @@ const mr: Record<Key, string> = {
   "gate.inAt": "आत {time}",
   "gate.logLine": "{hostel} · {destination} · अपेक्षित {time}",
 
-  "staff.tag": "M4 - सुरक्षा",
+  "staff.tag": "सुरक्षा",
   "staff.title": "कर्मचारी रजा",
   "staff.subtitle":
     "रखवालदार आणि मेस व्यवस्थापकांच्या विनंत्या रेक्टरकडे जातात. रेक्टरच्या विनंत्या प्रशासकाकडे जातात.",
@@ -359,7 +361,7 @@ const mr: Record<Key, string> = {
 };
 
 const hi: Record<Key, string> = {
-  "sec.tag": "M4 - सुरक्षा",
+  "sec.tag": "सुरक्षा",
   "sec.title": "सुरक्षा डेस्क",
   "sec.subtitle":
     "रात्रि उपस्थिति, आउटपास स्वीकृति, आगंतुक रिकॉर्ड, कर्मचारी अवकाश और प्रतिनिधिमंडल।",
@@ -430,7 +432,7 @@ const hi: Record<Key, string> = {
   "sec.myDelegations": "मेरे प्रतिनिधिमंडल",
   "sec.noDelegations": "कोई प्रतिनिधिमंडल नहीं।",
 
-  "pass.tag": "M4 - सुरक्षा",
+  "pass.tag": "सुरक्षा",
   "pass.title": "आउटपास और गेट पास",
   "pass.subtitle":
     "अवकाश पास का अनुरोध करें, गेट पर हस्ताक्षरित QR दिखाएँ और उसी कोड के साथ लौटें।",
@@ -471,8 +473,9 @@ const hi: Record<Key, string> = {
   "pass.remark": "टिप्पणी: {remark}",
   "pass.qrLabel": "आउटपास QR",
   "pass.qrAfterApproval": "स्वीकृति के बाद QR दिखाई देगा।",
+  "pass.showCode": "स्कैन नहीं हो रहा? कोड दिखाएँ",
 
-  "gate.tag": "M4 - सुरक्षा",
+  "gate.tag": "सुरक्षा",
   "gate.title": "गेट डेस्क",
   "gate.subtitle":
     "आउटपास QR कोड स्कैन करें, आगंतुकों को दर्ज करें और गेट गतिविधियाँ देखें।",
@@ -483,13 +486,13 @@ const hi: Record<Key, string> = {
     "गेट संचालन चौकीदार, वार्डन, रेक्टर और प्रशासकों तक सीमित है।",
   "gate.scannerTitle": "आउटपास गेट स्कैनर",
   "gate.scannerBody":
-    "पहला स्कैन OUT दर्ज करता है, दूसरा RETURN। हस्ताक्षरित QR सर्वर पर जाँचा जाता है।",
+    "पहला स्कैन OUT दर्ज करता है, दूसरा RETURN। अमान्य, अस्वीकृत या पहले से बंद पास अस्वीकार किए जाते हैं।",
   "gate.stopCamera": "कैमरा रोकें",
   "gate.startCamera": "कैमरा शुरू करें",
   "gate.cameraError": "कैमरा शुरू नहीं हो सका",
-  "gate.manualToken": "मैन्युअल QR टोकन",
+  "gate.manualToken": "पास कोड",
   "gate.manualTokenPlaceholder":
-    "यदि कैमरा उपलब्ध नहीं है तो हस्ताक्षरित टोकन पेस्ट करें",
+    "यदि कैमरा उपलब्ध नहीं है तो छात्र के QR के नीचे दिखा कोड पेस्ट करें",
   "gate.recording": "रिकॉर्ड हो रहा है...",
   "gate.recordScan": "स्कैन रिकॉर्ड करें",
   "gate.newVisitor": "नई आगंतुक प्रविष्टि",
@@ -515,7 +518,7 @@ const hi: Record<Key, string> = {
   "gate.inAt": "अंदर {time}",
   "gate.logLine": "{hostel} · {destination} · अपेक्षित {time}",
 
-  "staff.tag": "M4 - सुरक्षा",
+  "staff.tag": "सुरक्षा",
   "staff.title": "कर्मचारी अवकाश",
   "staff.subtitle":
     "चौकीदार और मेस प्रबंधक के अनुरोध रेक्टर के पास जाते हैं। रेक्टर के अनुरोध प्रशासक के पास जाते हैं।",

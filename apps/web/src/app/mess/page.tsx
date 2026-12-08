@@ -14,6 +14,8 @@ import {
 import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
+import { enumLabel } from "@/lib/labels";
+import { formatDate, formatMoney, formatMonth } from "@/lib/format";
 
 const DAYS = [
   "Monday",
@@ -80,7 +82,7 @@ function todayClient() {
 }
 
 export default function MessPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const mine = trpc.mess.mine.useQuery(undefined, { retry: false });
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const menu = trpc.mess.menuCurrent.useQuery(undefined, { retry: false });
@@ -258,7 +260,7 @@ export default function MessPage() {
           <CardContent className="space-y-3 text-sm">
             <div className="nb-row">
               <span>{t("mess.month")}</span>
-              <span className="font-bold">{data.month}</span>
+              <span className="font-bold">{formatMonth(data.month, locale)}</span>
             </div>
             <div className="nb-row">
               <span>{t("mess.assignedMess")}</span>
@@ -284,7 +286,7 @@ export default function MessPage() {
               <span>{t("mess.rate")}</span>
               <span className="font-bold">
                 {data.mess
-                  ? t("mess.rateValue", { rate: data.mess.dailyRate })
+                  ? t("mess.rateValue", { rate: formatMoney(data.mess.dailyRate) })
                   : "-"}
               </span>
             </div>
@@ -357,7 +359,7 @@ export default function MessPage() {
             {data.nextMeal ? (
               <div className="space-y-2">
                 <p className="text-2xl font-bold capitalize">
-                  {data.nextMeal.meal}
+                  {enumLabel(t, data.nextMeal.meal)}
                 </p>
                 <p>
                   {data.nextMeal.startTime} - {data.nextMeal.endTime}
@@ -389,7 +391,7 @@ export default function MessPage() {
             ) : (
               data.todayScans.map((scan) => (
                 <div key={scan.id} className="nb-row">
-                  <span className="capitalize">{scan.meal}</span>
+                  <span className="capitalize">{enumLabel(t, scan.meal)}</span>
                   <span
                     className={
                       scan.counted
@@ -397,7 +399,7 @@ export default function MessPage() {
                         : "nb-tag nb-tag--orange"
                     }
                   >
-                    {scan.status}
+                    {enumLabel(t, scan.status)}
                   </span>
                 </div>
               ))
@@ -419,7 +421,7 @@ export default function MessPage() {
                 <p className="font-bold">
                   {currentMenu.menu.title}
                   {currentMenu.menu.weekStart
-                    ? t("mess.weekOf", { date: currentMenu.menu.weekStart })
+                    ? t("mess.weekOf", { date: formatDate(currentMenu.menu.weekStart, locale) })
                     : ""}
                 </p>
                 <div className="space-y-2">
@@ -439,7 +441,7 @@ export default function MessPage() {
                             >
                               <span>
                                 <span className="capitalize text-muted-foreground">
-                                  {item.meal}:{" "}
+                                  {enumLabel(t, item.meal)}:{" "}
                                 </span>
                                 {item.name}
                               </span>
@@ -523,11 +525,11 @@ export default function MessPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold">
                         {t("mess.dateRange", {
-                          from: leave.fromDate,
-                          to: leave.toDate,
+                          from: formatDate(leave.fromDate, locale),
+                          to: formatDate(leave.toDate, locale),
                         })}
                       </span>
-                      <span className="nb-tag">{leave.status}</span>
+                      <span className="nb-tag">{enumLabel(t, leave.status)}</span>
                     </div>
                     {leave.reason ? (
                       <p className="text-muted-foreground">{leave.reason}</p>
@@ -569,7 +571,7 @@ export default function MessPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold">
-                    {row.messName} · {row.bill.month}
+                    {row.messName} · {formatMonth(row.bill.month, locale)}
                   </span>
                   <span
                     className={
@@ -580,18 +582,18 @@ export default function MessPage() {
                           : "nb-tag"
                     }
                   >
-                    {row.bill.status}
+                    {enumLabel(t, row.bill.status)}
                   </span>
                 </div>
                 <p>
                   {t("mess.billFormula", {
                     days: row.bill.daysInMonth,
-                    rate: row.bill.dailyRate,
-                    refund: row.bill.refund,
+                    rate: formatMoney(row.bill.dailyRate),
+                    refund: formatMoney(row.bill.refund),
                   })}
                 </p>
                 <p className="text-lg font-bold">
-                  {t("mess.payable", { amount: row.bill.payable })}
+                  {t("mess.payable", { amount: formatMoney(row.bill.payable) })}
                 </p>
                 <Button
                   type="button"

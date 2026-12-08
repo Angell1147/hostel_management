@@ -1,5 +1,5 @@
 const en = {
-  "notices.tag": "M5 - Notices",
+  "notices.tag": "Notices",
   "notices.title": "Notice board",
   "notices.subtitle":
     "College, block and mess notices. Opening this board marks visible notices as read.",
@@ -20,7 +20,7 @@ const en = {
   "notices.edited": "Edited {time}",
   "notices.expires": "Expires {time}",
 
-  "noticeManage.tag": "M5 - Notices",
+  "noticeManage.tag": "Notices",
   "noticeManage.title": "Notice manager",
   "noticeManage.subtitle":
     "Draft, schedule, edit and archive notices. Read counts are passive receipts.",
@@ -71,7 +71,7 @@ const en = {
   "noticeManage.restore": "Restore",
   "noticeManage.archive": "Archive",
 
-  "complaints.tag": "M5 - Complaints & feedback",
+  "complaints.tag": "Complaints & feedback",
   "complaints.title": "Complaints desk",
   "complaints.subtitle":
     "Anonymous complaints, identified maintenance requests, staff replies and tracking codes.",
@@ -116,7 +116,7 @@ const en = {
   "complaints.updating": "Updating...",
   "complaints.updateStatus": "Update status",
 
-  "feedback.tag": "M5 - Feedback",
+  "feedback.tag": "Feedback",
   "feedback.title": "Food & service feedback",
   "feedback.subtitle":
     "One mess-food rating per meal/day and one hostel-service feedback per day.",
@@ -147,22 +147,19 @@ const en = {
   "feedback.filterLabel": "Filter feedback type",
   "feedback.noMatches": "No feedback matches this filter.",
 
-  "attach.label": "Attachments (external URLs, max 5 MB each)",
-  "attach.add": "Add file",
+  "attach.label": "Attachments (links to files, e.g. Google Drive)",
+  "attach.add": "Add link",
   "attach.none": "No attachments.",
   "attach.urlPlaceholder": "https://drive.google.com/...",
-  "attach.fileNamePlaceholder": "File name",
-  "attach.sizePlaceholder": "Size in bytes",
-  "attach.urlLabel": "Attachment URL",
+  "attach.fileNamePlaceholder": "Name (optional)",
+  "attach.urlLabel": "Attachment link",
   "attach.fileNameLabel": "Attachment file name",
-  "attach.mimeLabel": "Attachment MIME type",
-  "attach.sizeLabel": "Attachment size in bytes",
 } as const;
 
 type Key = keyof typeof en;
 
 const mr: Record<Key, string> = {
-  "notices.tag": "M5 - सूचना",
+  "notices.tag": "सूचना",
   "notices.title": "सूचना फलक",
   "notices.subtitle":
     "महाविद्यालय, ब्लॉक आणि मेसच्या सूचना. हा फलक उघडल्यावर दिसणाऱ्या सूचना वाचलेल्या म्हणून चिन्हांकित होतात.",
@@ -183,7 +180,7 @@ const mr: Record<Key, string> = {
   "notices.edited": "{time} रोजी संपादित",
   "notices.expires": "{time} रोजी समाप्त",
 
-  "noticeManage.tag": "M5 - सूचना",
+  "noticeManage.tag": "सूचना",
   "noticeManage.title": "सूचना व्यवस्थापक",
   "noticeManage.subtitle":
     "सूचना मसुदा करा, नियोजित करा, संपादित करा आणि संग्रहित करा. वाचन संख्या निष्क्रिय पावत्या आहेत.",
@@ -234,7 +231,7 @@ const mr: Record<Key, string> = {
   "noticeManage.restore": "पुनर्संचयित करा",
   "noticeManage.archive": "संग्रहित करा",
 
-  "complaints.tag": "M5 - तक्रारी आणि अभिप्राय",
+  "complaints.tag": "तक्रारी आणि अभिप्राय",
   "complaints.title": "तक्रार डेस्क",
   "complaints.subtitle":
     "अनामिक तक्रारी, ओळखीच्या देखभाल विनंत्या, कर्मचारी उत्तरे आणि ट्रॅकिंग कोड.",
@@ -279,7 +276,7 @@ const mr: Record<Key, string> = {
   "complaints.updating": "अद्ययावत करत आहे...",
   "complaints.updateStatus": "स्थिती अद्ययावत करा",
 
-  "feedback.tag": "M5 - अभिप्राय",
+  "feedback.tag": "अभिप्राय",
   "feedback.title": "अन्न आणि सेवा अभिप्राय",
   "feedback.subtitle":
     "प्रति जेवण/दिवस एक मेस अन्न रेटिंग आणि प्रति दिवस एक वसतिगृह सेवा अभिप्राय.",
@@ -310,20 +307,17 @@ const mr: Record<Key, string> = {
   "feedback.filterLabel": "अभिप्राय प्रकार फिल्टर करा",
   "feedback.noMatches": "या फिल्टरशी जुळणारा अभिप्राय नाही.",
 
-  "attach.label": "जोडण्या (बाह्य URL, प्रत्येकी कमाल 5 MB)",
-  "attach.add": "फाइल जोडा",
+  "attach.label": "जोडण्या (फाइलच्या लिंक, उदा. Google Drive)",
+  "attach.add": "लिंक जोडा",
   "attach.none": "जोडण्या नाहीत.",
   "attach.urlPlaceholder": "https://drive.google.com/...",
-  "attach.fileNamePlaceholder": "फाइलचे नाव",
-  "attach.sizePlaceholder": "बाइट्समध्ये आकार",
-  "attach.urlLabel": "जोडणी URL",
+  "attach.fileNamePlaceholder": "नाव (ऐच्छिक)",
+  "attach.urlLabel": "जोडणी लिंक",
   "attach.fileNameLabel": "जोडणी फाइलचे नाव",
-  "attach.mimeLabel": "जोडणी MIME प्रकार",
-  "attach.sizeLabel": "जोडणी आकार बाइट्समध्ये",
 };
 
 const hi: Record<Key, string> = {
-  "notices.tag": "M5 - सूचनाएँ",
+  "notices.tag": "सूचनाएँ",
   "notices.title": "सूचना पटल",
   "notices.subtitle":
     "कॉलेज, ब्लॉक और मेस की सूचनाएँ। यह पटल खोलने पर दिखने वाली सूचनाएँ पढ़ी गई मार्क हो जाती हैं।",
@@ -344,7 +338,7 @@ const hi: Record<Key, string> = {
   "notices.edited": "{time} को संपादित",
   "notices.expires": "{time} को समाप्त",
 
-  "noticeManage.tag": "M5 - सूचनाएँ",
+  "noticeManage.tag": "सूचनाएँ",
   "noticeManage.title": "सूचना प्रबंधक",
   "noticeManage.subtitle":
     "सूचनाएँ ड्राफ़्ट करें, शेड्यूल करें, संपादित करें और संग्रहीत करें। पठन गणना निष्क्रिय रसीदें हैं।",
@@ -395,7 +389,7 @@ const hi: Record<Key, string> = {
   "noticeManage.restore": "पुनर्स्थापित करें",
   "noticeManage.archive": "संग्रहीत करें",
 
-  "complaints.tag": "M5 - शिकायतें और प्रतिक्रिया",
+  "complaints.tag": "शिकायतें और प्रतिक्रिया",
   "complaints.title": "शिकायत डेस्क",
   "complaints.subtitle":
     "गुमनाम शिकायतें, पहचान वाले रखरखाव अनुरोध, कर्मचारी उत्तर और ट्रैकिंग कोड।",
@@ -440,7 +434,7 @@ const hi: Record<Key, string> = {
   "complaints.updating": "अपडेट हो रहा है...",
   "complaints.updateStatus": "स्थिति अपडेट करें",
 
-  "feedback.tag": "M5 - प्रतिक्रिया",
+  "feedback.tag": "प्रतिक्रिया",
   "feedback.title": "भोजन और सेवा प्रतिक्रिया",
   "feedback.subtitle":
     "प्रति भोजन/दिन एक मेस भोजन रेटिंग और प्रति दिन एक छात्रावास सेवा प्रतिक्रिया।",
@@ -471,16 +465,13 @@ const hi: Record<Key, string> = {
   "feedback.filterLabel": "प्रतिक्रिया प्रकार फ़िल्टर करें",
   "feedback.noMatches": "इस फ़िल्टर से कोई प्रतिक्रिया नहीं मिली।",
 
-  "attach.label": "संलग्नक (बाहरी URL, प्रत्येक अधिकतम 5 MB)",
-  "attach.add": "फ़ाइल जोड़ें",
+  "attach.label": "संलग्नक (फ़ाइलों के लिंक, जैसे Google Drive)",
+  "attach.add": "लिंक जोड़ें",
   "attach.none": "कोई संलग्नक नहीं।",
   "attach.urlPlaceholder": "https://drive.google.com/...",
-  "attach.fileNamePlaceholder": "फ़ाइल नाम",
-  "attach.sizePlaceholder": "बाइट्स में आकार",
-  "attach.urlLabel": "संलग्नक URL",
+  "attach.fileNamePlaceholder": "नाम (वैकल्पिक)",
+  "attach.urlLabel": "संलग्नक लिंक",
   "attach.fileNameLabel": "संलग्नक फ़ाइल नाम",
-  "attach.mimeLabel": "संलग्नक MIME प्रकार",
-  "attach.sizeLabel": "संलग्नक आकार बाइट्स में",
 };
 
 export default { en, mr, hi };

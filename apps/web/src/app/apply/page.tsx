@@ -17,6 +17,7 @@ import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { enumLabel, placeLabel } from "@/lib/labels";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type MyProfile = Outputs["students"]["myProfile"];
@@ -133,6 +134,10 @@ export default function ApplyPage() {
 
   const options = optionsQuery.data ?? [];
 
+  const hasCurrentRoom = Boolean(
+    data.allocation && data.allocation.academicYearId === data.year.id,
+  );
+
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <header className="space-y-2">
@@ -155,7 +160,12 @@ export default function ApplyPage() {
         </Link>
       </header>
 
-      {data.allocation ? <AllocationCard allocation={data.allocation} /> : null}
+      {data.allocation ? (
+        <AllocationCard
+          allocation={data.allocation}
+          settledYear={hasCurrentRoom ? data.year.label : null}
+        />
+      ) : null}
       {data.offer ? (
         <Card className="nb-card--paper">
           <CardHeader>
@@ -184,28 +194,37 @@ export default function ApplyPage() {
       <ProfileSection profile={data.profile} />
       <GuardianSection guardian={data.guardian} />
       <DocumentsSection documents={data.documents} />
-      <ApplicationSection data={data} />
-      <PreferencesSection
-        applicationStatus={data.application?.status ?? null}
-        preferences={data.preferences}
-        options={options}
-        windowOpen={Boolean(data.window?.open)}
-      />
-      <GroupSection
-        applicationStatus={data.application?.status ?? null}
-        group={data.group}
-        windowOpen={Boolean(data.window?.open)}
-      />
+      {/* A room for the current year ends the application round for this
+          student. A room carried over from last year still needs these steps
+          (re-apply or request retention), so they stay visible then. */}
+      {hasCurrentRoom ? null : (
+        <>
+          <ApplicationSection data={data} />
+          <PreferencesSection
+            applicationStatus={data.application?.status ?? null}
+            preferences={data.preferences}
+            options={options}
+            windowOpen={Boolean(data.window?.open)}
+          />
+          <GroupSection
+            applicationStatus={data.application?.status ?? null}
+            group={data.group}
+            windowOpen={Boolean(data.window?.open)}
+          />
+        </>
+      )}
     </main>
   );
 }
 
 function AllocationCard({
   allocation,
+  settledYear,
 }: {
   allocation: NonNullable<MyProfile["allocation"]>;
+  settledYear: string | null;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   return (
     <Card className="nb-card--paper">
       <CardHeader>
@@ -220,8 +239,11 @@ function AllocationCard({
           })}
         </p>
         <p className="text-muted-foreground">
-          {t("apply.allocatedOn", { date: allocation.startDate })}
+          {t("apply.allocatedOn", { date: formatDate(allocation.startDate, locale) })}
         </p>
+        {settledYear ? (
+          <p className="pt-2">{t("apply.roomSettled", { year: settledYear })}</p>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -582,7 +604,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
             {documents.map((document) => (
               <li key={document.id} className="nb-row text-sm">
                 <span className="font-bold capitalize">
-                  {document.type.replaceAll("_", " ")}
+                  {enumLabel(t, document.type)}
                 </span>
                 <span className="flex items-center gap-2">
                   {document.verified ? (
@@ -630,7 +652,7 @@ function DocumentsSection({ documents }: { documents: DocumentRow[] }) {
             >
               {DOCUMENT_TYPES.map((value) => (
                 <option key={value} value={value}>
-                  {value.replaceAll("_", " ")}
+                  {enumLabel(t, value)}
                 </option>
               ))}
             </select>
@@ -804,7 +826,7 @@ function PreferencesSection({
                   <span>
                     <span className="font-bold">#{index + 1}</span>{" "}
                     {option
-                      ? `${option.name} (${option.code})`
+                      ? placeLabel(option.name, option.code)
                       : hostelId.slice(0, 8)}
                   </span>
                   {!locked ? (
@@ -979,7 +1001,7 @@ function GroupSection({
                   {t("apply.carryForward")}
                 </span>
               ) : null}
-              <span className="nb-tag">{group.status.replaceAll("_", " ")}</span>
+              <span className="nb-tag">{enumLabel(t, group.status)}</span>
               <span>
                 {t("apply.averageScore", {
                   score: group.avgCgpa ?? t("apply.pending"),

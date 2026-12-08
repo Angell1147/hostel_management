@@ -127,7 +127,7 @@ const en = {
   "adminYears.activatedArchived":
     "{label} is now the active year; {previous} is archived.",
 
-  "notifications.tag": "M7 - Notifications",
+  "notifications.tag": "Notifications",
   "notifications.title": "Notifications",
   "notifications.subtitle":
     "Updates about your hostel, mess, fees and requests. Kept for 90 days.",
@@ -282,7 +282,7 @@ const mr: Record<AdminKey, string> = {
   "adminYears.activatedArchived":
     "{label} आता सक्रिय वर्ष आहे; {previous} संग्रहित केले.",
 
-  "notifications.tag": "M7 - सूचना",
+  "notifications.tag": "सूचना",
   "notifications.title": "सूचना",
   "notifications.subtitle":
     "तुमचे वसतिगृह, मेस, फी आणि विनंत्यांबद्दल अद्यतने. ९० दिवस ठेवली जातात.",
@@ -435,7 +435,7 @@ const hi: Record<AdminKey, string> = {
   "adminYears.activatedArchived":
     "{label} अब सक्रिय वर्ष है; {previous} संग्रहीत किया गया।",
 
-  "notifications.tag": "M7 - सूचनाएँ",
+  "notifications.tag": "सूचनाएँ",
   "notifications.title": "सूचनाएँ",
   "notifications.subtitle":
     "आपके हॉस्टल, मेस, शुल्क और अनुरोधों के बारे में अपडेट। 90 दिनों तक रखी जाती हैं।",

@@ -13,6 +13,8 @@ import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const STATUS_CLASS: Record<string, string> = {
   available: "nb-tag nb-tag--green",
@@ -49,6 +51,10 @@ export default function ListingDetailPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-4xl px-6 py-12">{t("listing.loading")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !isStudent) {
@@ -103,7 +109,7 @@ export default function ListingDetailPage() {
           <p className="nb-tag nb-tag--yellow">{t("listing.tag")}</p>
           <h1 className="text-3xl font-bold tracking-tight">{listing.title}</h1>
           <div className="flex flex-wrap gap-2">
-            <span className={STATUS_CLASS[listing.status] ?? "nb-tag"}>{listing.status}</span>
+            <span className={STATUS_CLASS[listing.status] ?? "nb-tag"}>{enumLabel(t, listing.status)}</span>
             <span className="nb-tag">{categoryLabel(listing.category)}</span>
             {listing.expired ? (
               <span className="nb-tag nb-tag--red">{t("listing.expired")}</span>

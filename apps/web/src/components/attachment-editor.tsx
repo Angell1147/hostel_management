@@ -13,9 +13,59 @@ export type AttachmentDraft = {
 const EMPTY: AttachmentDraft = {
   fileUrl: "",
   fileName: "",
-  mimeType: "application/pdf",
+  mimeType: "",
   sizeBytes: 0,
 };
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  txt: "text/plain",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+
+function parseUrl(url: string) {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
+function nameFromUrl(url: string) {
+  const parsed = parseUrl(url);
+  if (!parsed) return url.slice(0, 200) || "link";
+  const last = parsed.pathname.split("/").filter(Boolean).pop();
+  return decodeURIComponent(last ?? parsed.hostname).slice(0, 200) || parsed.hostname;
+}
+
+function mimeFromUrl(url: string) {
+  const extension = parseUrl(url)?.pathname.split(".").pop()?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[extension] ?? "application/octet-stream";
+}
+
+/**
+ * Attachments are links to files hosted elsewhere (Google Drive, OneDrive...).
+ * People only give the link and, optionally, a name; the API's name, type and
+ * size fields are filled here (size is not knowable from a link, so 1 byte
+ * stands in, as before).
+ */
+export function toAttachmentInput(draft: AttachmentDraft) {
+  const fileUrl = draft.fileUrl.trim();
+  return {
+    fileUrl,
+    fileName: draft.fileName.trim() || nameFromUrl(fileUrl),
+    mimeType: draft.mimeType.trim() || mimeFromUrl(fileUrl),
+    sizeBytes: Math.max(1, draft.sizeBytes),
+  };
+}
 
 export function AttachmentEditor({
   value,
@@ -34,7 +84,7 @@ export function AttachmentEditor({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <Label>{t("attach.label")}</Label>
         <Button
           type="button"
@@ -49,10 +99,15 @@ export function AttachmentEditor({
         <p className="text-xs text-muted-foreground">{t("attach.none")}</p>
       ) : null}
       {value.map((attachment, index) => (
-        <div key={index} className="grid gap-2 border-2 border-nb-black bg-white p-2 sm:grid-cols-2">
+        <div
+          key={index}
+          className="grid gap-2 border-2 border-nb-black bg-white p-2 sm:grid-cols-[2fr_1fr_auto]"
+        >
           <Input
+            type="url"
             value={attachment.fileUrl}
-            onChange={(event) => update(index, { fileUrl: event.target.value })}
+            // A new link may point at a different kind of file; re-detect its type.
+            onChange={(event) => update(index, { fileUrl: event.target.value, mimeType: "" })}
             placeholder={t("attach.urlPlaceholder")}
             aria-label={t("attach.urlLabel")}
           />
@@ -62,30 +117,13 @@ export function AttachmentEditor({
             placeholder={t("attach.fileNamePlaceholder")}
             aria-label={t("attach.fileNameLabel")}
           />
-          <Input
-            value={attachment.mimeType}
-            onChange={(event) => update(index, { mimeType: event.target.value })}
-            placeholder="application/pdf"
-            aria-label={t("attach.mimeLabel")}
-          />
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              min={1}
-              max={5 * 1024 * 1024}
-              value={attachment.sizeBytes || ""}
-              onChange={(event) => update(index, { sizeBytes: Number(event.target.value) })}
-              placeholder={t("attach.sizePlaceholder")}
-              aria-label={t("attach.sizeLabel")}
-            />
-            <Button
-              type="button"
-              className="nb-btn--red nb-btn--sm"
-              onClick={() => onChange(value.filter((_, current) => current !== index))}
-            >
-              {t("shared.remove")}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            className="nb-btn--red nb-btn--sm"
+            onClick={() => onChange(value.filter((_, current) => current !== index))}
+          >
+            {t("shared.remove")}
+          </Button>
         </div>
       ))}
     </div>

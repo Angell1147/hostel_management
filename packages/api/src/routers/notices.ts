@@ -19,13 +19,14 @@ import {
   noticeAttachments,
   noticeReads,
   notices,
+  notifications,
   studentProfiles,
   subscriptions,
   user,
 } from "@hostel/db/schema";
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import { audit } from "../lib/helpers";
-import { notifyNotice } from "../lib/notify";
+import { noticeLink, notifyNotice } from "../lib/notify";
 import { roleList } from "../lib/security";
 import { istMonthOf } from "../lib/mess";
 
@@ -323,7 +324,7 @@ export const noticesRouter = router({
     .mutation(async ({ ctx, input }) => {
       const audience = await audienceCondition(ctx.db, ctx.session.user.id);
       const [notice] = await ctx.db
-        .select({ id: notices.id })
+        .select({ id: notices.id, title: notices.title })
         .from(notices)
         .where(
           audience
@@ -337,6 +338,28 @@ export const noticesRouter = router({
         .insert(noticeReads)
         .values({ noticeId: notice.id, userId: ctx.session.user.id })
         .onConflictDoNothing();
+      // Clear the bell for this notice too, so the two read states agree.
+      // Notifications sent before links carried the notice id are matched by title.
+      await ctx.db
+        .update(notifications)
+        .set({ readAt: new Date() })
+        .where(
+          and(
+            eq(notifications.userId, ctx.session.user.id),
+            eq(notifications.category, "notice"),
+            isNull(notifications.readAt),
+            or(
+              eq(notifications.link, noticeLink(notice.id)),
+              and(
+                eq(notifications.link, "/notices"),
+                inArray(notifications.title, [
+                  `New notice: ${notice.title}`,
+                  `Notice updated: ${notice.title}`,
+                ]),
+              ),
+            ),
+          ),
+        );
       return { ok: true };
     }),
 
@@ -359,6 +382,16 @@ export const noticesRouter = router({
         .values(rows.map((row) => ({ noticeId: row.id, userId: ctx.session.user.id })))
         .onConflictDoNothing();
     }
+    await ctx.db
+      .update(notifications)
+      .set({ readAt: now })
+      .where(
+        and(
+          eq(notifications.userId, ctx.session.user.id),
+          eq(notifications.category, "notice"),
+          isNull(notifications.readAt),
+        ),
+      );
     return { marked: rows.length };
   }),
 

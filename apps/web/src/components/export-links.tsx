@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { buttonVariants } from "@hostel/ui";
 
 export type ExportLink = {
@@ -23,13 +22,16 @@ export function ExportLinks({ links }: { links: ExportLink[] }) {
         if (link.from) params.set("from", link.from);
         if (link.to) params.set("to", link.to);
         return (
-          <Link
+          // A plain <a>, not next/link: <Link> prefetches in production, which
+          // generated every CSV on each page view before anyone clicked.
+          <a
             key={`${link.type}-${link.dataset}`}
             className={buttonVariants({ variant: "secondary", size: "sm" })}
             href={`/api/exports?${params.toString()}`}
+            download
           >
             {link.label}
-          </Link>
+          </a>
         );
       })}
     </div>

@@ -16,6 +16,8 @@ import { trpc } from "@/lib/trpc";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const CATEGORIES = ["furniture", "electronics", "books", "other"] as const;
 const STATUSES = ["available", "reserved", "sold"] as const;
@@ -105,6 +107,10 @@ export default function MyListingsPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("myListings.loading")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !isStudent) {
@@ -284,7 +290,7 @@ export default function MyListingsPage() {
             )}
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{row.status}</span>
+                <span className={STATUS_CLASS[row.status] ?? "nb-tag"}>{enumLabel(t, row.status)}</span>
                 <span className="nb-tag">{categoryLabel(row.category)}</span>
                 {row.expired ? (
                   <span className="nb-tag nb-tag--red">{t("myListings.expired")}</span>

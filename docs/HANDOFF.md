@@ -2,8 +2,28 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-12-08** (dashboard hang after sign-in fixed).
+> Last updated: **2026-12-08** (UX consistency pass, after the dashboard hang fix).
 >
+> **▶ RESUME POINT (2026-12-08, UX consistency pass):** Fixed the issues from the UX review and checked them in a real browser (Playwright against `pnpm dev` on the live Supabase DB, all 8 roles, desktop and phone). Changes:
+> - Ghost buttons were white on paper (invisible "Dashboard" link). The back link is now the standard "Back to dashboard" on Fees, Documents and Fee manager, and there is one grey disabled-button style.
+> - 21 pages said "Sign in required" on *any* error. They now do so only for `UNAUTHORIZED`; other failures show `components/load-error.tsx` with a Try again button.
+> - Removed the `M<n> - ` prefixes from 72 tags (en/mr/hi). The dashboard tag now reads "VJTI Hostel" instead of "Foundation status".
+> - Added `enum.*` labels (new `i18n/modules/enums.ts`) and `lib/labels.ts` (`enumLabel`, `placeLabel`). Statuses, categories, scopes and meals are translated, and hostels use one name format.
+> - `lib/format.ts` is pinned to Asia/Kolkata with 24-hour times, and adds `formatTime` and `formatMonth`. Money goes through `formatMoney`, so the ₹ signs were dropped from five mess strings.
+> - Outpass: the QR placeholder shows only on pending passes, the raw code sits behind "Can't scan? Show code", and the gate log runs OUT → IN. The gate copy now matches the API's refusal rules.
+> - Notices: the scope tag is hidden when it repeats the category. Read state is synced both ways with the bell (`notices.markRead`/`markAllRead` and `notifications.markRead`), and new notice notifications deep-link to `/notices#notice-<id>`.
+> - Apply hides Application, Preferences and Group for a **current-year** room. A carried-over room still shows them.
+> - A verified fee no longer shows "window open".
+> - The vault no longer offers "fee proof" (it is submitted on /fees), and its routing copy is corrected.
+> - The Fee manager queue is scoped by role, so the accountant no longer sees Rector-only documents.
+> - Attachments are link plus optional name; the MIME type and size are filled automatically.
+> - Dashboard stats use singular captions for a count of 1.
+> - Home shows Sign in *or* Dashboard, based on the session cookie.
+> - Body bottom padding keeps the bell from covering the last row.
+> - CSV export links (`components/export-links.tsx`, admin cards) are now plain `<a download>`. In production, `next/link` prefetched them, so every view of Fee manager, Mess manager or Admin built the CSVs and kept the page busy for ~30 s.
+>
+> Verification: typecheck passes for db, api, auth, i18n and web, and `next build` passes (37 routes). On the **production build** (`next start`), 32 pages across all 8 roles loaded with 0 console errors, and every text check reads 0. A click-through script passed 12/12, and a seeded notice↔bell sync test passed 5/5; its seeded rows were deleted. The CSV download was verified. The full smoke regression was **not** run. **Owner to do:** review, commit and push this pass, then re-check on Vercel. (The `max_pipeline` hang fix below is already in `a6d42ce` and pushed.)
+
 > **▶ RESUME POINT (2026-12-08, sign-in → dashboard hang):** On Vercel, students signed in but `/dashboard` stayed on "Loading page…". Root cause: when all 5 pool connections were busy, postgres-js **pipelined** extra queries onto them, and Supabase's transaction pooler (6543) sometimes left a pipelined query half-received (`active / ClientRead` in `pg_stat_activity`). The page then hung until the 120 s statement timeout. Reproduced locally (5/5 hangs on the student dashboard). Fixed in `packages/db/src/client.ts` with `max_pipeline: 0` (one query per connection; extras queue). Verified 8/8 runs OK (~5 s from a laptop), and db/api/auth/web typecheck passes. The full smoke regression has **not** been run. **Owner to do:** commit, push, confirm the Vercel login works, and consider setting the Vercel function region to Singapore (`sin1`) to match the database. The student dashboard makes about 67 queries, so cross-region latency adds up.
 >
 > **▶ RESUME POINT (2026-11-15, new Supabase project):** The owner moved to project `qduhwlrznzmjzeslwezu` (Singapore). Email stopped because the root `.env` had the new `SUPABASE_URL` with the **old** project's key (401 Invalid API key), and `apps/web/.env.local` still pointed `pnpm dev` at the old database. `.env.local` was moved to `apps/web/.env.local.old`; the root `.env` is now the only env file, and `pnpm email:check` detects both problems. **Owner to do:** paste the new project's publishable key, redo SMTP, templates and OTP 6/600 on the new project, restart `pnpm dev`, then run `pnpm email:check <address>`.

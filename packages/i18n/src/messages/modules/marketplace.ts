@@ -1,5 +1,5 @@
 const en = {
-  "market.tag": "M6 - Marketplace",
+  "market.tag": "Marketplace",
   "market.title": "Student marketplace",
   "market.subtitle":
     "Same-gender listings across all hostel blocks. Block names are visible; chat is 1:1.",
@@ -33,7 +33,7 @@ const en = {
   "market.catBooks": "Books",
   "market.catOther": "Other",
 
-  "sell.tag": "M6 - Marketplace",
+  "sell.tag": "Marketplace",
   "sell.title": "Sell an item",
   "sell.subtitle":
     "Your hostel block is attached automatically. Listings expire after 30 days.",
@@ -49,7 +49,7 @@ const en = {
   "sell.posting": "Posting...",
   "sell.post": "Post listing",
 
-  "myListings.tag": "M6 - Marketplace",
+  "myListings.tag": "Marketplace",
   "myListings.title": "My listings",
   "myListings.subtitle":
     "Listings expire after 30 days. Renew, edit, mark reserved/sold, or remove them.",
@@ -76,7 +76,7 @@ const en = {
   "myListings.confirmRemove": "Remove this listing?",
   "myListings.status": "Status",
 
-  "marketAdmin.tag": "M6 - Marketplace",
+  "marketAdmin.tag": "Marketplace",
   "marketAdmin.title": "Marketplace takedown",
   "marketAdmin.subtitle":
     "Administrator-only moderation. Taken-down listings disappear for students.",
@@ -91,7 +91,7 @@ const en = {
   "marketAdmin.takenDownButton": "Taken down",
   "marketAdmin.takeDown": "Take down",
 
-  "listing.tag": "M6 - Marketplace",
+  "listing.tag": "Marketplace",
   "listing.loading": "Loading listing...",
   "listing.unavailable": "Listing not available",
   "listing.marketplace": "Marketplace",
@@ -118,7 +118,7 @@ const en = {
   "listing.opening": "Opening...",
   "listing.messageSeller": "Message seller",
 
-  "chats.tag": "M6 - Marketplace chats",
+  "chats.tag": "Marketplace chats",
   "chats.title": "Chats",
   "chats.subtitle": "Private 1:1 listing chats. This page refreshes every 10 seconds.",
   "chats.marketplace": "Marketplace",
@@ -136,7 +136,7 @@ const en = {
   "chats.noMessages": "No messages yet",
   "chats.noPhoto": "No photo",
 
-  "chat.tag": "M6 - Marketplace chat",
+  "chat.tag": "Marketplace chat",
   "chat.withBlock": "With {name} · Block {code}",
   "chat.chats": "Chats",
   "chat.listing": "Listing",
@@ -164,7 +164,7 @@ const en = {
 type Key = keyof typeof en;
 
 const mr: Record<Key, string> = {
-  "market.tag": "M6 - बाजारपेठ",
+  "market.tag": "बाजारपेठ",
   "market.title": "विद्यार्थी बाजारपेठ",
   "market.subtitle":
     "सर्व वसतिगृह ब्लॉक्समधील समलिंगी जाहिराती. ब्लॉकची नावे दिसतात; गप्पा 1:1 असतात.",
@@ -198,7 +198,7 @@ const mr: Record<Key, string> = {
   "market.catBooks": "पुस्तके",
   "market.catOther": "इतर",
 
-  "sell.tag": "M6 - बाजारपेठ",
+  "sell.tag": "बाजारपेठ",
   "sell.title": "वस्तू विका",
   "sell.subtitle":
     "तुमचा वसतिगृह ब्लॉक आपोआप जोडला जातो. जाहिराती 30 दिवसांनंतर समाप्त होतात.",
@@ -214,7 +214,7 @@ const mr: Record<Key, string> = {
   "sell.posting": "पोस्ट करत आहे...",
   "sell.post": "जाहिरात पोस्ट करा",
 
-  "myListings.tag": "M6 - बाजारपेठ",
+  "myListings.tag": "बाजारपेठ",
   "myListings.title": "माझ्या जाहिराती",
   "myListings.subtitle":
     "जाहिराती 30 दिवसांनंतर समाप्त होतात. नूतनीकरण करा, संपादित करा, राखीव/विकले म्हणून चिन्हांकित करा किंवा काढा.",
@@ -241,7 +241,7 @@ const mr: Record<Key, string> = {
   "myListings.confirmRemove": "ही जाहिरात काढायची?",
   "myListings.status": "स्थिती",
 
-  "marketAdmin.tag": "M6 - बाजारपेठ",
+  "marketAdmin.tag": "बाजारपेठ",
   "marketAdmin.title": "बाजारपेठ हटाव",
   "marketAdmin.subtitle":
     "फक्त प्रशासकासाठी नियंत्रण. हटवलेल्या जाहिराती विद्यार्थ्यांना दिसत नाहीत.",
@@ -256,7 +256,7 @@ const mr: Record<Key, string> = {
   "marketAdmin.takenDownButton": "हटवले",
   "marketAdmin.takeDown": "हटवा",
 
-  "listing.tag": "M6 - बाजारपेठ",
+  "listing.tag": "बाजारपेठ",
   "listing.loading": "जाहिरात लोड होत आहे...",
   "listing.unavailable": "जाहिरात उपलब्ध नाही",
   "listing.marketplace": "बाजारपेठ",
@@ -283,7 +283,7 @@ const mr: Record<Key, string> = {
   "listing.opening": "उघडत आहे...",
   "listing.messageSeller": "विक्रेत्याला संदेश",
 
-  "chats.tag": "M6 - बाजारपेठ गप्पा",
+  "chats.tag": "बाजारपेठ गप्पा",
   "chats.title": "गप्पा",
   "chats.subtitle": "खाजगी 1:1 जाहिरात गप्पा. हे पान दर 10 सेकंदांनी रीफ्रेश होते.",
   "chats.marketplace": "बाजारपेठ",
@@ -301,7 +301,7 @@ const mr: Record<Key, string> = {
   "chats.noMessages": "अद्याप संदेश नाहीत",
   "chats.noPhoto": "फोटो नाही",
 
-  "chat.tag": "M6 - बाजारपेठ गप्पा",
+  "chat.tag": "बाजारपेठ गप्पा",
   "chat.withBlock": "{name} सह · ब्लॉक {code}",
   "chat.chats": "गप्पा",
   "chat.listing": "जाहिरात",
@@ -327,7 +327,7 @@ const mr: Record<Key, string> = {
 };
 
 const hi: Record<Key, string> = {
-  "market.tag": "M6 - बाज़ार",
+  "market.tag": "बाज़ार",
   "market.title": "छात्र बाज़ार",
   "market.subtitle":
     "सभी छात्रावास ब्लॉकों की समलिंगी लिस्टिंग। ब्लॉक नाम दिखते हैं; चैट 1:1 है।",
@@ -361,7 +361,7 @@ const hi: Record<Key, string> = {
   "market.catBooks": "किताबें",
   "market.catOther": "अन्य",
 
-  "sell.tag": "M6 - बाज़ार",
+  "sell.tag": "बाज़ार",
   "sell.title": "वस्तु बेचें",
   "sell.subtitle":
     "आपका छात्रावास ब्लॉक स्वतः जुड़ जाता है। लिस्टिंग 30 दिनों बाद समाप्त होती हैं।",
@@ -377,7 +377,7 @@ const hi: Record<Key, string> = {
   "sell.posting": "पोस्ट हो रहा है...",
   "sell.post": "लिस्टिंग पोस्ट करें",
 
-  "myListings.tag": "M6 - बाज़ार",
+  "myListings.tag": "बाज़ार",
   "myListings.title": "मेरी लिस्टिंग",
   "myListings.subtitle":
     "लिस्टिंग 30 दिनों बाद समाप्त होती हैं। नवीनीकरण करें, संपादित करें, आरक्षित/बिका चिह्नित करें या हटाएँ।",
@@ -404,7 +404,7 @@ const hi: Record<Key, string> = {
   "myListings.confirmRemove": "यह लिस्टिंग हटाएँ?",
   "myListings.status": "स्थिति",
 
-  "marketAdmin.tag": "M6 - बाज़ार",
+  "marketAdmin.tag": "बाज़ार",
   "marketAdmin.title": "बाज़ार हटाव",
   "marketAdmin.subtitle":
     "केवल प्रशासक के लिए नियंत्रण। हटाई गई लिस्टिंग छात्रों को नहीं दिखतीं।",
@@ -418,7 +418,7 @@ const hi: Record<Key, string> = {
   "marketAdmin.takenDownButton": "हटाई गई",
   "marketAdmin.takeDown": "हटाएँ",
 
-  "listing.tag": "M6 - बाज़ार",
+  "listing.tag": "बाज़ार",
   "listing.loading": "लिस्टिंग लोड हो रही है...",
   "listing.unavailable": "लिस्टिंग उपलब्ध नहीं",
   "listing.marketplace": "बाज़ार",
@@ -445,7 +445,7 @@ const hi: Record<Key, string> = {
   "listing.opening": "खुल रहा है...",
   "listing.messageSeller": "विक्रेता को संदेश",
 
-  "chats.tag": "M6 - बाज़ार चैट",
+  "chats.tag": "बाज़ार चैट",
   "chats.title": "चैट",
   "chats.subtitle": "निजी 1:1 लिस्टिंग चैट। यह पृष्ठ हर 10 सेकंड में रीफ़्रेश होता है।",
   "chats.marketplace": "बाज़ार",
@@ -463,7 +463,7 @@ const hi: Record<Key, string> = {
   "chats.noMessages": "अभी कोई संदेश नहीं",
   "chats.noPhoto": "फ़ोटो नहीं",
 
-  "chat.tag": "M6 - बाज़ार चैट",
+  "chat.tag": "बाज़ार चैट",
   "chat.withBlock": "{name} के साथ · ब्लॉक {code}",
   "chat.chats": "चैट",
   "chat.listing": "लिस्टिंग",

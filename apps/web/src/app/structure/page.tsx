@@ -7,6 +7,8 @@ import type { AppRouter } from "@hostel/api";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { placeLabel, enumLabel } from "@/lib/labels";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type Tree = Outputs["structure"]["tree"];
@@ -27,6 +29,10 @@ export default function StructurePage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-4xl px-6 py-12">{t("structure.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error) {
@@ -172,7 +178,7 @@ function HostelBlock({ hostel }: { hostel: HostelRow }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          {hostel.name} ({hostel.code}) - {hostel.type}
+          {placeLabel(hostel.name, hostel.code)} · {enumLabel(t, hostel.type)}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">

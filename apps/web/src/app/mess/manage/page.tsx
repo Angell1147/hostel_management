@@ -6,7 +6,9 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "
 import { trpc } from "@/lib/trpc";
 import { ExportLinks } from "@/components/export-links";
 import { useLocale } from "@/lib/locale";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMoney, formatMonth, formatTime } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const DAY_KEYS = [
@@ -195,6 +197,10 @@ export default function MessManagePage() {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("messManage.checkingAccess")}</main>;
   }
 
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
+  }
+
   if (me.error) {
     return (
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
@@ -307,7 +313,7 @@ export default function MessManagePage() {
           <CardContent className="space-y-3 text-sm">
             <p className="text-muted-foreground">
               {t("messManage.csvDownloadNote", {
-                month: billMonth,
+                month: formatMonth(billMonth, locale),
                 scope: messId
                   ? t("messManage.thisMess")
                   : t("messManage.yourMess"),
@@ -364,7 +370,7 @@ export default function MessManagePage() {
                   {overview.data.scansToday.map((row) => (
                     <li key={`${row.meal}-${row.status}`} className="nb-row">
                       <span className="capitalize">
-                        {row.meal} · {row.status}
+                        {enumLabel(t, row.meal)} · {enumLabel(t, row.status)}
                       </span>
                       <span className="font-bold">{row.total}</span>
                     </li>
@@ -381,10 +387,10 @@ export default function MessManagePage() {
                 overview.data.recent.map((row) => (
                   <div key={row.scan.id} className="nb-row">
                     <span>
-                      {row.name} {row.rollNumber ? `(${row.rollNumber})` : ""} · {row.scan.meal}
+                      {row.name} {row.rollNumber ? `(${row.rollNumber})` : ""} · {enumLabel(t, row.scan.meal)}
                     </span>
                     <span className="text-muted-foreground">
-                      {new Date(row.scan.scannedAt).toLocaleTimeString()} · {row.scan.status}
+                      {formatTime(row.scan.scannedAt, locale)} · {enumLabel(t, row.scan.status)}
                     </span>
                   </div>
                 ))
@@ -473,7 +479,7 @@ export default function MessManagePage() {
           <CardContent className="space-y-3 text-sm">
             {slots.map((slot, index) => (
               <div key={slot.meal} className="grid grid-cols-3 items-end gap-2">
-                <p className="font-bold capitalize">{slot.meal}</p>
+                <p className="font-bold capitalize">{enumLabel(t, slot.meal)}</p>
                 <Input
                   type="time"
                   value={slot.startTime}
@@ -644,12 +650,12 @@ export default function MessManagePage() {
                     <span className="font-bold">
                       {row.name} {row.rollNumber ? `(${row.rollNumber})` : ""}
                     </span>
-                    <span className="nb-tag">{row.leave.status}</span>
+                    <span className="nb-tag">{enumLabel(t, row.leave.status)}</span>
                   </div>
                   <p>
                     {t("messManage.dateRange", {
-                      from: row.leave.fromDate,
-                      to: row.leave.toDate,
+                      from: formatDate(row.leave.fromDate, locale),
+                      to: formatDate(row.leave.toDate, locale),
                     })}
                   </p>
                   {row.leave.reason ? (
@@ -720,7 +726,7 @@ export default function MessManagePage() {
 
             {(bills.data ?? []).length === 0 ? (
               <p className="text-muted-foreground">
-                {t("messManage.noBillsFor", { month: billMonth })}
+                {t("messManage.noBillsFor", { month: formatMonth(billMonth, locale) })}
               </p>
             ) : (
               <div className="space-y-2">
@@ -730,12 +736,12 @@ export default function MessManagePage() {
                       <span className="font-bold">
                         {row.name} {row.rollNumber ? `(${row.rollNumber})` : ""}
                       </span>
-                      <span className="nb-tag">{row.bill.status}</span>
+                      <span className="nb-tag">{enumLabel(t, row.bill.status)}</span>
                     </div>
                     <p>
                       {t("messManage.billLine", {
-                        payable: row.bill.payable,
-                        refund: row.bill.refund,
+                        payable: formatMoney(row.bill.payable),
+                        refund: formatMoney(row.bill.refund),
                         days: row.bill.daysInMonth,
                       })}
                     </p>
@@ -796,9 +802,9 @@ export default function MessManagePage() {
               (guestMeals.data ?? []).map((row) => (
                 <div key={row.id} className="nb-row">
                   <span>
-                    <span className="font-bold">{row.guestName}</span> · {row.meal} ({row.payerType})
+                    <span className="font-bold">{row.guestName}</span> · {enumLabel(t, row.meal)} ({row.payerType})
                   </span>
-                  <span className="font-bold">₹{row.amount}</span>
+                  <span className="font-bold">{formatMoney(row.amount)}</span>
                 </div>
               ))
             )}

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { and, count, desc, eq, isNull, lt } from "drizzle-orm";
-import { notifications } from "@hostel/db/schema";
+import { noticeReads, notifications } from "@hostel/db/schema";
 import { protectedProcedure, router } from "../trpc";
 import { deliverDueNotices } from "../lib/notify";
+
+const NOTICE_LINK = /^\/notices#notice-([0-9a-f-]{36})$/;
 
 const RETENTION_DAYS = 90;
 
@@ -58,7 +60,7 @@ export const notificationsRouter = router({
   markRead: protectedProcedure
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
-      await ctx.db
+      const [updated] = await ctx.db
         .update(notifications)
         .set({ readAt: new Date() })
         .where(
@@ -67,7 +69,18 @@ export const notificationsRouter = router({
             eq(notifications.userId, ctx.session.user.id),
             isNull(notifications.readAt),
           ),
-        );
+        )
+        .returning({ link: notifications.link });
+      // Reading a notice's notification also marks that notice read on /notices.
+      const noticeId = updated?.link?.match(NOTICE_LINK)?.[1];
+      if (noticeId) {
+        // The notice may have been deleted since; that must not fail the read.
+        await ctx.db
+          .insert(noticeReads)
+          .values({ noticeId, userId: ctx.session.user.id })
+          .onConflictDoNothing()
+          .catch(() => undefined);
+      }
       return { ok: true };
     }),
 

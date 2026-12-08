@@ -9,6 +9,7 @@ import fees from "./modules/fees";
 import mess from "./modules/mess";
 import security from "./modules/security";
 import shared from "./modules/shared";
+import enums from "./modules/enums";
 
 const mr: Record<MessageKey, string> = {
   appName: "वसतिगृह व्यवस्थापन",
@@ -118,6 +119,7 @@ const mr: Record<MessageKey, string> = {
   toolComplaints: "तक्रारी",
   toolMarketplaceTakedown: "बाजार काढणे",
   ...shared.mr,
+  ...enums.mr,
   ...allocator.mr,
   ...allotment.mr,
   ...fees.mr,

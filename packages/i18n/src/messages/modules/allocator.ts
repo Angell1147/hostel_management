@@ -7,7 +7,7 @@ const en = {
   "alloc.staffAccessBody":
     "This console is limited to allocators, wardens, rectors and administrators.",
   "alloc.backToDashboard": "Back to dashboard",
-  "alloc.tag": "M1 - Allotment",
+  "alloc.tag": "Allotment",
   "alloc.title": "Allocator console",
   "alloc.subtitle":
     "Verify applications, generate the ranklist, publish it, then issue offers.",
@@ -20,7 +20,7 @@ const en = {
   "alloc.noDocuments": "No documents.",
   "alloc.verified": "verified",
   "alloc.pending": "pending",
-  "alloc.openDocument": "open",
+  "alloc.openDocument": "Open",
   "alloc.approve": "Approve",
   "alloc.reject": "Reject",
   "alloc.ranklist": "Ranklist",
@@ -138,7 +138,7 @@ const en = {
   "reallot.accessBody": "Year-end re-allotment is managed by the Allocator.",
   "reallot.goToSignIn": "Go to sign in",
   "reallot.backToDashboard": "Back to dashboard",
-  "reallot.tag": "M7 - Re-allotment",
+  "reallot.tag": "Re-allotment",
   "reallot.title": "Year-end re-allotment",
   "reallot.subtitle":
     "Carry-forward requests, retention threshold and the vacate date for residents who are not re-allotted.",
@@ -187,7 +187,7 @@ const en = {
   "structure.accessBody":
     "Structure changes are limited to Rectors and Administrators.",
   "structure.backToDashboard": "Back to dashboard",
-  "structure.tag": "M1 - Structure",
+  "structure.tag": "Structure",
   "structure.title": "Hostel structure",
   "structure.subtitle":
     "Add hostels, floors and rooms. Beds are generated from room capacity.",
@@ -225,7 +225,7 @@ const mr: Record<Key, string> = {
   "alloc.staffAccessBody":
     "हे कन्सोल अ‍ॅलोकेटर, वॉर्डन, रेक्टर आणि प्रशासकांपुरते मर्यादित आहे.",
   "alloc.backToDashboard": "डॅशबोर्डवर परत",
-  "alloc.tag": "M1 - वाटप",
+  "alloc.tag": "वाटप",
   "alloc.title": "अ‍ॅलोकेटर कन्सोल",
   "alloc.subtitle":
     "अर्ज सत्यापित करा, रँकलिस्ट तयार करा, प्रकाशित करा आणि नंतर ऑफर जारी करा.",
@@ -356,7 +356,7 @@ const mr: Record<Key, string> = {
   "reallot.accessBody": "वर्षअंती पुनर्वाटप अ‍ॅलोकेटरद्वारे व्यवस्थापित केले जाते.",
   "reallot.goToSignIn": "साइन इन करा",
   "reallot.backToDashboard": "डॅशबोर्डवर परत",
-  "reallot.tag": "M7 - पुनर्वाटप",
+  "reallot.tag": "पुनर्वाटप",
   "reallot.title": "वर्षअंती पुनर्वाटप",
   "reallot.subtitle":
     "कॅरी-फॉरवर्ड विनंत्या, धारणा मर्यादा आणि पुनर्वाटप न झालेल्या रहिवाशांसाठी रिकामी करण्याची तारीख.",
@@ -404,7 +404,7 @@ const mr: Record<Key, string> = {
   "structure.accessRequired": "रेक्टर किंवा प्रशासक प्रवेश आवश्यक",
   "structure.accessBody": "रचना बदल रेक्टर आणि प्रशासकांपुरते मर्यादित आहेत.",
   "structure.backToDashboard": "डॅशबोर्डवर परत",
-  "structure.tag": "M1 - रचना",
+  "structure.tag": "रचना",
   "structure.title": "वसतिगृह रचना",
   "structure.subtitle":
     "वसतिगृहे, मजले आणि खोल्या जोडा. खोलीच्या क्षमतेवरून बेड तयार होतात.",
@@ -440,7 +440,7 @@ const hi: Record<Key, string> = {
   "alloc.staffAccessBody":
     "यह कंसोल आवंटक, वार्डन, रेक्टर और व्यवस्थापकों तक सीमित है।",
   "alloc.backToDashboard": "डैशबोर्ड पर वापस",
-  "alloc.tag": "M1 - आवंटन",
+  "alloc.tag": "आवंटन",
   "alloc.title": "आवंटक कंसोल",
   "alloc.subtitle":
     "आवेदन सत्यापित करें, रैंकलिस्ट बनाएँ, प्रकाशित करें, फिर ऑफर जारी करें।",
@@ -571,7 +571,7 @@ const hi: Record<Key, string> = {
   "reallot.accessBody": "वर्ष-अंत पुनः आवंटन आवंटक द्वारा प्रबंधित किया जाता है।",
   "reallot.goToSignIn": "साइन इन पर जाएँ",
   "reallot.backToDashboard": "डैशबोर्ड पर वापस",
-  "reallot.tag": "M7 - पुनः आवंटन",
+  "reallot.tag": "पुनः आवंटन",
   "reallot.title": "वर्ष-अंत पुनः आवंटन",
   "reallot.subtitle":
     "कैरी-फॉरवर्ड अनुरोध, प्रतिधारण सीमा और पुनः आवंटित न हुए निवासियों के लिए खाली करने की तारीख।",
@@ -619,7 +619,7 @@ const hi: Record<Key, string> = {
   "structure.accessRequired": "रेक्टर या व्यवस्थापक पहुँच आवश्यक",
   "structure.accessBody": "संरचना परिवर्तन रेक्टर और व्यवस्थापकों तक सीमित हैं।",
   "structure.backToDashboard": "डैशबोर्ड पर वापस",
-  "structure.tag": "M1 - संरचना",
+  "structure.tag": "संरचना",
   "structure.title": "छात्रावास संरचना",
   "structure.subtitle":
     "छात्रावास, मंज़िलें और कमरे जोड़ें। कमरे की क्षमता से बेड बनते हैं।",

@@ -8,6 +8,7 @@ import fees from "./modules/fees";
 import mess from "./modules/mess";
 import security from "./modules/security";
 import shared from "./modules/shared";
+import enums from "./modules/enums";
 
 const en = {
   appName: "Hostel Management",
@@ -118,6 +119,7 @@ const en = {
   toolComplaints: "Complaints",
   toolMarketplaceTakedown: "Marketplace takedown",
   ...shared.en,
+  ...enums.en,
   ...allocator.en,
   ...allotment.en,
   ...fees.en,

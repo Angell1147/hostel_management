@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const STATUS_CLASS: Record<string, string> = {
   forming: "nb-tag",
@@ -72,6 +74,10 @@ export default function ReallotmentPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("reallot.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !canView) {
@@ -258,7 +264,7 @@ export default function ReallotmentPage() {
                 <CardHeader>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={STATUS_CLASS[group.status] ?? "nb-tag"}>
-                      {group.status.replaceAll("_", " ")}
+                      {enumLabel(t, group.status)}
                     </span>
                     <span className="nb-tag">
                       {t("reallot.avgCgpa", {

@@ -6,6 +6,8 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel } from "@/lib/labels";
 
 const STAFF_ROLES = ["allocator", "administrator", "warden", "rector"] as const;
 
@@ -95,6 +97,10 @@ export default function AllocatorPage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-5xl px-6 py-12">{t("alloc.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error) {
@@ -249,7 +255,7 @@ export default function AllocatorPage() {
                   <p className="font-bold">
                     {row.student.name} - {row.student.rollNumber}
                   </p>
-                  <span className="nb-tag">{row.status}</span>
+                  <span className="nb-tag">{enumLabel(t, row.status)}</span>
                 </div>
                 <p className="text-muted-foreground">
                   {t("alloc.studentDetail", {
@@ -264,7 +270,7 @@ export default function AllocatorPage() {
                   ) : (
                     row.documents.map((document) => (
                       <li key={document.id} className="flex flex-wrap items-center gap-2">
-                        <span className="capitalize">{document.type.replaceAll("_", " ")}</span>
+                        <span className="capitalize">{enumLabel(t, document.type)}</span>
                         {document.verified ? (
                           <span className="nb-tag nb-tag--green">{t("alloc.verified")}</span>
                         ) : (
@@ -469,7 +475,7 @@ export default function AllocatorPage() {
                         </span>
                       </td>
                       <td className="py-1 pr-2">
-                        {entry.status}
+                        {enumLabel(t, entry.status)}
                         {entry.published ? "" : ` ${t("alloc.preview")}`}
                       </td>
                     </tr>
@@ -672,7 +678,7 @@ export default function AllocatorPage() {
                   setSelectedBeds([]);
                 }}
               >
-                {hostel.name} ({hostel.type})
+                {hostel.name} · {enumLabel(t, hostel.type)}
               </Button>
             ))}
           </div>

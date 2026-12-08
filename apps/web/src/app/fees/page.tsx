@@ -17,6 +17,7 @@ import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
+import { enumLabel, placeLabel } from "@/lib/labels";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type Mine = Outputs["fees"]["mine"];
@@ -183,7 +184,7 @@ function PaymentHistory({ payments }: { payments: PaymentRow[] }) {
               </p>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className={statusClass(payment.status)}>
-                  {payment.status}
+                  {enumLabel(t, payment.status)}
                 </span>
                 {payment.receiptId ? (
                   <Link
@@ -292,13 +293,13 @@ export default function FeesPage() {
               ? `${data.profile.rollNumber} · ${data.profile.branch}`
               : t("fees.noStudentProfile")}
           </p>
+          <Link className="nb-link text-sm" href="/dashboard">
+            {t("shared.backToDashboard")}
+          </Link>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className="nb-btn nb-btn--secondary" href="/documents">
             {t("fees.documents")}
-          </Link>
-          <Link className="nb-btn nb-btn--ghost" href="/dashboard">
-            {t("fees.dashboard")}
           </Link>
         </div>
       </header>
@@ -348,17 +349,22 @@ export default function FeesPage() {
                       closes: formatDate(data.window.feeClosesAt, locale),
                     })}
                   </p>
-                  <span
-                    className={
-                      data.window.open
-                        ? "nb-tag nb-tag--green"
-                        : "nb-tag nb-tag--orange"
-                    }
-                  >
-                    {data.window.open
-                      ? t("fees.openForSubmissions")
-                      : t("fees.closed")}
-                  </span>
+                  {/* Once the fee is verified the window state no longer applies to this student. */}
+                  {data.assignment?.status === "verified" ? (
+                    <span className="nb-tag nb-tag--green">{t("fees.nothingDue")}</span>
+                  ) : (
+                    <span
+                      className={
+                        data.window.open
+                          ? "nb-tag nb-tag--green"
+                          : "nb-tag nb-tag--orange"
+                      }
+                    >
+                      {data.window.open
+                        ? t("fees.openForSubmissions")
+                        : t("fees.closed")}
+                    </span>
+                  )}
                 </>
               ) : (
                 <p className="text-muted-foreground">
@@ -376,7 +382,7 @@ export default function FeesPage() {
               {data.allocation ? (
                 <>
                   <p className="font-bold">
-                    {data.allocation.hostelName} ({data.allocation.hostelCode})
+                    {placeLabel(data.allocation.hostelName, data.allocation.hostelCode)}
                   </p>
                   <p className="text-muted-foreground">
                     {t("fees.roomBed", {
@@ -418,13 +424,16 @@ export default function FeesPage() {
                   {formatMoney(data.assignment.amount)}
                 </p>
                 <p className="text-muted-foreground">
-                  {data.assignment.structure.hostelName} (
-                  {data.assignment.structure.hostelCode}) ·{" "}
+                  {placeLabel(
+                    data.assignment.structure.hostelName,
+                    data.assignment.structure.hostelCode,
+                  )}{" "}
+                  ·{" "}
                   {data.assignment.structure.categoryName}
                 </p>
               </div>
               <span className={statusClass(data.assignment.status)}>
-                {data.assignment.status}
+                {enumLabel(t, data.assignment.status)}
               </span>
             </div>
             {data.assignment.status === "rejected" ? (

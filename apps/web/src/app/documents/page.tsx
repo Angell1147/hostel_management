@@ -15,8 +15,9 @@ import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 
+// Fee payment proof is submitted with the payment on /fees (one queue for the
+// Accountant), so it is not offered here. Older fee_proof rows still list.
 const DOCUMENT_TYPES = [
-  "fee_proof",
   "admission_letter",
   "marksheet",
   "id_proof",
@@ -41,7 +42,7 @@ export default function DocumentsPage() {
   const profile = trpc.students.myProfile.useQuery(undefined, { retry: false });
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const [type, setType] =
-    useState<(typeof DOCUMENT_TYPES)[number]>("fee_proof");
+    useState<(typeof DOCUMENT_TYPES)[number]>("admission_letter");
   const [fileUrl, setFileUrl] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -122,13 +123,13 @@ export default function DocumentsPage() {
           <p className="text-sm font-medium text-muted-foreground">
             {t("doc.subtitle")}
           </p>
+          <Link className="nb-link text-sm" href="/dashboard">
+            {t("shared.backToDashboard")}
+          </Link>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className="nb-btn nb-btn--secondary" href="/fees">
             {t("doc.fees")}
-          </Link>
-          <Link className="nb-btn nb-btn--ghost" href="/dashboard">
-            {t("doc.dashboard")}
           </Link>
         </div>
       </header>

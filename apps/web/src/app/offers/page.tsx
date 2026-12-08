@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { enumLabel } from "@/lib/labels";
 
 const STATUS_TAG: Record<string, string> = {
   pending: "nb-tag nb-tag--yellow",
@@ -147,7 +148,7 @@ export default function OffersPage() {
                     })}
                   </p>
                   <span className={STATUS_TAG[offer.status] ?? "nb-tag"}>
-                    {offer.status}
+                    {enumLabel(t, offer.status)}
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -203,7 +204,7 @@ export default function OffersPage() {
                     })}
                   </span>
                   <span className={STATUS_TAG[offer.status] ?? "nb-tag"}>
-                    {offer.status}
+                    {enumLabel(t, offer.status)}
                   </span>
                 </li>
               ))}

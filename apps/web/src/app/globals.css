@@ -147,11 +147,16 @@
     outline-offset: 4px;
   }
 
-  .nb-btn:disabled {
+  /* One disabled look for every variant (opacity alone turned black buttons
+     olive and yellow ones pale, so they read as two different buttons). */
+  .nb-btn:disabled,
+  .nb-btn[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.55;
+    border-color: #6b6b6b;
+    background: #e4e4e4;
+    color: #5c5c5c;
     transform: none;
-    box-shadow: 4px 4px 0 var(--nb-black);
+    box-shadow: none;
   }
 
   .nb-btn--primary {
@@ -187,6 +192,8 @@
   .nb-btn--ghost {
     border-color: transparent;
     background: transparent;
+    /* The base .nb-btn text is white; on the paper background it vanished. */
+    color: var(--nb-black);
     box-shadow: none;
   }
 

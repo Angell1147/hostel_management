@@ -11,13 +11,12 @@ import {
   Input,
   Label,
 } from "@hostel/ui";
-import {
-  AttachmentEditor,
-  type AttachmentDraft,
-} from "@/components/attachment-editor";
+import { AttachmentEditor, type AttachmentDraft, toAttachmentInput } from "@/components/attachment-editor";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
+import { LoadError, isSignedOut } from "@/components/load-error";
+import { enumLabel, placeLabel } from "@/lib/labels";
 
 const MANAGE_ROLES = ["administrator", "rector", "warden", "mess_manager"];
 const CATEGORIES = ["general", "urgent", "mess", "fees", "curfew"] as const;
@@ -164,10 +163,7 @@ export default function NoticeManagePage() {
       expiresAt: expiresAt ? new Date(expiresAt) : null,
       attachments: attachments
         .filter((attachment) => attachment.fileUrl.trim())
-        .map((attachment) => ({
-          ...attachment,
-          sizeBytes: Math.max(1, attachment.sizeBytes),
-        })),
+        .map(toAttachmentInput),
     };
 
     if (editingId) {
@@ -179,6 +175,10 @@ export default function NoticeManagePage() {
 
   if (me.isLoading) {
     return <main className="mx-auto max-w-6xl px-6 py-12">{t("shared.checkingAccess")}</main>;
+  }
+
+  if (me.error && !isSignedOut(me.error)) {
+    return <LoadError onRetry={() => void me.refetch()} />;
   }
 
   if (me.error || !canManage) {
@@ -257,7 +257,7 @@ export default function NoticeManagePage() {
               >
                 {CATEGORIES.map((option) => (
                   <option key={option} value={option}>
-                    {option}
+                    {enumLabel(t, option)}
                   </option>
                 ))}
               </select>
@@ -274,7 +274,7 @@ export default function NoticeManagePage() {
                   <option value="">{t("noticeManage.chooseHostel")}</option>
                   {hostels.data?.map((hostel) => (
                     <option key={hostel.id} value={hostel.id}>
-                      {hostel.code} - {hostel.name}
+                      {placeLabel(hostel.name, hostel.code)}
                     </option>
                   ))}
                 </select>
@@ -292,7 +292,7 @@ export default function NoticeManagePage() {
                   <option value="">{t("noticeManage.chooseMess")}</option>
                   {messes.data?.map((mess) => (
                     <option key={mess.id} value={mess.id}>
-                      {mess.code} - {mess.name}
+                      {placeLabel(mess.name, mess.code)}
                     </option>
                   ))}
                 </select>
@@ -435,8 +435,11 @@ export default function NoticeManagePage() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="nb-tag">{notice.scope}</span>
-                    <span className="nb-tag nb-tag--yellow">{notice.category}</span>
+                    {/* Scope "mess" + category "mess" read as "MESS MESS"; show scope only when it adds something. */}
+                    {notice.scope !== notice.category ? (
+                      <span className="nb-tag">{enumLabel(t, notice.scope)}</span>
+                    ) : null}
+                    <span className="nb-tag nb-tag--yellow">{enumLabel(t, notice.category)}</span>
                     {notice.pinned ? (
                       <span className="nb-tag nb-tag--orange">{t("notices.pinned")}</span>
                     ) : null}
