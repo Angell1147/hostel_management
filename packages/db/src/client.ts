@@ -14,6 +14,13 @@ function createDb() {
   const client = postgres(connectionString ?? "postgres://localhost:5432/postgres", {
     prepare: false,
     max: Number(process.env.DATABASE_POOL_MAX ?? 5),
+    // One query in flight per connection. With all pool connections busy,
+    // postgres.js would otherwise pipeline extra queries onto them, and
+    // Supabase's transaction-mode pooler (port 6543) can leave a pipelined
+    // query half-received, so it hangs until statement_timeout (this froze
+    // /dashboard after sign-in). Extra queries now wait for a free connection.
+    // @ts-expect-error -- supported at runtime (postgres@3.4.x) but missing from its typings.
+    max_pipeline: 0,
     idle_timeout: 20,
     connect_timeout: 10,
   });
