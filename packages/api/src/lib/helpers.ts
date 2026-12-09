@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Database } from "@hostel/db";
+import { PREFERENCE_HOSTEL_CODES } from "@hostel/db/constants";
 import {
   academicYears,
   allotmentOffers,
@@ -340,6 +341,13 @@ export function assertPriorityScore(profile: StudentProfile) {
 
 export function hostelTypeForGender(gender: StudentProfile["gender"]) {
   return gender === "female" ? "girls" : "boys";
+}
+
+/** Hostel codes a student may pick as preferences: C, D, PG (boys) or A, E (girls). */
+export function preferenceHostelCodes(
+  gender: StudentProfile["gender"],
+): readonly string[] {
+  return PREFERENCE_HOSTEL_CODES[hostelTypeForGender(gender)];
 }
 
 export function todayISO() {

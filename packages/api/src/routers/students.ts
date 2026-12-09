@@ -3,6 +3,11 @@ import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@hostel/db";
 import {
+  BRANCHES,
+  PREFERENCE_HOSTEL_CODES,
+  STUDY_YEARS,
+} from "@hostel/db/constants";
+import {
   allotmentGroups,
   allotmentOffers,
   allocations,
@@ -30,6 +35,7 @@ import {
   getStudentProfile,
   hostelTypeForGender,
   isWindowOpen,
+  preferenceHostelCodes,
   requireOpenWindow,
   requireStudentProfile,
 } from "../lib/helpers";
@@ -60,9 +66,18 @@ const profileInput = z.object({
     .string()
     .trim()
     .regex(/^\d{9}$/, "Roll number must be 9 digits"),
-  branch: z.string().trim().min(2).max(30),
+  branch: z.enum(BRANCHES, {
+    errorMap: () => ({ message: "Choose your branch from the list" }),
+  }),
   admissionYear: z.coerce.number().int().min(2000).max(2100),
-  studyYear: z.coerce.number().int().min(1).max(6),
+  // FY = 1, SY = 2, TY = 3, LY = 4.
+  studyYear: z.coerce
+    .number()
+    .int()
+    .refine(
+      (value) => STUDY_YEARS.some((year) => year.value === value),
+      "Choose your current academic year (FY, SY, TY or LY)",
+    ),
   isDsy: z.boolean().default(false),
   gender: z.enum(genderEnum.enumValues),
   phone: optionalText(15),
@@ -142,28 +157,32 @@ export const studentsRouter = router({
   hostelOptions: protectedProcedure.query(async ({ ctx }) => {
     const profile = await getStudentProfile(ctx.db, ctx.session.user.id);
 
-    const rows = profile
-      ? await ctx.db
-          .select({
-            id: hostels.id,
-            code: hostels.code,
-            name: hostels.name,
-            type: hostels.type,
-          })
-          .from(hostels)
-          .where(eq(hostels.type, hostelTypeForGender(profile.gender)))
-          .orderBy(asc(hostels.code))
-      : await ctx.db
-          .select({
-            id: hostels.id,
-            code: hostels.code,
-            name: hostels.name,
-            type: hostels.type,
-          })
-          .from(hostels)
-          .orderBy(asc(hostels.code));
+    // Boys choose from C, D and PG; girls from A and E. Without a profile
+    // (gender unknown) both lists are shown.
+    const codes: readonly string[] = profile
+      ? preferenceHostelCodes(profile.gender)
+      : [...PREFERENCE_HOSTEL_CODES.boys, ...PREFERENCE_HOSTEL_CODES.girls];
 
-    return rows;
+    const rows = await ctx.db
+      .select({
+        id: hostels.id,
+        code: hostels.code,
+        name: hostels.name,
+        type: hostels.type,
+      })
+      .from(hostels)
+      .where(
+        profile
+          ? and(
+              eq(hostels.type, hostelTypeForGender(profile.gender)),
+              inArray(hostels.code, [...codes]),
+            )
+          : inArray(hostels.code, [...codes]),
+      )
+      .orderBy(asc(hostels.code));
+
+    // Keep the order of the fixed list (C, D, PG / A, E).
+    return rows.sort((a, b) => codes.indexOf(a.code) - codes.indexOf(b.code));
   }),
 
   myProfile: protectedProcedure.query(async ({ ctx }) => {
@@ -713,7 +732,7 @@ export const studentsRouter = router({
       await requireOpenWindow(ctx.db, year.id);
 
       const selected = await ctx.db
-        .select({ id: hostels.id, type: hostels.type })
+        .select({ id: hostels.id, code: hostels.code, type: hostels.type })
         .from(hostels)
         .where(inArray(hostels.id, input.hostelIds));
 
@@ -725,11 +744,17 @@ export const studentsRouter = router({
       }
 
       const expectedType = hostelTypeForGender(profile.gender);
+      const allowedCodes = preferenceHostelCodes(profile.gender);
 
-      if (selected.some((hostel) => hostel.type !== expectedType)) {
+      if (
+        selected.some(
+          (hostel) =>
+            hostel.type !== expectedType || !allowedCodes.includes(hostel.code),
+        )
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: `Only ${expectedType} hostels can be selected`,
+          message: `Only hostels ${allowedCodes.join(", ")} can be selected`,
         });
       }
 

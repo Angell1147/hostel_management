@@ -5,6 +5,12 @@ import { useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@hostel/api";
 import {
+  BRANCHES,
+  STUDY_YEARS,
+  isBranch,
+  studyYearCode,
+} from "@hostel/db/constants";
+import {
   Button,
   Card,
   CardContent,
@@ -280,11 +286,17 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
   );
 
   const save = trpc.students.saveProfile.useMutation({
-    onSuccess: () => utils.students.myProfile.invalidate(),
+    onSuccess: () => {
+      utils.students.myProfile.invalidate();
+      // Gender decides which hostels can be ranked.
+      utils.students.hostelOptions.invalidate();
+    },
   });
 
   const locked =
     profile?.status === "resident" || profile?.status === "mess_only";
+  const branchValid = isBranch(branch);
+  const studyYearValid = studyYearCode(Number(studyYear)) !== null;
 
   return (
     <Card>
@@ -311,13 +323,29 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="branch">{t("apply.branch")}</Label>
-            <Input
+            <select
               id="branch"
+              className="nb-input"
               value={branch}
               onChange={(event) => setBranch(event.target.value)}
-              placeholder={t("apply.branchPlaceholder")}
               disabled={locked}
-            />
+            >
+              <option value="" disabled>
+                {t("apply.selectBranch")}
+              </option>
+              {/* A branch saved before the fixed list stays visible but
+                  can't be chosen again. */}
+              {branch && !branchValid ? (
+                <option value={branch} disabled>
+                  {t("apply.legacyValue", { value: branch })}
+                </option>
+              ) : null}
+              {BRANCHES.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="space-y-1">
             <Label htmlFor="admissionYear">{t("apply.admissionYear")}</Label>
@@ -331,15 +359,24 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="studyYear">{t("apply.studyYear")}</Label>
-            <Input
+            <select
               id="studyYear"
-              type="number"
-              min={1}
-              max={6}
+              className="nb-input"
               value={studyYear}
               onChange={(event) => setStudyYear(event.target.value)}
               disabled={locked}
-            />
+            >
+              {studyYear && !studyYearValid ? (
+                <option value={studyYear} disabled>
+                  {t("apply.legacyValue", { value: studyYear })}
+                </option>
+              ) : null}
+              {STUDY_YEARS.map((year) => (
+                <option key={year.value} value={String(year.value)}>
+                  {t(`apply.year${year.code}`)}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="space-y-1">
             <Label htmlFor="gender">{t("apply.gender")}</Label>
@@ -450,11 +487,19 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             {t("apply.profileSaved")}
           </p>
         ) : null}
+        {!locked && (!branchValid || !studyYearValid) ? (
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("apply.chooseBranchYear")}
+          </p>
+        ) : null}
 
         <Button
           type="button"
-          disabled={locked || save.isPending}
-          onClick={() =>
+          disabled={
+            locked || save.isPending || !branchValid || !studyYearValid
+          }
+          onClick={() => {
+            if (!isBranch(branch)) return;
             save.mutate({
               rollNumber,
               branch,
@@ -473,8 +518,8 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
                   : Number(diplomaPercentage),
               cgpa: cgpa === "" ? undefined : Number(cgpa),
               reservationCategoryId: reservationCategoryId || undefined,
-            })
-          }
+            });
+          }}
         >
           {save.isPending ? t("apply.saving") : t("apply.saveProfile")}
         </Button>
@@ -1019,8 +1064,10 @@ function GroupSection({
                 <li key={member.studentId} className="nb-row text-sm">
                   <span>
                     <span className="font-bold">{member.name}</span> -{" "}
-                    {member.rollNumber} - {member.branch} (year{" "}
-                    {member.studyYear})
+                    {member.rollNumber} - {member.branch} (
+                    {studyYearCode(member.studyYear) ??
+                      `year ${member.studyYear}`}
+                    )
                   </span>
                   {group.isLeader ? (
                     member.studentId === group.leaderStudentId ? (
