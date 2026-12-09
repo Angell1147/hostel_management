@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { ListingPhoto } from "@/components/listing-photo";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
@@ -111,10 +112,15 @@ export default function MarketplaceChatsPage() {
               </CardHeader>
               <CardContent className="flex items-start gap-3 text-sm">
                 {thread.imageUrl ? (
-                  <img
+                  <ListingPhoto
                     src={thread.imageUrl}
                     alt={thread.listingTitle}
                     className="h-16 w-16 border-2 border-nb-black object-cover"
+                    fallback={
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center border-2 border-nb-black bg-nb-yellow/40 text-[10px] font-bold">
+                        {t("chats.noPhoto")}
+                      </div>
+                    }
                   />
                 ) : (
                   <div className="flex h-16 w-16 items-center justify-center border-2 border-nb-black bg-nb-yellow/40 text-[10px] font-bold">

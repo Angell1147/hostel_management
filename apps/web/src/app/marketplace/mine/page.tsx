@@ -13,6 +13,7 @@ import {
 } from "@hostel/ui";
 import { ListingImageEditor } from "@/components/listing-image-editor";
 import { trpc } from "@/lib/trpc";
+import { ListingPhoto } from "@/components/listing-photo";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -278,7 +279,7 @@ export default function MyListingsPage() {
         {mine.data?.map((row) => (
           <Card key={row.id}>
             {row.imageUrl ? (
-              <img
+              <ListingPhoto
                 src={row.imageUrl}
                 alt={row.title}
                 className="h-40 w-full border-b-2 border-nb-black object-cover"

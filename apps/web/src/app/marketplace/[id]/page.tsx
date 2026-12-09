@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { ListingPhoto } from "@/components/listing-photo";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -154,7 +155,7 @@ export default function ListingDetailPage() {
                   rel="noreferrer"
                   className={index === 0 ? "sm:col-span-2" : undefined}
                 >
-                  <img
+                  <ListingPhoto
                     src={image.url}
                     alt={t("listing.photoAlt", { title: listing.title, index: index + 1 })}
                     className="max-h-96 w-full border-2 border-nb-black object-cover"

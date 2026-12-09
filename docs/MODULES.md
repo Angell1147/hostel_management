@@ -133,6 +133,8 @@ pnpm exec tsx scripts/m5-smoke.ts
 
 Marketplace rules: listings are student-only and visible only to the same hostel gender across all blocks (A/E girls, C/D/PG boys); the seller's block is shown, and posting requires an active allocation (D-85/D-86). A listing has title, category (furniture/electronics/books/other), description, up to six pasted photo URLs, a price (₹0 allowed) and status available/reserved/sold; it expires after 30 days and can be renewed. Buyers contact sellers through a listing-linked 1:1 chat with text and image URLs; there are no in-app payments. Only the Administrator can take listings down, and taken-down listings disappear for students. No upload storage service is used.
 
+Marketplace photos are external links. `apps/web/src/lib/images.ts` rewrites Google Drive share links (`/file/d/<id>/view`, `open?id=`, `uc?id=`) to `drive.google.com/thumbnail?id=<id>&sz=w1600` and Dropbox `?dl=0` links to `?raw=1` when they are shown; stored links are not changed. `components/listing-photo.tsx` shows "Photo can't be shown" instead of a broken image for links that aren't images (e.g. a web page or a private Drive file). The listing form previews each link and warns when it doesn't open a photo.
+
 Run the marketplace smoke test after seeding:
 
 ```bash

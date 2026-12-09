@@ -13,6 +13,7 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { ListingPhoto } from "@/components/listing-photo";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
@@ -179,7 +180,7 @@ export default function MarketplaceChatPage() {
                 {message.body ? <p className="whitespace-pre-wrap">{message.body}</p> : null}
                 {message.imageUrl ? (
                   <a href={message.imageUrl} target="_blank" rel="noreferrer">
-                    <img
+                    <ListingPhoto
                       src={message.imageUrl}
                       alt={t("chat.attachmentAlt")}
                       className="max-h-72 border-2 border-nb-black object-cover"

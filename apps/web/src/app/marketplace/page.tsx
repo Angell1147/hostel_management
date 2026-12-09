@@ -12,6 +12,7 @@ import {
   Label,
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
+import { ListingPhoto } from "@/components/listing-photo";
 import { hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatMoney } from "@/lib/format";
@@ -243,7 +244,7 @@ export default function MarketplacePage() {
           <Link key={row.id} href={`/marketplace/${row.id}`} className="block">
             <Card className="h-full transition-transform hover:-translate-y-1">
               {row.imageUrl ? (
-                <img
+                <ListingPhoto
                   src={row.imageUrl}
                   alt={row.title}
                   className="h-44 w-full border-b-2 border-nb-black object-cover"

@@ -24,6 +24,7 @@ const en = {
   "market.noMatch": "No listings match",
   "market.noMatchBody": "Try clearing filters or post the first item.",
   "market.noPhoto": "No photo",
+  "market.photoUnavailable": "Photo can't be shown",
   "market.mine": "mine",
   "market.sellerBlock": "{seller} · Block {code}",
   "market.photoCount": "{count} photos",
@@ -159,6 +160,10 @@ const en = {
   "imgEditor.none": "Add at least one photo URL.",
   "imgEditor.placeholder": "https://example.com/photo.jpg",
   "imgEditor.aria": "Photo URL {index}",
+  "imgEditor.hint":
+    "Paste a direct photo link (ending in .jpg or .png) or a Google Drive photo shared as \"Anyone with the link\". A web page link will not show as a photo.",
+  "imgEditor.notImage":
+    "This link does not open a photo. Use a direct image link, or check that the Google Drive file is shared as \"Anyone with the link\".",
 } as const;
 
 type Key = keyof typeof en;
@@ -189,6 +194,7 @@ const mr: Record<Key, string> = {
   "market.noMatch": "कोणतीही जाहिरात जुळली नाही",
   "market.noMatchBody": "फिल्टर साफ करा किंवा पहिली वस्तू पोस्ट करा.",
   "market.noPhoto": "फोटो नाही",
+  "market.photoUnavailable": "फोटो दाखवता येत नाही",
   "market.mine": "माझे",
   "market.sellerBlock": "{seller} · ब्लॉक {code}",
   "market.photoCount": "{count} फोटो",
@@ -324,6 +330,10 @@ const mr: Record<Key, string> = {
   "imgEditor.none": "किमान एक फोटो URL जोडा.",
   "imgEditor.placeholder": "https://example.com/photo.jpg",
   "imgEditor.aria": "फोटो URL {index}",
+  "imgEditor.hint":
+    "थेट फोटो लिंक (.jpg किंवा .png ने संपणारी) किंवा \"Anyone with the link\" म्हणून शेअर केलेला Google Drive फोटो पेस्ट करा. वेब पेजची लिंक फोटो म्हणून दिसणार नाही.",
+  "imgEditor.notImage":
+    "ही लिंक फोटो उघडत नाही. थेट इमेज लिंक वापरा, किंवा Google Drive फाइल \"Anyone with the link\" म्हणून शेअर केली आहे का ते तपासा.",
 };
 
 const hi: Record<Key, string> = {
@@ -352,6 +362,7 @@ const hi: Record<Key, string> = {
   "market.noMatch": "कोई लिस्टिंग नहीं मिली",
   "market.noMatchBody": "फ़िल्टर साफ़ करें या पहली वस्तु पोस्ट करें।",
   "market.noPhoto": "फ़ोटो नहीं",
+  "market.photoUnavailable": "फ़ोटो नहीं दिखाई जा सकती",
   "market.mine": "मेरी",
   "market.sellerBlock": "{seller} · ब्लॉक {code}",
   "market.photoCount": "{count} फ़ोटो",
@@ -486,6 +497,10 @@ const hi: Record<Key, string> = {
   "imgEditor.none": "कम से कम एक फ़ोटो URL जोड़ें।",
   "imgEditor.placeholder": "https://example.com/photo.jpg",
   "imgEditor.aria": "फ़ोटो URL {index}",
+  "imgEditor.hint":
+    "सीधा फ़ोटो लिंक (.jpg या .png पर खत्म होने वाला) या \"Anyone with the link\" के रूप में शेयर की गई Google Drive फ़ोटो पेस्ट करें। वेब पेज का लिंक फ़ोटो के रूप में नहीं दिखेगा।",
+  "imgEditor.notImage":
+    "यह लिंक कोई फ़ोटो नहीं खोलता। सीधा इमेज लिंक इस्तेमाल करें, या जाँचें कि Google Drive फ़ाइल \"Anyone with the link\" के रूप में शेयर की गई है।",
 };
 
 export default { en, mr, hi };
