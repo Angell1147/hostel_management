@@ -1,18 +1,23 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Database } from "@hostel/db";
 import {
   academicYears,
+  allotmentOffers,
   applications,
   auditLogs,
+  feeAssignments,
+  feeStructures,
   guardians,
   registrationWindows,
+  reservationCategories,
   settings,
   studentProfiles,
 } from "@hostel/db/schema";
 
 export type StudentProfile = typeof studentProfiles.$inferSelect;
 export type Application = typeof applications.$inferSelect;
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export async function getActiveYear(db: Database) {
   const [year] = await db
@@ -81,11 +86,72 @@ export function isFeeWindowOpen(
   return now >= window.feeOpensAt && now <= window.feeClosesAt;
 }
 
-export async function requireOpenFeeWindow(
+export type StudentFeeWindow = {
+  feeOpensAt: Date;
+  feeClosesAt: Date;
+  open: boolean;
+  /** "offer": the bed offer's window; "global": the yearly fee window. */
+  source: "offer" | "global";
+  /** The offer is still pending, so the bed is not allotted yet. */
+  awaitingAcceptance: boolean;
+};
+
+// D-138: a student allotted through a bed offer must submit fee proof inside
+// that offer's acceptance window (offer issued → offer expiry), and only after
+// accepting it. Residents with no offer this year (carried over or imported)
+// keep the yearly fee window.
+export async function getStudentFeeWindow(
   db: Database,
+  studentId: string,
+  academicYearId: string,
+  now = new Date(),
+): Promise<StudentFeeWindow | null> {
+  const [offer] = await db
+    .select({
+      status: allotmentOffers.status,
+      createdAt: allotmentOffers.createdAt,
+      expiresAt: allotmentOffers.expiresAt,
+    })
+    .from(allotmentOffers)
+    .where(
+      and(
+        eq(allotmentOffers.studentId, studentId),
+        eq(allotmentOffers.academicYearId, academicYearId),
+        inArray(allotmentOffers.status, ["pending", "accepted"]),
+      ),
+    )
+    .orderBy(desc(allotmentOffers.createdAt))
+    .limit(1);
+
+  if (offer) {
+    const awaitingAcceptance = offer.status === "pending";
+    return {
+      feeOpensAt: offer.createdAt,
+      feeClosesAt: offer.expiresAt,
+      open: !awaitingAcceptance && now <= offer.expiresAt,
+      source: "offer",
+      awaitingAcceptance,
+    };
+  }
+
+  const window = await getRegistrationWindow(db, academicYearId);
+  if (!window) return null;
+
+  return {
+    feeOpensAt: window.feeOpensAt,
+    feeClosesAt: window.feeClosesAt,
+    open: isFeeWindowOpen(window, now),
+    source: "global",
+    awaitingAcceptance: false,
+  };
+}
+
+export async function requireOpenStudentFeeWindow(
+  db: Database,
+  studentId: string,
   academicYearId: string,
 ) {
-  const window = await getRegistrationWindow(db, academicYearId);
+  const window = await getStudentFeeWindow(db, studentId, academicYearId);
 
   if (!window) {
     throw new TRPCError({
@@ -94,14 +160,95 @@ export async function requireOpenFeeWindow(
     });
   }
 
-  if (!isFeeWindowOpen(window)) {
+  if (window.awaitingAcceptance) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "Fee submission is closed",
+      message: "Accept your bed offer before submitting fee proof",
+    });
+  }
+
+  if (!window.open) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message:
+        window.source === "offer"
+          ? "The fee deadline for your bed allotment has passed. Contact the Accountant."
+          : "Fee submission is closed",
     });
   }
 
   return window;
+}
+
+/**
+ * Creates (or re-points) one student's fee assignment for their allotted hostel,
+ * so a student who accepts an offer can pay straight away instead of waiting
+ * for the Accountant to run "Generate assignments". Paid or submitted fees are
+ * left alone. Returns "missing_structure" when no fee structure matches.
+ */
+export async function ensureFeeAssignment(
+  db: Database | Tx,
+  input: {
+    studentId: string;
+    hostelId: string;
+    academicYearId: string;
+    categoryId: string | null;
+  },
+): Promise<"created" | "updated" | "unchanged" | "missing_structure"> {
+  let categoryId = input.categoryId;
+  if (!categoryId) {
+    const [open] = await db
+      .select({ id: reservationCategories.id })
+      .from(reservationCategories)
+      .where(eq(reservationCategories.code, "OPEN"))
+      .limit(1);
+    categoryId = open?.id ?? null;
+  }
+  if (!categoryId) return "missing_structure";
+
+  const [structure] = await db
+    .select()
+    .from(feeStructures)
+    .where(
+      and(
+        eq(feeStructures.academicYearId, input.academicYearId),
+        eq(feeStructures.hostelId, input.hostelId),
+        eq(feeStructures.categoryId, categoryId),
+      ),
+    )
+    .limit(1);
+  if (!structure) return "missing_structure";
+
+  const [existing] = await db
+    .select()
+    .from(feeAssignments)
+    .where(
+      and(
+        eq(feeAssignments.studentId, input.studentId),
+        eq(feeAssignments.academicYearId, input.academicYearId),
+      ),
+    )
+    .limit(1);
+
+  if (!existing) {
+    await db.insert(feeAssignments).values({
+      studentId: input.studentId,
+      feeStructureId: structure.id,
+      academicYearId: input.academicYearId,
+      amount: structure.amount,
+      status: "unpaid",
+    });
+    return "created";
+  }
+
+  const owed = existing.status === "unpaid" || existing.status === "rejected";
+  if (!owed || existing.feeStructureId === structure.id) return "unchanged";
+
+  await db
+    .update(feeAssignments)
+    .set({ feeStructureId: structure.id, amount: structure.amount, status: "unpaid" })
+    .where(eq(feeAssignments.id, existing.id));
+  return "updated";
 }
 
 export async function getStudentProfile(db: Database, userId: string) {

@@ -69,6 +69,8 @@ pnpm exec tsx scripts/m2-smoke.ts
 
 Fee flow: Rector configures fee structures per hostel/year/reservation category (sample OPEN structures are seeded) → Accountant generates assignments for actively allocated students → student pays through SB Collect and submits payer name, amount, date and proof URL during the fee window → Accountant verifies → system issues a receipt numbered sequentially per hostel/year (e.g. `C-2026-0001`) → student can print/save the receipt.
 
+Offer-allotted students (D-138): accepting a bed offer allots the bed and creates the fee assignment straight away, and the fee proof must be submitted before that **offer's expiry** (the same `offer_expiry_hours` window), not the yearly fee window. Submitting before accepting or after the deadline is refused; the Accountant can verify at any time. `/offers` shows "1. Bed allotted → 2. Fee payment confirmation" with the deadline and fee status; `/fees` and the dashboard show "Fee deadline" with the date and time. Carried-over and imported residents still use the yearly fee window. Smoke: `pnpm exec tsx scripts/offer-fee-smoke.ts`.
+
 Rules: the submitted amount must match the assignment exactly; only one payment can await verification at a time; rejected payments can be resubmitted; fee proofs route to the Accountant, other personal documents to the Rector, and the Administrator can verify either. Fee documents/URLs are still external links in v1 (no file storage service). Defaulter lists are deferred to v2 per D-55.
 
 Run the fees smoke test after seeding:

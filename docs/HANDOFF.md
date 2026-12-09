@@ -2,7 +2,15 @@
 
 > **Read this first if you are an AI model (or a new developer) picking up this project.**
 > It records what is done, what is pending, how the owner wants work done, and the exact plan for the next steps.
-> Last updated: **2026-12-09** (transaction fix, demo video and presentation deck).
+> Last updated: **2026-12-09** (fee deadline tied to the bed offer, D-138).
+>
+> **▶ RESUME POINT (2026-12-09, fee deadline = offer window, D-138):** The owner asked that the offer's acceptance window also be the fee-payment window, so the order reads "bed allotted first, then fee confirmation". The student must **submit** fee proof inside the window; the Accountant can verify later. Releasing unpaid beds and the next allotment round are **deferred by the owner** (do not build them yet). **Changes (uncommitted, 14 files incl. docs and the new smoke script):**
+> - `packages/api/src/lib/helpers.ts`: `getStudentFeeWindow` (latest pending/accepted offer this year → window = offer created → `expiresAt`, open only after accept; else the yearly window), `requireOpenStudentFeeWindow` (replaces `requireOpenFeeWindow`), and `ensureFeeAssignment` (one student's assignment from the hostel + category structure).
+> - `routers/fees.ts`: `mine.window` gains `source` and `awaitingAcceptance`, and `submitPayment` uses the per-student window. `routers/offers.ts`: `accept` calls `ensureFeeAssignment` inside the transaction, sends a "submit your fee proof" notification and returns `feeDueBy`; the offer notification says "accept and submit your fee proof within N hours". `routers/dashboard.ts`: the student fee data gains `byOffer` and `awaitingAcceptance`.
+> - UI: `/offers` has an "Your allotment" card (1. Bed allotted → 2. Fee payment confirmation, with status, deadline and a button to `/fees`), and its copy now names the fee deadline. `/fees` shows "Fee deadline" with date and time for offer students. The dashboard fee widget says "Fee proof due by …" or "Accept your bed offer, then …". New/changed en/mr/hi keys are in the `allotment`, `fees` and `dashboard` modules.
+> - Docs: D-138 in DESIGN (amends D-51), and a fee-flow note in MODULES.
+>
+> Verification: `pnpm typecheck` passes (6/6 + scripts). The new `scripts/offer-fee-smoke.ts` passed 24/24 on the live DB: no submit before accept, accept creates the assignment, no submit after the deadline, submit inside the deadline, and the Accountant verifies after the deadline. Its rows were cleaned up and checked. `m3-smoke` (yearly-window path) passes. **Not run:** `m7-reallot-smoke` (it briefly switches the live active year) and the full regression. **Owner to do:** review, commit and push. Optionally set `offer_expiry_hours` to 120 for a 5-day window. Today the default is 72 h, and only the API (`settings.updateOfferExpiry`) can change it, because there's no screen for it. The yearly fee-window form in `/fees/manage` is also not rendered (its state and mutation exist, but there's no JSX).
 >
 > **▶ RESUME POINT (2026-12-09, transaction fix + demo video + deck):**
 > - **Transaction bug (fix uncommitted, 1 file).** With `max_pipeline: 0`, postgres.js 3.4.9 never hands a transaction a connection, so `sql.begin()` and every `db.transaction()` failed with `UNSAFE_TRANSACTION`. On the live site this breaks:
@@ -71,7 +79,7 @@
 - **Milestones M0–M6 and steps M7.1, M7.1b, M7.2, M7.3, M7.4, M7.5 and M7.6 are complete** (typecheck clean; smoke scripts pass against the live DB as of M7.5).
 - **M7.7** (polish/release check) is done; there is no pending implementation step in v1.
 - **Deferred to v2 (owner decision, 2026-11-07):** Expo/native mobile app. v1 stays responsive web only.
-- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-134) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
+- **Source of truth order:** owner's answers in chat > `docs/DESIGN.md` (decision log D-01…D-138) > `docs/MODULES.md` > `SRS.md` (v1.0, frozen, never edit).
 
 ---
 

@@ -33,6 +33,7 @@ import {
 import { protectedProcedure, roleProcedure, router } from "../trpc";
 import {
   audit,
+  ensureFeeAssignment,
   getActiveYear,
   getOfferExpiryHours,
   hostelTypeForGender,
@@ -417,7 +418,7 @@ export const offersRouter = router({
       await notify(ctx.db, await userIdsForStudents(ctx.db, memberIds), {
         category: "allotment",
         title: "You have a bed offer",
-        body: `Block ${choice.hostel.code}, room ${choice.room.number}. Respond within ${hours} hours.`,
+        body: `Block ${choice.hostel.code}, room ${choice.room.number}. Accept it and submit your fee proof within ${hours} hours.`,
         link: "/offers",
       });
 
@@ -568,12 +569,30 @@ export const offersRouter = router({
           reason: activeAllocation ? "moved" : "allocation",
         });
 
-        return created;
+        // The fee proof is due inside this offer's window (D-138), so the
+        // student gets their fee assignment the moment the bed is allotted.
+        const fee = await ensureFeeAssignment(tx, {
+          studentId: profile.id,
+          hostelId: offer.hostelId,
+          academicYearId: offer.academicYearId,
+          categoryId: profile.reservationCategoryId,
+        });
+
+        return { ...created, feeAssignment: fee };
       });
 
-      await audit(ctx.db, ctx.session.user.id, "offer.accept", "allotment_offer", offer.id);
+      await audit(ctx.db, ctx.session.user.id, "offer.accept", "allotment_offer", offer.id, {
+        feeAssignment: allocation.feeAssignment,
+      });
 
-      return allocation;
+      await notify(ctx.db, [ctx.session.user.id], {
+        category: "allotment",
+        title: "Bed allotted: submit your fee proof",
+        body: `Pay the hostel fee and submit the proof before your offer deadline (${offer.expiresAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}).`,
+        link: "/fees",
+      });
+
+      return { ...allocation, feeDueBy: offer.expiresAt };
     }),
 
   decline: protectedProcedure

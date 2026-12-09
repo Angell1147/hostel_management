@@ -397,13 +397,18 @@ export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"
         {/* The payment window only matters while something is still owed. */}
         {fee.status !== "verified" ? (
           <Muted>
-            {fee.windowOpen
-              ? fee.closesAt
-                ? t("dash.paymentWindowOpenCloses", {
-                    date: formatDate(fee.closesAt, locale),
-                  })
-                : t("dash.paymentWindowOpen")
-              : t("dash.paymentWindowClosed")}
+            {/* Offer-based deadlines carry a time, so they show date and time (D-138). */}
+            {fee.awaitingAcceptance && fee.closesAt
+              ? t("dash.feeAfterAcceptance", { date: formatDateTime(fee.closesAt, locale) })
+              : fee.windowOpen
+                ? fee.closesAt
+                  ? fee.byOffer
+                    ? t("dash.feeDueBy", { date: formatDateTime(fee.closesAt, locale) })
+                    : t("dash.paymentWindowOpenCloses", {
+                        date: formatDate(fee.closesAt, locale),
+                      })
+                  : t("dash.paymentWindowOpen")
+                : t("dash.paymentWindowClosed")}
           </Muted>
         ) : null}
       </Widget>

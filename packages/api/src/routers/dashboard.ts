@@ -290,6 +290,8 @@ export const dashboardRouter = router({
       fee: {
         windowOpen: fee.window?.open ?? false,
         closesAt: fee.window?.feeClosesAt ?? null,
+        byOffer: fee.window?.source === "offer",
+        awaitingAcceptance: fee.window?.awaitingAcceptance ?? false,
         amount: fee.assignment?.amount ?? null,
         status: fee.assignment?.status ?? null,
       },

@@ -22,10 +22,12 @@ import {
   audit,
   getActiveYear,
   getRegistrationWindow,
+  getStudentFeeWindow,
   getStudentProfile,
   isFeeWindowOpen,
-  requireOpenFeeWindow,
+  requireOpenStudentFeeWindow,
   requireStudentProfile,
+  type StudentFeeWindow,
   todayISO,
 } from "../lib/helpers";
 import { notify, userIdsForStudents, usersWithRoles } from "../lib/notify";
@@ -416,8 +418,22 @@ export const feesRouter = router({
 
   mine: protectedProcedure.query(async ({ ctx }) => {
     const year = await getActiveYear(ctx.db);
-    const window = await getRegistrationWindow(ctx.db, year.id);
     const profile = await getStudentProfile(ctx.db, ctx.session.user.id);
+    let window: StudentFeeWindow | null;
+    if (profile) {
+      window = await getStudentFeeWindow(ctx.db, profile.id, year.id);
+    } else {
+      const yearly = await getRegistrationWindow(ctx.db, year.id);
+      window = yearly
+        ? {
+            feeOpensAt: yearly.feeOpensAt,
+            feeClosesAt: yearly.feeClosesAt,
+            open: isFeeWindowOpen(yearly),
+            source: "global",
+            awaitingAcceptance: false,
+          }
+        : null;
+    }
 
     const base = {
       year: {
@@ -426,13 +442,7 @@ export const feesRouter = router({
         startsOn: year.startsOn,
         endsOn: year.endsOn,
       },
-      window: window
-        ? {
-            feeOpensAt: window.feeOpensAt,
-            feeClosesAt: window.feeClosesAt,
-            open: isFeeWindowOpen(window),
-          }
-        : null,
+      window,
       profile: profile
         ? {
             id: profile.id,
@@ -601,7 +611,7 @@ export const feesRouter = router({
     .mutation(async ({ ctx, input }) => {
       const profile = await requireStudentProfile(ctx.db, ctx.session.user.id);
       const year = await getActiveYear(ctx.db);
-      await requireOpenFeeWindow(ctx.db, year.id);
+      await requireOpenStudentFeeWindow(ctx.db, profile.id, year.id);
 
       const [assignment] = await ctx.db
         .select()

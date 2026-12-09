@@ -15,7 +15,7 @@ import {
 } from "@hostel/ui";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 import { enumLabel, placeLabel } from "@/lib/labels";
 
@@ -338,20 +338,35 @@ export default function FeesPage() {
         <section className="grid gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>{t("fees.feeWindow")}</CardTitle>
+              <CardTitle>
+                {data.window?.source === "offer"
+                  ? t("fees.feeDeadline")
+                  : t("fees.feeWindow")}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {data.window ? (
                 <>
+                  {/* An offer-based window runs from the bed offer to its expiry (D-138). */}
                   <p>
-                    {t("fees.windowOpensCloses", {
-                      opens: formatDate(data.window.feeOpensAt, locale),
-                      closes: formatDate(data.window.feeClosesAt, locale),
-                    })}
+                    {data.window.source === "global"
+                      ? t("fees.windowOpensCloses", {
+                          opens: formatDate(data.window.feeOpensAt, locale),
+                          closes: formatDate(data.window.feeClosesAt, locale),
+                        })
+                      : data.window.awaitingAcceptance
+                        ? t("fees.acceptOfferFirst", {
+                            closes: formatDateTime(data.window.feeClosesAt, locale),
+                          })
+                        : t("fees.offerDeadline", {
+                            closes: formatDateTime(data.window.feeClosesAt, locale),
+                          })}
                   </p>
                   {/* Once the fee is verified the window state no longer applies to this student. */}
                   {data.assignment?.status === "verified" ? (
                     <span className="nb-tag nb-tag--green">{t("fees.nothingDue")}</span>
+                  ) : data.window.awaitingAcceptance ? (
+                    <span className="nb-tag nb-tag--yellow">{t("fees.awaitingAcceptance")}</span>
                   ) : (
                     <span
                       className={

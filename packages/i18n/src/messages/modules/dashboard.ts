@@ -62,6 +62,8 @@ const en = {
   "dash.paymentWindowOpen": "Payment window open.",
   "dash.paymentWindowOpenCloses": "Payment window open, closes {date}.",
   "dash.paymentWindowClosed": "Payment window closed.",
+  "dash.feeDueBy": "Fee proof due by {date}.",
+  "dash.feeAfterAcceptance": "Accept your bed offer, then submit fee proof by {date}.",
   "dash.anonymousNote":
     "Anonymous complaints are followed with your tracking code.",
   "dash.openMaintenance": "open maintenance requests",
@@ -214,6 +216,8 @@ const mr: Record<DashboardKey, string> = {
   "dash.paymentWindowOpen": "पेमेंट कालावधी उघडा आहे.",
   "dash.paymentWindowOpenCloses": "पेमेंट कालावधी उघडा आहे, {date} रोजी बंद होईल.",
   "dash.paymentWindowClosed": "पेमेंट कालावधी बंद आहे.",
+  "dash.feeDueBy": "शुल्क पुरावा {date} पर्यंत सबमिट करायचा आहे.",
+  "dash.feeAfterAcceptance": "बेड ऑफर स्वीकारा, नंतर {date} पर्यंत शुल्क पुरावा सबमिट करा.",
   "dash.anonymousNote":
     "अनामिक तक्रारी तुमच्या ट्रॅकिंग कोडने पाठपुरावा केल्या जातात.",
   "dash.openMaintenance": "खुल्या देखभाल विनंत्या",
@@ -364,6 +368,8 @@ const hi: Record<DashboardKey, string> = {
   "dash.paymentWindowOpen": "भुगतान अवधि खुली है।",
   "dash.paymentWindowOpenCloses": "भुगतान अवधि खुली है, {date} को बंद होगी।",
   "dash.paymentWindowClosed": "भुगतान अवधि बंद है।",
+  "dash.feeDueBy": "शुल्क प्रमाण {date} तक सबमिट करना है।",
+  "dash.feeAfterAcceptance": "बेड ऑफ़र स्वीकारें, फिर {date} तक शुल्क प्रमाण सबमिट करें।",
   "dash.anonymousNote":
     "गुमनाम शिकायतों का पालन आपके ट्रैकिंग कोड से किया जाता है।",
   "dash.openMaintenance": "खुली रखरखाव अनुरोध",

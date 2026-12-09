@@ -19,10 +19,12 @@ export default function OffersPage() {
   const utils = trpc.useUtils();
   const { t, locale } = useLocale();
   const offersQuery = trpc.offers.mine.useQuery(undefined, { retry: false });
+  const feeQuery = trpc.fees.mine.useQuery(undefined, { retry: false });
   const meQuery = trpc.auth.me.useQuery(undefined, { retry: false });
 
   const refresh = () => {
     utils.offers.mine.invalidate();
+    utils.fees.mine.invalidate();
     utils.students.myProfile.invalidate();
   };
 
@@ -98,6 +100,34 @@ export default function OffersPage() {
   const past = offers.filter((offer) => offer.status !== "pending");
   const error = accept.error ?? decline.error;
 
+  // Allotment first, then fee confirmation inside the same offer window (D-138).
+  const fee = feeQuery.data;
+  const allotted = offers.find(
+    (offer) => offer.status === "accepted" && offer.academicYearId === fee?.year.id,
+  );
+  const feeStatus = fee?.assignment?.status ?? null;
+  const feeStep = !allotted
+    ? null
+    : feeStatus === "verified"
+      ? { tag: "nb-tag nb-tag--green", text: t("offers.feeVerified") }
+      : feeStatus === "submitted"
+        ? { tag: "nb-tag nb-tag--yellow", text: t("offers.feeSubmitted") }
+        : !fee?.assignment
+          ? { tag: "nb-tag nb-tag--orange", text: t("offers.feeNotAssigned") }
+          : new Date(allotted.expiresAt).getTime() < Date.now()
+            ? {
+                tag: "nb-tag nb-tag--orange",
+                text: t("offers.feeDeadlinePassed", {
+                  date: formatDateTime(allotted.expiresAt, locale),
+                }),
+              }
+            : {
+                tag: "nb-tag nb-tag--yellow",
+                text: t("offers.feeDueBy", {
+                  date: formatDateTime(allotted.expiresAt, locale),
+                }),
+              };
+
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <header className="space-y-2">
@@ -122,6 +152,45 @@ export default function OffersPage() {
         <p className="nb-alert nb-alert--success" role="status">
           {t("offers.acceptedNotice")}
         </p>
+      ) : null}
+
+      {allotted && feeStep ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("offers.stepsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="space-y-3 text-sm">
+              <li className="space-y-1 border-2 border-nb-black p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold">{t("offers.stepAllotment")}</p>
+                  <span className="nb-tag nb-tag--green">{t("offers.stepDone")}</span>
+                </div>
+                <p>
+                  {t("offers.roomBedSummary", {
+                    hostel: allotted.hostel.name,
+                    room: allotted.room.number,
+                    bed: allotted.bed.label,
+                  })}
+                </p>
+              </li>
+              <li className="space-y-2 border-2 border-nb-black p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold">{t("offers.stepFee")}</p>
+                  <span className={feeStep.tag}>
+                    {enumLabel(t, feeStatus ?? "pending")}
+                  </span>
+                </div>
+                <p>{feeStep.text}</p>
+                {feeStatus !== "verified" ? (
+                  <Link className="nb-btn nb-btn--primary" href="/fees">
+                    {feeStatus === "submitted" ? t("offers.viewFees") : t("offers.goToFees")}
+                  </Link>
+                ) : null}
+              </li>
+            </ol>
+          </CardContent>
+        </Card>
       ) : null}
 
       <Card>

@@ -42,6 +42,10 @@ const en = {
   "fees.closed": "Closed",
   "fees.nothingDue": "Paid, nothing due",
   "fees.windowNotConfigured": "Fee window is not configured yet.",
+  "fees.feeDeadline": "Fee deadline",
+  "fees.offerDeadline": "Your bed is allotted. Submit the fee proof by {closes}.",
+  "fees.acceptOfferFirst": "Accept your bed offer first, then submit the fee proof by {closes}.",
+  "fees.awaitingAcceptance": "Accept offer first",
   "fees.allocation": "Allocation",
   "fees.roomBed": "Room {room} · bed {bed}",
   "fees.noAllocation":
@@ -175,6 +179,10 @@ const mr: Record<Key, string> = {
   "fees.closed": "बंद",
   "fees.nothingDue": "भरले, काही बाकी नाही",
   "fees.windowNotConfigured": "शुल्क कालावधी अद्याप कॉन्फिगर केलेला नाही.",
+  "fees.feeDeadline": "शुल्क अंतिम मुदत",
+  "fees.offerDeadline": "तुमचा बेड वाटप झाला आहे. {closes} पर्यंत शुल्क पुरावा सबमिट करा.",
+  "fees.acceptOfferFirst": "आधी तुमची बेड ऑफर स्वीकारा, नंतर {closes} पर्यंत शुल्क पुरावा सबमिट करा.",
+  "fees.awaitingAcceptance": "आधी ऑफर स्वीकारा",
   "fees.allocation": "वाटप",
   "fees.roomBed": "खोली {room} · बेड {bed}",
   "fees.noAllocation":
@@ -305,6 +313,10 @@ const hi: Record<Key, string> = {
   "fees.closed": "बंद",
   "fees.nothingDue": "भुगतान हो गया, कुछ बकाया नहीं",
   "fees.windowNotConfigured": "शुल्क अवधि अभी तक कॉन्फ़िगर नहीं की गई है।",
+  "fees.feeDeadline": "शुल्क समय-सीमा",
+  "fees.offerDeadline": "आपका बेड आवंटित हो गया है। {closes} तक शुल्क प्रमाण सबमिट करें।",
+  "fees.acceptOfferFirst": "पहले अपना बेड ऑफ़र स्वीकार करें, फिर {closes} तक शुल्क प्रमाण सबमिट करें।",
+  "fees.awaitingAcceptance": "पहले ऑफ़र स्वीकारें",
   "fees.allocation": "आवंटन",
   "fees.roomBed": "कमरा {room} · बेड {bed}",
   "fees.noAllocation":
