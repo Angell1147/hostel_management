@@ -137,6 +137,11 @@ function VisitorDesk() {
   const utils = trpc.useUtils();
   const zones = trpc.security.visitor.zones.useQuery(undefined, { retry: false });
   const inside = trpc.security.visitor.inside.useQuery(undefined, { retry: false });
+  const [logDate, setLogDate] = useState(todayClient);
+  const log = trpc.security.visitor.list.useQuery(
+    { date: logDate || undefined },
+    { retry: false },
+  );
   const [zoneId, setZoneId] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -326,6 +331,45 @@ function VisitorDesk() {
                   {t("gate.checkOut")}
                 </Button>
               </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card className="nb-card--paper lg:col-span-2">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>{t("sec.visitorLog")}</CardTitle>
+            <Input
+              type="date"
+              className="max-w-44"
+              value={logDate}
+              onChange={(event) => setLogDate(event.target.value)}
+            />
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {log.data?.length === 0 ? (
+            <p className="text-muted-foreground">{t("sec.noVisitorEntries")}</p>
+          ) : null}
+          {log.data?.map((visitor) => (
+            <div key={visitor.id} className="nb-row flex-wrap bg-white">
+              <div>
+                <p className="font-bold">
+                  {visitor.name} · {visitor.zoneCode}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {visitor.idProofNumber} ·{" "}
+                  {t("sec.host", { name: visitor.hostName ?? t("shared.notLinked") })} ·{" "}
+                  {t("sec.inOut", {
+                    inTime: formatDateTime(visitor.inAt, locale),
+                    outTime: visitor.outAt ? formatDateTime(visitor.outAt, locale) : "—",
+                  })}
+                </p>
+              </div>
+              <span className={visitor.outAt ? "nb-tag" : "nb-tag nb-tag--yellow"}>
+                {visitor.outAt ? t("sec.left") : t("sec.inside")}
+              </span>
             </div>
           ))}
         </CardContent>

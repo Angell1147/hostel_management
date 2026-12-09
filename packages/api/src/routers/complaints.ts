@@ -224,22 +224,22 @@ export const complaintsRouter = router({
       }
 
       const code = trackingCode();
-      const complaint = await ctx.db.transaction(async (tx) => {
-        const [row] = await tx
-          .insert(complaints)
-          .values({
-            category: input.category,
-            body: input.body,
-            hostelId: allocation?.hostelId ?? null,
-            roomId: identified ? allocation!.roomId : null,
-            authorId: identified ? ctx.session.user.id : null,
-          })
-          .returning();
+      const [complaint] = await ctx.db
+        .insert(complaints)
+        .values({
+          category: input.category,
+          body: input.body,
+          hostelId: allocation?.hostelId ?? null,
+          roomId: identified ? allocation!.roomId : null,
+          authorId: identified ? ctx.session.user.id : null,
+        })
+        .returning();
 
+      try {
         if (input.attachments.length > 0) {
-          await tx.insert(complaintAttachments).values(
+          await ctx.db.insert(complaintAttachments).values(
             input.attachments.map((attachment) => ({
-              complaintId: row!.id,
+              complaintId: complaint!.id,
               fileUrl: attachment.fileUrl,
               fileName: attachment.fileName,
               mimeType: attachment.mimeType,
@@ -247,12 +247,18 @@ export const complaintsRouter = router({
             })),
           );
         }
-        await tx.insert(complaintTrackingCodes).values({
-          complaintId: row!.id,
+        await ctx.db.insert(complaintTrackingCodes).values({
+          complaintId: complaint!.id,
           code,
         });
-        return row!;
-      });
+      } catch (err) {
+        await ctx.db.delete(complaints).where(eq(complaints.id, complaint!.id)).catch(() => {});
+        throw err;
+      }
+
+      if (!complaint) {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not save complaint" });
+      }
 
       await audit(ctx.db, null, "complaint.create", "complaint", complaint.id, {
         category: complaint.category,

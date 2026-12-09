@@ -58,6 +58,9 @@ export default function ComplaintsPage() {
   const [nextStatus, setNextStatus] = useState<Status>("in_progress");
   const [closeReason, setCloseReason] = useState("");
 
+  const userId = me.data?.user.id;
+  const trackerKey = userId ? `complaint-trackers:${userId}` : null;
+
   useEffect(() => {
     let currentDevice = localStorage.getItem("hostel-device-id");
     if (!currentDevice) {
@@ -65,16 +68,25 @@ export default function ComplaintsPage() {
       localStorage.setItem("hostel-device-id", currentDevice);
     }
     setDeviceId(currentDevice);
-
-    const stored = localStorage.getItem("complaint-trackers");
-    if (stored) {
-      try {
-        setSaved(JSON.parse(stored) as SavedTracker[]);
-      } catch {
-        localStorage.removeItem("complaint-trackers");
-      }
-    }
   }, []);
+
+  useEffect(() => {
+    if (!trackerKey) {
+      setSaved([]);
+      return;
+    }
+    const stored = localStorage.getItem(trackerKey);
+    if (!stored) {
+      setSaved([]);
+      return;
+    }
+    try {
+      setSaved(JSON.parse(stored) as SavedTracker[]);
+    } catch {
+      localStorage.removeItem(trackerKey);
+      setSaved([]);
+    }
+  }, [trackerKey]);
 
   const track = trpc.complaints.track.useQuery(
     { code: trackCode },
@@ -91,7 +103,9 @@ export default function ComplaintsPage() {
           { code: data.code, category, date: new Date().toISOString() },
           ...current,
         ].slice(0, 20);
-        localStorage.setItem("complaint-trackers", JSON.stringify(next));
+        if (trackerKey) {
+          localStorage.setItem(trackerKey, JSON.stringify(next));
+        }
         return next;
       });
       utils.complaints.track.invalidate({ code: data.code });

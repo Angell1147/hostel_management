@@ -450,31 +450,28 @@ export const securityRouter = router({
           });
         }
 
-        const night = await ctx.db.transaction(async (tx) => {
-          const [row] = await tx
-            .insert(attendanceNights)
-            .values({
-              hostelId: input.hostelId,
-              date: input.date,
-              markedById: ctx.session.user.id,
-            })
-            .onConflictDoUpdate({
-              target: [attendanceNights.hostelId, attendanceNights.date],
-              set: { markedById: ctx.session.user.id },
-            })
-            .returning();
+        const [night] = await ctx.db
+          .insert(attendanceNights)
+          .values({
+            hostelId: input.hostelId,
+            date: input.date,
+            markedById: ctx.session.user.id,
+          })
+          .onConflictDoUpdate({
+            target: [attendanceNights.hostelId, attendanceNights.date],
+            set: { markedById: ctx.session.user.id },
+          })
+          .returning();
 
-          await tx.delete(attendanceRecords).where(eq(attendanceRecords.nightId, row!.id));
-          await tx.insert(attendanceRecords).values(
-            input.records.map((record) => ({
-              nightId: row!.id,
-              studentId: record.studentId,
-              status: record.status,
-              note: toNull(record.note),
-            })),
-          );
-          return row!;
-        });
+        await ctx.db.delete(attendanceRecords).where(eq(attendanceRecords.nightId, night!.id));
+        await ctx.db.insert(attendanceRecords).values(
+          input.records.map((record) => ({
+            nightId: night!.id,
+            studentId: record.studentId,
+            status: record.status,
+            note: toNull(record.note),
+          })),
+        );
 
         await audit(ctx.db, ctx.session.user.id, "attendance.save", "attendance_night", night.id, {
           date: input.date,
@@ -755,16 +752,17 @@ export const securityRouter = router({
       )
       .mutation(async ({ ctx, input }) => {
         const outpassId = verifyOutpassToken(input.token);
-        if (!outpassId) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid outpass QR" });
-        }
-
         const [outpass] = await ctx.db
           .select()
           .from(outpasses)
-          .where(eq(outpasses.id, outpassId))
+          .where(outpassId ? eq(outpasses.id, outpassId) : eq(outpasses.qrToken, input.token))
           .limit(1);
-        if (!outpass) throw new TRPCError({ code: "NOT_FOUND" });
+        if (!outpass) {
+          if (!outpassId) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid outpass QR" });
+          }
+          throw new TRPCError({ code: "NOT_FOUND" });
+        }
 
         const zone = await zoneForHostel(ctx.db, outpass.hostelId);
         if (!zone) {
@@ -793,14 +791,19 @@ export const securityRouter = router({
         }
 
         const scannedAt = input.scannedAt ?? new Date();
-        await ctx.db.transaction(async (tx) => {
-          await tx.update(outpasses).set({ status }).where(eq(outpasses.id, outpass.id));
-          await tx.insert(gateLogs).values({
-            outpassId: outpass.id,
-            direction,
-            scannedById: ctx.session.user.id,
-            scannedAt,
-          });
+        const [updated] = await ctx.db
+          .update(outpasses)
+          .set({ status })
+          .where(and(eq(outpasses.id, outpass.id), eq(outpasses.status, outpass.status)))
+          .returning({ id: outpasses.id });
+        if (!updated) {
+          throw new TRPCError({ code: "CONFLICT", message: "Outpass status changed, please rescan" });
+        }
+        await ctx.db.insert(gateLogs).values({
+          outpassId: outpass.id,
+          direction,
+          scannedById: ctx.session.user.id,
+          scannedAt,
         });
 
         await audit(ctx.db, ctx.session.user.id, `outpass.${direction}`, "outpass", outpass.id, {
