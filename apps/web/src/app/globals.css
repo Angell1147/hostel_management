@@ -3,39 +3,39 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Neubrutalism design system — single source of truth for the app.
-   Tokens + component classes live here; every screen uses these classes.
+   Control Center design system (Style B).
+   Keeps existing `nb-*` class names so all pages inherit the new look.
    ========================================================================== */
 
 @layer base {
   :root {
-    --nb-yellow: #ffeb3b;
-    --nb-red: #ff5252;
-    --nb-blue: #2196f3;
-    --nb-black: #000000;
-    --nb-green: #4caf50;
-    --nb-orange: #ff9800;
-    --nb-paper: #fffbeb;
+    /* Brand / semantic palette */
+    --nb-yellow: #f59e0b;
+    --nb-red: #dc2626;
+    --nb-blue: #2563eb;
+    --nb-black: #111827;
+    --nb-green: #16a34a;
+    --nb-orange: #ea580c;
+    --nb-paper: #f9fafb;
 
-    /* Semantic tokens (kept so Tailwind utilities like bg-background work). */
-    --background: 48 100% 96%;
-    --foreground: 0 0% 0%;
-    --card: 54 100% 62%;
-    --card-foreground: 0 0% 0%;
-    --primary: 0 0% 0%;
+    --background: 220 14% 96%;
+    --foreground: 221 39% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 221 39% 11%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 54 100% 62%;
-    --secondary-foreground: 0 0% 0%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 5% 26%;
-    --accent: 207 90% 54%;
-    --accent-foreground: 0 0% 0%;
-    --destructive: 0 100% 66%;
-    --destructive-foreground: 0 0% 0%;
-    --border: 0 0% 0%;
-    --input: 0 0% 0%;
-    --ring: 0 0% 0%;
-    --radius: 0rem;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 221 39% 11%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+    --accent: 214 95% 93%;
+    --accent-foreground: 221 39% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 91%;
+    --input: 216 12% 84%;
+    --ring: 221 83% 53%;
+    --radius: 0.5rem;
   }
 
   * {
@@ -49,7 +49,7 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family:
-      var(--font-space-grotesk), "Space Grotesk", var(--font-noto-devanagari),
+      var(--font-dm-sans), "DM Sans", var(--font-noto-devanagari),
       "Noto Sans Devanagari", system-ui, sans-serif;
   }
 
@@ -57,26 +57,25 @@
   h2,
   h3 {
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.2;
     letter-spacing: -0.02em;
+    color: #111827;
   }
 
   ::selection {
-    background: var(--nb-yellow);
-    color: var(--nb-black);
+    background: #dbeafe;
+    color: #111827;
   }
 }
 
 @layer components {
   /* Surfaces ------------------------------------------------------------- */
   .nb-card {
-    @apply border-4 border-nb-black bg-nb-yellow p-6 text-nb-black;
-    border-radius: 0;
-    box-shadow: 8px 8px 0 var(--nb-black);
+    @apply rounded-xl border border-border bg-white p-6 text-foreground shadow-sm;
   }
 
   .nb-card--paper {
-    @apply bg-nb-paper;
+    @apply bg-[#fafafa];
   }
 
   .nb-card--white {
@@ -84,30 +83,29 @@
   }
 
   .nb-tag {
-    @apply inline-block border-2 border-nb-black bg-nb-black px-3 py-1 text-xs font-bold uppercase tracking-wider text-white;
+    @apply inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-700;
   }
 
   .nb-tag--yellow {
-    @apply bg-nb-yellow text-nb-black;
+    @apply border-amber-200 bg-amber-50 text-amber-800;
   }
 
   .nb-tag--green {
-    @apply bg-nb-green text-nb-black;
+    @apply border-green-200 bg-green-50 text-green-700;
   }
 
   .nb-tag--orange {
-    @apply bg-nb-orange text-nb-black;
+    @apply border-orange-200 bg-orange-50 text-orange-700;
   }
 
   .nb-tag--red {
-    @apply bg-nb-red text-nb-black;
+    @apply border-red-200 bg-red-50 text-red-700;
   }
 
   .nb-highlight {
-    @apply px-2;
-    background: var(--nb-yellow);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    @apply rounded px-1.5;
+    background: #dbeafe;
+    color: #1d4ed8;
   }
 
   /* Buttons -------------------------------------------------------------- */
@@ -116,240 +114,246 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.75rem 1.5rem;
-    border: 4px solid var(--nb-black);
-    border-radius: 0;
-    background: var(--nb-black);
-    color: #ffffff;
-    font-weight: 700;
-    line-height: 1;
+    padding: 0.625rem 1rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #374151;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
     text-align: center;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 4px 4px 0 var(--nb-blue);
-    transition:
-      transform 100ms ease,
-      box-shadow 100ms ease;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
   }
 
   .nb-btn:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--nb-blue);
+    background: #f9fafb;
+    border-color: #9ca3af;
   }
 
   .nb-btn:active {
-    transform: translate(4px, 4px);
-    box-shadow: 0 0 0 var(--nb-blue);
+    background: #f3f4f6;
   }
 
   .nb-btn:focus-visible {
-    outline: 4px solid var(--nb-black);
-    outline-offset: 4px;
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
   }
 
-  /* One disabled look for every variant (opacity alone turned black buttons
-     olive and yellow ones pale, so they read as two different buttons). */
   .nb-btn:disabled,
   .nb-btn[aria-disabled="true"] {
     cursor: not-allowed;
-    border-color: #6b6b6b;
-    background: #e4e4e4;
-    color: #5c5c5c;
-    transform: none;
+    background: #f3f4f6;
+    border-color: #e5e7eb;
+    color: #9ca3af;
     box-shadow: none;
   }
 
   .nb-btn--primary {
-    background: var(--nb-black);
+    background: #2563eb;
+    border-color: #2563eb;
     color: #ffffff;
   }
+  .nb-btn--primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+  .nb-btn--primary:active { background: #1e40af; }
 
   .nb-btn--secondary {
     background: #ffffff;
-    color: var(--nb-black);
+    border-color: #d1d5db;
+    color: #374151;
   }
 
   .nb-btn--yellow {
-    background: var(--nb-yellow);
-    color: var(--nb-black);
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
   }
+  .nb-btn--yellow:hover { background: #fef3c7; }
 
   .nb-btn--red {
-    background: var(--nb-red);
-    color: var(--nb-black);
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
   }
+  .nb-btn--red:hover { background: #b91c1c; border-color: #b91c1c; }
 
   .nb-btn--green {
-    background: var(--nb-green);
-    color: var(--nb-black);
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #ffffff;
   }
+  .nb-btn--green:hover { background: #15803d; border-color: #15803d; }
 
   .nb-btn--blue {
-    background: var(--nb-blue);
-    color: var(--nb-black);
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
   }
 
   .nb-btn--ghost {
     border-color: transparent;
     background: transparent;
-    /* The base .nb-btn text is white; on the paper background it vanished. */
-    color: var(--nb-black);
+    color: #4b5563;
     box-shadow: none;
   }
-
   .nb-btn--ghost:hover {
-    transform: none;
-    box-shadow: none;
-    background: rgba(0, 0, 0, 0.06);
+    background: #f3f4f6;
+    border-color: transparent;
+    color: #111827;
   }
 
   .nb-btn--link {
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--nb-black);
+    color: #2563eb;
     text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     box-shadow: none;
   }
-
   .nb-btn--link:hover {
-    transform: none;
-    box-shadow: none;
-    background: var(--nb-yellow);
+    background: transparent;
+    color: #1d4ed8;
   }
 
   .nb-btn--sm {
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .nb-btn--lg {
-    padding: 1rem 2rem;
-    font-size: 1rem;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9375rem;
   }
 
   .nb-btn--icon {
-    padding: 0.625rem;
+    padding: 0.5rem;
   }
 
   /* Inputs --------------------------------------------------------------- */
   .nb-input {
     width: 100%;
-    padding: 0.75rem 1rem;
-    border: 4px solid var(--nb-black);
-    border-radius: 0;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
     background: #ffffff;
-    color: var(--nb-black);
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, "Cascadia Code", monospace;
+    color: #111827;
     font-size: 0.9375rem;
+    line-height: 1.5;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
 
   .nb-input::placeholder {
-    color: #52525b;
+    color: #9ca3af;
   }
 
   .nb-input:focus-visible {
-    outline: 4px solid var(--nb-black);
-    outline-offset: 4px;
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
 
   .nb-input:disabled {
     cursor: not-allowed;
-    background: #f4f4f5;
-    opacity: 0.7;
+    background: #f9fafb;
+    color: #6b7280;
   }
 
   .nb-label {
     display: inline-block;
     font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-weight: 600;
+    color: #374151;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   /* Lists, alerts, links -------------------------------------------------- */
   .nb-row {
-    @apply flex items-center justify-between gap-3 border-2 border-nb-black bg-white px-3 py-2 text-nb-black;
+    @apply flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50/70 px-3 py-2.5 text-foreground;
   }
 
   .nb-alert {
-    @apply border-2 border-nb-black bg-nb-red px-3 py-2 text-sm font-bold text-nb-black;
+    @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-800;
   }
 
   .nb-alert--success {
-    @apply bg-nb-green;
+    @apply border-green-200 bg-green-50 text-green-800;
   }
 
-  /* Dashboard tabs + stat tiles (M7.4) ---------------------------------- */
+  /* Dashboard tabs + stat tiles ------------------------------------------ */
   .nb-tabs {
-    @apply flex flex-wrap gap-2 border-b-4 border-nb-black pb-3;
+    @apply flex flex-wrap gap-1 border-b border-gray-200 pb-0;
   }
 
   .nb-tab {
-    @apply border-2 border-nb-black bg-white px-3 py-1.5 text-sm font-bold text-nb-black;
+    @apply -mb-px rounded-t-lg border border-transparent px-4 py-2.5 text-sm font-medium text-gray-500;
+    background: transparent;
   }
 
   .nb-tab:hover {
-    background: var(--nb-yellow);
+    color: #111827;
+    background: #f9fafb;
   }
 
   .nb-tab:focus-visible {
-    outline: 4px solid var(--nb-black);
+    outline: 2px solid #2563eb;
     outline-offset: 2px;
   }
 
   .nb-tab--active {
-    @apply bg-nb-black text-white;
+    @apply border-gray-200 border-b-white bg-white text-blue-700 font-semibold;
   }
 
   .nb-tab--active:hover {
-    @apply bg-nb-black;
+    @apply bg-white text-blue-700;
   }
 
   .nb-stat {
-    @apply flex flex-col gap-1 border-2 border-nb-black bg-white px-3 py-2 text-nb-black;
+    @apply flex flex-col gap-1 rounded-lg border border-gray-200 bg-gray-50/70 px-3 py-3 text-foreground;
   }
 
   .nb-stat__value {
-    @apply text-2xl font-bold leading-none;
+    @apply text-2xl font-bold leading-none text-gray-900;
   }
 
   .nb-stat__label {
-    @apply text-xs font-bold uppercase tracking-wider text-muted-foreground;
+    @apply text-xs font-medium text-gray-500 normal-case tracking-normal;
   }
 
   .nb-stat--alert {
-    @apply bg-nb-orange;
+    @apply border-amber-200 bg-amber-50;
   }
 
   .nb-link {
-    color: var(--nb-black);
-    font-weight: 700;
+    color: #2563eb;
+    font-weight: 500;
     text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 
   .nb-link:hover {
-    background: var(--nb-yellow);
+    color: #1d4ed8;
+    background: transparent;
   }
 
   .nb-link:focus-visible {
-    outline: 4px solid var(--nb-black);
-    outline-offset: 4px;
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nb-btn {
+  .nb-btn, .nb-input {
     transition: none;
-  }
-
-  .nb-btn:hover,
-  .nb-btn:active {
-    transform: none;
   }
 }

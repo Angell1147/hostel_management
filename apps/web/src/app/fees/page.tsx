@@ -17,7 +17,7 @@ import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
-import { enumLabel, placeLabel } from "@/lib/labels";
+import { enumLabel, placeLabel, rollLabel } from "@/lib/labels";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type Mine = Outputs["fees"]["mine"];
@@ -290,7 +290,7 @@ export default function FeesPage() {
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
             {data.profile
-              ? `${data.profile.rollNumber} · ${data.profile.branch}`
+              ? `${rollLabel(t, data.profile.rollNumber)} · ${data.profile.branch}`
               : t("fees.noStudentProfile")}
           </p>
           <Link className="nb-link text-sm" href="/dashboard">

@@ -11,7 +11,7 @@ import shared from "./modules/shared";
 import enums from "./modules/enums";
 
 const en = {
-  appName: "Hostel Management",
+  appName: "Nivara",
   tagline:
     "Allotment, mess, fees, security, notices and marketplace in one place.",
   signIn: "Sign in",

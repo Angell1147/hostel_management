@@ -15,7 +15,7 @@ import {
   zoneHostels,
   zones,
 } from "@hostel/db/schema";
-import { getSetting } from "./helpers";
+import { getSetting, studentLabel } from "./helpers";
 import { notify, usersWithRoles } from "./notify";
 import { istMinutesOf } from "./mess";
 
@@ -180,7 +180,7 @@ export async function markOverdue(db: Database, hostelIds?: string[]) {
     await notify(db, await usersWithRoles(db, ["warden"], { hostelId: pass.hostelId }), {
       category: "outpass",
       title: "Student overdue on return",
-      body: student ? `${student.name} (${student.rollNumber}) has not returned.` : null,
+      body: student ? `${studentLabel(student.name, student.rollNumber)} has not returned.` : null,
       link: "/security",
     });
   }

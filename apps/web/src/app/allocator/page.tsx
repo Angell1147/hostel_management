@@ -7,7 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
 import { LoadError, isSignedOut } from "@/components/load-error";
-import { enumLabel } from "@/lib/labels";
+import { enumLabel, nameWithRoll, rollLabel } from "@/lib/labels";
 
 const STAFF_ROLES = ["allocator", "administrator", "warden", "rector"] as const;
 
@@ -253,7 +253,7 @@ export default function AllocatorPage() {
               <div key={row.id} className="space-y-2 border-2 border-nb-black p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold">
-                    {row.student.name} - {row.student.rollNumber}
+                    {row.student.name} - {rollLabel(t, row.student.rollNumber)}
                   </p>
                   <span className="nb-tag">{enumLabel(t, row.status)}</span>
                 </div>
@@ -456,7 +456,7 @@ export default function AllocatorPage() {
                     <tr key={entry.applicationId} className="border-b border-nb-black/20">
                       <td className="py-1 pr-2 font-bold">{entry.rank}</td>
                       <td className="py-1 pr-2">{entry.name}</td>
-                      <td className="py-1 pr-2">{entry.rollNumber}</td>
+                      <td className="py-1 pr-2">{rollLabel(t, entry.rollNumber)}</td>
                       <td className="py-1 pr-2">
                         {entry.score} <span className="text-xs text-muted-foreground">({entry.prioritySource})</span>
                       </td>
@@ -521,7 +521,7 @@ export default function AllocatorPage() {
                     <span className="font-bold">#{row.rank}</span>{" "}
                     {t("alloc.offerMeta", {
                       name: row.name,
-                      roll: row.rollNumber,
+                      roll: rollLabel(t, row.rollNumber),
                       branch: row.branch,
                       year: row.studyYear,
                       score: `${row.score} (${row.prioritySource})`,
@@ -618,7 +618,7 @@ export default function AllocatorPage() {
                 {t("alloc.allottingFor", {
                   rank: selectedApplicant.rank,
                   name: selectedApplicant.name,
-                  roll: selectedApplicant.rollNumber,
+                  roll: rollLabel(t, selectedApplicant.rollNumber),
                   gender: selectedApplicant.gender,
                   beds: selectedApplicant.groupSize,
                 })}
@@ -725,7 +725,7 @@ export default function AllocatorPage() {
                                   disabled={blocked}
                                   title={
                                     bed.occupant
-                                      ? `${bed.label}: ${bed.occupant.name} (${bed.occupant.rollNumber})`
+                                      ? `${bed.label}: ${nameWithRoll(bed.occupant.name, bed.occupant.rollNumber)}`
                                       : `${bed.label}: Free`
                                   }
                                   onClick={() => toggleBed(activeHostel, room, bed)}
@@ -781,7 +781,7 @@ export default function AllocatorPage() {
               <span>
                 {t("alloc.pendingOfferMeta", {
                   name: offer.name,
-                  roll: offer.rollNumber,
+                  roll: rollLabel(t, offer.rollNumber),
                   hostel: offer.hostel.name,
                   room: offer.room.number,
                   bed: offer.bed.label,

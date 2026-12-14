@@ -1,0 +1,1 @@
+ALTER TABLE "student_profile" ALTER COLUMN "roll_number" DROP NOT NULL;

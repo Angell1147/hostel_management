@@ -24,6 +24,7 @@ const en = {
   "shared.errorBody": "The page could not load. Try again, or go back to the dashboard.",
   "shared.retry": "Try again",
   "shared.loadingPage": "Loading page...",
+  "shared.noRoll": "No roll no. yet",
 } as const;
 
 type Key = keyof typeof en;
@@ -54,6 +55,7 @@ const mr: Record<Key, string> = {
   "shared.errorBody": "पृष्ठ लोड होऊ शकले नाही. पुन्हा प्रयत्न करा किंवा डॅशबोर्डवर परत जा.",
   "shared.retry": "पुन्हा प्रयत्न करा",
   "shared.loadingPage": "पृष्ठ लोड होत आहे...",
+  "shared.noRoll": "रोल नंबर अद्याप नाही",
 };
 
 const hi: Record<Key, string> = {
@@ -82,6 +84,7 @@ const hi: Record<Key, string> = {
   "shared.errorBody": "पृष्ठ लोड नहीं हो सका। फिर से प्रयास करें या डैशबोर्ड पर वापस जाएँ।",
   "shared.retry": "फिर से प्रयास करें",
   "shared.loadingPage": "पृष्ठ लोड हो रहा है...",
+  "shared.noRoll": "रोल नंबर अभी नहीं",
 };
 
 export default { en, mr, hi };

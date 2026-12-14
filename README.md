@@ -1,4 +1,4 @@
-# Hostel Management System
+# Nivara
 
 A web app for the VJTI college hostels (Blocks A, E, C, D and PG, and three messes). It replaces paper registers, WhatsApp groups and Google Docs with one system for room allotment, mess, fees, security, notices, complaints and a student marketplace.
 

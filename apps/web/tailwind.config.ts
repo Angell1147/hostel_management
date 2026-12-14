@@ -50,8 +50,8 @@ const config: Config = {
       },
       fontFamily: {
         sans: [
-          "var(--font-space-grotesk)",
-          "Space Grotesk",
+          "var(--font-dm-sans)",
+          "DM Sans",
           "var(--font-noto-devanagari)",
           "Noto Sans Devanagari",
           "system-ui",
@@ -59,14 +59,14 @@ const config: Config = {
         ],
       },
       boxShadow: {
-        nb: "8px 8px 0 var(--nb-black)",
-        "nb-sm": "4px 4px 0 var(--nb-black)",
-        "nb-blue": "4px 4px 0 var(--nb-blue)",
+        nb: "0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.1)",
+        "nb-sm": "0 1px 2px rgba(16,24,40,.05)",
+        "nb-blue": "0 0 0 3px rgba(37,99,235,.15)",
       },
       borderRadius: {
-        lg: "0px",
-        md: "0px",
-        sm: "0px",
+        lg: "0.75rem",
+        md: "0.5rem",
+        sm: "0.375rem",
       },
     },
   },

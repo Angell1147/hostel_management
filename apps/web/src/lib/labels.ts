@@ -29,3 +29,16 @@ export function placeLabel(name: string | null | undefined, code: string | null 
     ? name
     : `${name} (${code})`;
 }
+
+/**
+ * A student's roll number for display. FY students may not have one yet
+ * (D-140), so show "No roll no. yet" instead of a blank.
+ */
+export function rollLabel(t: Translate, rollNumber: string | null | undefined): string {
+  return rollNumber || t("shared.noRoll");
+}
+
+/** "Name (roll)", or just the name when there is no roll number yet. */
+export function nameWithRoll(name: string, rollNumber: string | null | undefined): string {
+  return rollNumber ? `${name} (${rollNumber})` : name;
+}

@@ -35,7 +35,8 @@ export const studentProfiles = pgTable(
       .notNull()
       .unique()
       .references(() => user.id, { onDelete: "cascade" }),
-    rollNumber: text("roll_number").notNull().unique(),
+    // Optional for FY students who have not been given one yet (D-140).
+    rollNumber: text("roll_number").unique(),
     branch: text("branch").notNull(),
     admissionYear: integer("admission_year").notNull(),
     studyYear: integer("study_year").notNull(),

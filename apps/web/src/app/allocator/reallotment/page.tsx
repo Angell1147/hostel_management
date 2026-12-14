@@ -6,7 +6,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { LoadError, isSignedOut } from "@/components/load-error";
-import { enumLabel } from "@/lib/labels";
+import { enumLabel, rollLabel } from "@/lib/labels";
 
 const STATUS_CLASS: Record<string, string> = {
   forming: "nb-tag",
@@ -282,7 +282,7 @@ export default function ReallotmentPage() {
                     {group.members.map((member) => (
                       <li key={member.studentId} className="nb-row flex flex-wrap justify-between gap-2">
                         <span>
-                          <span className="font-bold">{member.name}</span> · {member.rollNumber}
+                          <span className="font-bold">{member.name}</span> · {rollLabel(t, member.rollNumber)}
                         </span>
                         <span className="text-muted-foreground">
                           {t("reallot.memberMeta", {

@@ -104,13 +104,20 @@ export const ranklistRouter = router({
     if (missing.length > 0) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: `Missing scores for: ${missing.map((row) => row.profile.rollNumber).join(", ")}`,
+        message: `Missing scores for: ${missing.map((row) => row.profile.rollNumber ?? row.name).join(", ")}`,
       });
     }
 
     scored.sort((a, b) => {
       const diff = (b.score ?? 0) - (a.score ?? 0);
-      return diff !== 0 ? diff : a.profile.rollNumber.localeCompare(b.profile.rollNumber);
+      if (diff !== 0) return diff;
+      // Equal scores: by roll number, with FY students who have none yet last.
+      const aRoll = a.profile.rollNumber;
+      const bRoll = b.profile.rollNumber;
+      if (aRoll && bRoll) return aRoll.localeCompare(bRoll);
+      if (aRoll) return -1;
+      if (bRoll) return 1;
+      return a.name.localeCompare(b.name);
     });
 
     await ctx.db.delete(ranklistEntries).where(eq(ranklistEntries.academicYearId, year.id));

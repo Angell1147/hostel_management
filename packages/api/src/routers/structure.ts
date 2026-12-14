@@ -452,7 +452,7 @@ export const structureRouter = router({
           id: string;
           label: string;
           status: "free" | "occupied" | "offered";
-          occupant: { studentId: string; name: string; rollNumber: string } | null;
+          occupant: { studentId: string; name: string; rollNumber: string | null } | null;
         }>
       >();
 

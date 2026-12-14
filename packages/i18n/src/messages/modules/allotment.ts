@@ -39,6 +39,14 @@ const en = {
   "apply.legacyValue": "{value} (no longer listed)",
   "apply.chooseBranchYear":
     "Choose your branch and current academic year from the lists before saving.",
+  "apply.rollOptionalFy":
+    "FY students can leave this blank and add it once the college gives it to them.",
+  "apply.rollAddLater":
+    "You haven't added your roll number yet. Add it here once the college gives it to you.",
+  "apply.saveRollNumber": "Save roll number",
+  "apply.rollRequired":
+    "Enter your 9-digit roll number. Only FY students can leave it blank.",
+  "apply.rollFormat": "Roll number must be exactly 9 digits.",
   "apply.gender": "Gender (hostel type)",
   "apply.maleHostels": "Male - boys hostels",
   "apply.femaleHostels": "Female - girls hostels",
@@ -98,7 +106,7 @@ const en = {
     "Preferences unlock after you submit an application during an open window.",
   "apply.allotmentGroup": "Allotment group",
   "apply.groupHint":
-    "Groups of 1 to 4 same-gender students are allotted together. The leader manages members.",
+    "Groups of 1 to 4 same-gender students are allotted together. The leader manages members. A student without a roll number yet can't be added, but can create the group and add the others.",
   "apply.carriedOver":
     "Re-allotment for this year: you live in Block {block} room {room} (allotted in {year}).",
   "apply.carryForwardPrefix":
@@ -250,6 +258,14 @@ const mr: Record<Key, string> = {
   "apply.legacyValue": "{value} (आता यादीत नाही)",
   "apply.chooseBranchYear":
     "जतन करण्यापूर्वी यादीतून तुमची शाखा आणि चालू शैक्षणिक वर्ष निवडा.",
+  "apply.rollOptionalFy":
+    "FY विद्यार्थी हे रिकामे ठेवू शकतात आणि महाविद्यालयाने दिल्यावर नंतर जोडू शकतात.",
+  "apply.rollAddLater":
+    "तुम्ही अद्याप तुमचा रोल नंबर जोडलेला नाही. महाविद्यालयाने दिल्यावर तो येथे जोडा.",
+  "apply.saveRollNumber": "रोल नंबर जतन करा",
+  "apply.rollRequired":
+    "तुमचा 9 अंकी रोल नंबर टाका. फक्त FY विद्यार्थी हे रिकामे ठेवू शकतात.",
+  "apply.rollFormat": "रोल नंबर नेमका 9 अंकी असावा.",
   "apply.gender": "लिंग (वसतिगृह प्रकार)",
   "apply.maleHostels": "पुरुष - मुलांची वसतिगृहे",
   "apply.femaleHostels": "स्त्री - मुलींची वसतिगृहे",
@@ -309,7 +325,7 @@ const mr: Record<Key, string> = {
     "खुल्या विंडोमध्ये अर्ज सबमिट केल्यानंतर प्राधान्ये अनलॉक होतात.",
   "apply.allotmentGroup": "वाटप गट",
   "apply.groupHint":
-    "1 ते 4 समान लिंगाच्या विद्यार्थ्यांचे गट एकत्र वाटप केले जातात. नेता सदस्य व्यवस्थापित करतो.",
+    "1 ते 4 समान लिंगाच्या विद्यार्थ्यांचे गट एकत्र वाटप केले जातात. नेता सदस्य व्यवस्थापित करतो. रोल नंबर नसलेल्या विद्यार्थ्याला गटात जोडता येत नाही, पण तो स्वतः गट तयार करून इतरांना जोडू शकतो.",
   "apply.carriedOver":
     "या वर्षाचे पुनर्वाटप: तुम्ही ब्लॉक {block} खोली {room} मध्ये राहता ({year} मध्ये वाटप).",
   "apply.carryForwardPrefix":
@@ -459,6 +475,14 @@ const hi: Record<Key, string> = {
   "apply.legacyValue": "{value} (अब सूची में नहीं)",
   "apply.chooseBranchYear":
     "सहेजने से पहले सूची से अपनी शाखा और वर्तमान शैक्षणिक वर्ष चुनें।",
+  "apply.rollOptionalFy":
+    "FY छात्र इसे खाली छोड़ सकते हैं और कॉलेज से मिलने पर बाद में जोड़ सकते हैं।",
+  "apply.rollAddLater":
+    "आपने अभी तक अपना रोल नंबर नहीं जोड़ा है। कॉलेज से मिलने पर इसे यहाँ जोड़ें।",
+  "apply.saveRollNumber": "रोल नंबर सहेजें",
+  "apply.rollRequired":
+    "अपना 9 अंकों का रोल नंबर दर्ज करें। केवल FY छात्र इसे खाली छोड़ सकते हैं।",
+  "apply.rollFormat": "रोल नंबर ठीक 9 अंकों का होना चाहिए।",
   "apply.gender": "लिंग (छात्रावास प्रकार)",
   "apply.maleHostels": "पुरुष - लड़कों के छात्रावास",
   "apply.femaleHostels": "महिला - लड़कियों के छात्रावास",
@@ -518,7 +542,7 @@ const hi: Record<Key, string> = {
     "खुली विंडो के दौरान आवेदन जमा करने के बाद प्राथमिकताएँ अनलॉक होती हैं।",
   "apply.allotmentGroup": "आवंटन समूह",
   "apply.groupHint":
-    "1 से 4 समान लिंग के छात्रों के समूह एक साथ आवंटित होते हैं। नेता सदस्यों का प्रबंधन करता है।",
+    "1 से 4 समान लिंग के छात्रों के समूह एक साथ आवंटित होते हैं। नेता सदस्यों का प्रबंधन करता है। बिना रोल नंबर वाले छात्र को समूह में नहीं जोड़ा जा सकता, लेकिन वह खुद समूह बनाकर दूसरों को जोड़ सकता है।",
   "apply.carriedOver":
     "इस वर्ष का पुनः आवंटन: आप ब्लॉक {block} कमरा {room} में रहते हैं ({year} में आवंटित)।",
   "apply.carryForwardPrefix":

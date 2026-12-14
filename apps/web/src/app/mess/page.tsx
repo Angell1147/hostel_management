@@ -14,7 +14,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
-import { enumLabel } from "@/lib/labels";
+import { enumLabel, rollLabel } from "@/lib/labels";
 import { formatDate, formatMoney, formatMonth } from "@/lib/format";
 
 const DAYS = [
@@ -62,7 +62,7 @@ function MessQr({ token }: { token: string }) {
 
   if (!src) {
     return (
-      <div className="grid h-60 w-60 place-items-center border-4 border-nb-black bg-nb-paper text-sm">
+      <div className="grid h-60 w-60 place-items-center rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-500">
         {t("mess.generatingQr")}
       </div>
     );
@@ -72,7 +72,7 @@ function MessQr({ token }: { token: string }) {
     <img
       src={src}
       alt={t("mess.messCardQrAlt")}
-      className="h-60 w-60 border-4 border-nb-black"
+      className="h-60 w-60 rounded-xl border border-gray-200 bg-white p-2"
     />
   );
 }
@@ -244,7 +244,7 @@ export default function MessPage() {
             <MessQr token={data.cardToken} />
             <p className="text-center text-lg font-bold">{data.profile.name}</p>
             <p className="text-muted-foreground">
-              {data.profile.rollNumber}
+              {rollLabel(t, data.profile.rollNumber)}
               {data.profile.phone ? ` · ${data.profile.phone}` : ""}
             </p>
             <p className="text-center text-xs text-muted-foreground">
@@ -431,7 +431,7 @@ export default function MessPage() {
                     );
                     if (dayItems.length === 0) return null;
                     return (
-                      <div key={day} className="border-2 border-nb-black p-2">
+                      <div key={day} className="rounded-lg border border-gray-200 p-3">
                         <p className="font-bold">{t(DAY_KEYS[index]!)}</p>
                         <ul className="space-y-1">
                           {dayItems.map((item) => (
@@ -520,7 +520,7 @@ export default function MessPage() {
                 data.leaves.map((leave) => (
                   <div
                     key={leave.id}
-                    className="space-y-1 border-2 border-nb-black p-2"
+                    className="space-y-1 rounded-lg border border-gray-200 bg-gray-50/60 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold">
@@ -567,7 +567,7 @@ export default function MessPage() {
             (bills.data ?? []).map((row) => (
               <div
                 key={row.bill.id}
-                className="space-y-1 border-2 border-nb-black p-3"
+                className="space-y-1 rounded-lg border border-gray-200 bg-gray-50/60 p-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold">

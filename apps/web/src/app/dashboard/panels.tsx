@@ -4,7 +4,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@hostel/api";
 import type { Locale, MessageKey } from "@hostel/i18n";
 import { formatMoney, intlLocale } from "@/lib/format";
-import { enumLabel } from "@/lib/labels";
+import { enumLabel, rollLabel } from "@/lib/labels";
 
 type Dashboard = inferRouterOutputs<AppRouter>["dashboard"];
 type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -73,16 +73,16 @@ function Widget({
   paper?: boolean;
 }) {
   return (
-    <section className={`nb-card space-y-3 p-4 ${paper ? "nb-card--paper" : "nb-card--white"} ${wide ? "sm:col-span-2" : ""}`}>
-      <header className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">{title}</h2>
+    <section className={`nb-card flex flex-col p-0 ${paper ? "nb-card--paper" : "nb-card--white"} ${wide ? "sm:col-span-2" : ""}`}>
+      <header className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
+        <h2 className="text-base font-semibold text-gray-900">{title}</h2>
         {href ? (
-          <Link className="nb-link text-sm" href={href}>
+          <Link className="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline" href={href}>
             {openLabel}
           </Link>
         ) : null}
       </header>
-      {children}
+      <div className="space-y-3 px-5 py-4">{children}</div>
     </section>
   );
 }
@@ -108,15 +108,15 @@ function Stat({ value, label, alert = false }: { value: ReactNode; label: string
 }
 
 function Stats({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{children}</div>;
+  return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{children}</div>;
 }
 
 function Muted({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return <p className="text-sm text-gray-500">{children}</p>;
 }
 
 function Grid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-6 sm:grid-cols-2">{children}</div>;
+  return <div className="grid gap-5 xl:grid-cols-2">{children}</div>;
 }
 
 function NoticesWidget({
@@ -272,7 +272,7 @@ function FlaggedWidget({
               <span>
                 <span className="font-bold">{row.studentName}</span>{" "}
                 <span className="text-muted-foreground">
-                  {row.rollNumber} · {row.hostelCode}
+                  {rollLabel(t, row.rollNumber)} · {row.hostelCode}
                 </span>
               </span>
               <span className="nb-tag nb-tag--red">
@@ -336,7 +336,7 @@ export function StudentPanel({ data, t, locale }: PanelProps<Dashboard["student"
   const { mess, outpass, fee, marketplace, complaints } = data;
   return (
     <Grid>
-      <Widget title={t("dash.messCard")} href="/mess" openLabel={t("dash.openLink")} paper>
+      <Widget title={t("dash.messCard")} href="/mess" openLabel={t("dash.openLink")}>
         <p className="text-sm font-bold">
           {mess.name ?? t("dash.noMessYet")}
           {mess.name && !mess.subscribed ? t("dash.notSubscribed") : ""}
@@ -761,7 +761,7 @@ export function AccountantPanel({
               <li key={payment.id} className="nb-row text-sm">
                 <span>
                   <span className="font-bold">{payment.studentName}</span>{" "}
-                  <span className="text-muted-foreground">{payment.rollNumber}</span>
+                  <span className="text-muted-foreground">{rollLabel(t, payment.rollNumber)}</span>
                 </span>
                 <span className="text-xs">
                   {formatMoney(payment.amount)} ·{" "}

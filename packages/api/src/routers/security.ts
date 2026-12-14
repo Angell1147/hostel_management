@@ -40,6 +40,7 @@ import {
   audit,
   getSetting,
   requireStudentProfile,
+  studentLabel,
   todayISO,
 } from "../lib/helpers";
 import {
@@ -275,7 +276,7 @@ async function attendanceStats(
     {
       studentId: string;
       studentName: string;
-      rollNumber: string;
+      rollNumber: string | null;
       branch: string;
       hostelCode: string;
       hostelName: string;
@@ -510,7 +511,7 @@ export const securityRouter = router({
           await notify(ctx.db, await usersWithRoles(ctx.db, ["warden"], { hostelId: input.hostelId }), {
             category: "attendance",
             title: `${flagged.length} student(s) absent 3 nights in a row`,
-            body: names.map((row) => `${row.name} (${row.rollNumber})`).join(", "),
+            body: names.map((row) => studentLabel(row.name, row.rollNumber)).join(", "),
             link: "/security",
           });
         }
@@ -648,7 +649,7 @@ export const securityRouter = router({
         await notify(ctx.db, await usersWithRoles(ctx.db, ["warden"], { hostelId: hostel.hostelId }), {
           category: "approval",
           title: "Outpass awaiting approval",
-          body: `Roll ${profile.rollNumber} → ${input.destination}`,
+          body: `${studentLabel(ctx.session.user.name, profile.rollNumber)} → ${input.destination}`,
           link: "/security",
         });
         return outpass;

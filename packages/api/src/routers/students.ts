@@ -38,6 +38,7 @@ import {
   preferenceHostelCodes,
   requireOpenWindow,
   requireStudentProfile,
+  studentLabel,
 } from "../lib/helpers";
 import { notify, userIdsForStudents, usersWithRoles } from "../lib/notify";
 import { getActiveAllocation } from "../lib/reallotment";
@@ -61,37 +62,77 @@ const optionalCgpa = z.preprocess(
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().or(z.literal(""));
 
-const profileInput = z.object({
-  rollNumber: z
-    .string()
-    .trim()
-    .regex(/^\d{9}$/, "Roll number must be 9 digits"),
-  branch: z.enum(BRANCHES, {
-    errorMap: () => ({ message: "Choose your branch from the list" }),
-  }),
-  admissionYear: z.coerce.number().int().min(2000).max(2100),
-  // FY = 1, SY = 2, TY = 3, LY = 4.
-  studyYear: z.coerce
-    .number()
-    .int()
-    .refine(
-      (value) => STUDY_YEARS.some((year) => year.value === value),
-      "Choose your current academic year (FY, SY, TY or LY)",
+const rollNumberSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{9}$/, "Roll number must be 9 digits");
+
+// Blank means "not given yet"; only FY students may leave it blank (D-140).
+const optionalRollNumber = z.preprocess(
+  (value) =>
+    value === null || (typeof value === "string" && value.trim() === "")
+      ? undefined
+      : value,
+  rollNumberSchema.optional(),
+);
+
+const profileInput = z
+  .object({
+    rollNumber: optionalRollNumber,
+    branch: z.enum(BRANCHES, {
+      errorMap: () => ({ message: "Choose your branch from the list" }),
+    }),
+    admissionYear: z.coerce.number().int().min(2000).max(2100),
+    // FY = 1, SY = 2, TY = 3, LY = 4.
+    studyYear: z.coerce
+      .number()
+      .int()
+      .refine(
+        (value) => STUDY_YEARS.some((year) => year.value === value),
+        "Choose your current academic year (FY, SY, TY or LY)",
+      ),
+    isDsy: z.boolean().default(false),
+    gender: z.enum(genderEnum.enumValues),
+    phone: optionalText(15),
+    address: optionalText(300),
+    bloodGroup: optionalText(5),
+    cetPercentile: optionalScore,
+    diplomaPercentage: optionalScore,
+    cgpa: optionalCgpa,
+    photoUrl: z.string().trim().url().optional().or(z.literal("")),
+    reservationCategoryId: z.preprocess(
+      (value) => (value === "" || value === null ? undefined : value),
+      z.string().uuid().optional(),
     ),
-  isDsy: z.boolean().default(false),
-  gender: z.enum(genderEnum.enumValues),
-  phone: optionalText(15),
-  address: optionalText(300),
-  bloodGroup: optionalText(5),
-  cetPercentile: optionalScore,
-  diplomaPercentage: optionalScore,
-  cgpa: optionalCgpa,
-  photoUrl: z.string().trim().url().optional().or(z.literal("")),
-  reservationCategoryId: z.preprocess(
-    (value) => (value === "" || value === null ? undefined : value),
-    z.string().uuid().optional(),
-  ),
-});
+  })
+  .superRefine((value, issue) => {
+    if (!value.rollNumber && value.studyYear !== 1) {
+      issue.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["rollNumber"],
+        message: "Roll number is required. Only FY students can leave it blank.",
+      });
+    }
+  });
+
+async function assertRollNumberFree(
+  db: Database,
+  rollNumber: string,
+  profileId: string | undefined,
+) {
+  const [owner] = await db
+    .select({ id: studentProfiles.id })
+    .from(studentProfiles)
+    .where(eq(studentProfiles.rollNumber, rollNumber))
+    .limit(1);
+
+  if (owner && owner.id !== profileId) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "That roll number is already linked to another account",
+    });
+  }
+}
 
 function toNull(value: string | undefined) {
   return value && value.length > 0 ? value : null;
@@ -316,6 +357,54 @@ export const studentsRouter = router({
     };
   }),
 
+  // An FY student who applied without a roll number adds it here once it is
+  // issued. Works even after the profile is locked at allocation, but only
+  // while the number is still empty; changing a saved one goes to the Rector.
+  addRollNumber: protectedProcedure
+    .input(z.object({ rollNumber: rollNumberSchema }))
+    .mutation(async ({ ctx, input }) => {
+      const profile = await requireStudentProfile(ctx.db, ctx.session.user.id);
+
+      if (profile.rollNumber) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "Your roll number is already saved. Contact the Rector to change it.",
+        });
+      }
+
+      await assertRollNumberFree(ctx.db, input.rollNumber, profile.id);
+
+      const [updated] = await ctx.db
+        .update(studentProfiles)
+        .set({ rollNumber: input.rollNumber })
+        .where(
+          and(
+            eq(studentProfiles.id, profile.id),
+            isNull(studentProfiles.rollNumber),
+          ),
+        )
+        .returning();
+
+      if (!updated) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Your roll number was already saved. Reload the page.",
+        });
+      }
+
+      await audit(
+        ctx.db,
+        ctx.session.user.id,
+        "profile.roll_number",
+        "student_profile",
+        profile.id,
+        { rollNumber: input.rollNumber },
+      );
+
+      return updated;
+    }),
+
   saveProfile: protectedProcedure
     .input(profileInput)
     .mutation(async ({ ctx, input }) => {
@@ -332,21 +421,12 @@ export const studentsRouter = router({
         });
       }
 
-      const [rollOwner] = await ctx.db
-        .select({ id: studentProfiles.id })
-        .from(studentProfiles)
-        .where(eq(studentProfiles.rollNumber, input.rollNumber))
-        .limit(1);
-
-      if (rollOwner && rollOwner.id !== existing?.id) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: "That roll number is already linked to another account",
-        });
+      if (input.rollNumber) {
+        await assertRollNumberFree(ctx.db, input.rollNumber, existing?.id);
       }
 
       const values = {
-        rollNumber: input.rollNumber,
+        rollNumber: input.rollNumber ?? null,
         branch: input.branch,
         admissionYear: input.admissionYear,
         studyYear: input.studyYear,
@@ -475,7 +555,7 @@ export const studentsRouter = router({
       await notify(ctx.db, verifiers, {
         category: "approval",
         title: "Document awaiting verification",
-        body: `${input.type.replaceAll("_", " ")} uploaded by roll ${profile.rollNumber}.`,
+        body: `${input.type.replaceAll("_", " ")} uploaded by ${studentLabel(ctx.session.user.name, profile.rollNumber)}.`,
         link: input.type === "fee_proof" ? "/fees/manage" : "/allocator",
       });
 

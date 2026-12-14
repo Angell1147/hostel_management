@@ -343,6 +343,14 @@ export function hostelTypeForGender(gender: StudentProfile["gender"]) {
   return gender === "female" ? "girls" : "boys";
 }
 
+/**
+ * "Name (roll)" for staff-facing text. FY students may not have a roll
+ * number yet (D-140), so fall back to the name alone.
+ */
+export function studentLabel(name: string, rollNumber: string | null) {
+  return rollNumber ? `${name} (${rollNumber})` : name;
+}
+
 /** Hostel codes a student may pick as preferences: C, D, PG (boys) or A, E (girls). */
 export function preferenceHostelCodes(
   gender: StudentProfile["gender"],

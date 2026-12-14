@@ -23,7 +23,7 @@ import { trpc } from "@/lib/trpc";
 import { hasStaffRole, hasStudentRole } from "@/lib/roles";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { enumLabel, placeLabel } from "@/lib/labels";
+import { enumLabel, placeLabel, rollLabel } from "@/lib/labels";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type MyProfile = Outputs["students"]["myProfile"];
@@ -293,10 +293,21 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
     },
   });
 
+  // A student allotted without a roll number (FY) adds it later here.
+  const addRoll = trpc.students.addRollNumber.useMutation({
+    onSuccess: () => utils.students.myProfile.invalidate(),
+  });
+
   const locked =
     profile?.status === "resident" || profile?.status === "mess_only";
   const branchValid = isBranch(branch);
   const studyYearValid = studyYearCode(Number(studyYear)) !== null;
+  const isFy = Number(studyYear) === 1;
+  const trimmedRoll = rollNumber.trim();
+  const rollFormatOk = /^\d{9}$/.test(trimmedRoll);
+  // Blank is allowed for FY only (D-140).
+  const rollValid = trimmedRoll === "" ? isFy : rollFormatOk;
+  const canAddRollLater = locked && !profile?.rollNumber;
 
   return (
     <Card>
@@ -315,11 +326,38 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             <Label htmlFor="rollNumber">{t("apply.rollNumber")}</Label>
             <Input
               id="rollNumber"
+              inputMode="numeric"
               value={rollNumber}
               onChange={(event) => setRollNumber(event.target.value)}
               placeholder="231081023"
-              disabled={locked}
+              disabled={locked && !canAddRollLater}
             />
+            {canAddRollLater ? (
+              <div className="space-y-2 pt-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t("apply.rollAddLater")}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={addRoll.isPending || !rollFormatOk}
+                  onClick={() => addRoll.mutate({ rollNumber: trimmedRoll })}
+                >
+                  {addRoll.isPending
+                    ? t("apply.saving")
+                    : t("apply.saveRollNumber")}
+                </Button>
+                {addRoll.error ? (
+                  <p className="nb-alert" role="alert">
+                    {addRoll.error.message}
+                  </p>
+                ) : null}
+              </div>
+            ) : !locked && isFy ? (
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("apply.rollOptionalFy")}
+              </p>
+            ) : null}
           </div>
           <div className="space-y-1">
             <Label htmlFor="branch">{t("apply.branch")}</Label>
@@ -492,16 +530,27 @@ function ProfileSection({ profile }: { profile: ProfileRow | null }) {
             {t("apply.chooseBranchYear")}
           </p>
         ) : null}
+        {!locked && !rollValid ? (
+          <p className="text-xs font-medium text-muted-foreground">
+            {trimmedRoll === ""
+              ? t("apply.rollRequired")
+              : t("apply.rollFormat")}
+          </p>
+        ) : null}
 
         <Button
           type="button"
           disabled={
-            locked || save.isPending || !branchValid || !studyYearValid
+            locked ||
+            save.isPending ||
+            !branchValid ||
+            !studyYearValid ||
+            !rollValid
           }
           onClick={() => {
             if (!isBranch(branch)) return;
             save.mutate({
-              rollNumber,
+              rollNumber: trimmedRoll,
               branch,
               admissionYear: Number(admissionYear),
               studyYear: Number(studyYear),
@@ -1064,7 +1113,7 @@ function GroupSection({
                 <li key={member.studentId} className="nb-row text-sm">
                   <span>
                     <span className="font-bold">{member.name}</span> -{" "}
-                    {member.rollNumber} - {member.branch} (
+                    {rollLabel(t, member.rollNumber)} - {member.branch} (
                     {studyYearCode(member.studyYear) ??
                       `year ${member.studyYear}`}
                     )

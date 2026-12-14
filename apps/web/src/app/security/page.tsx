@@ -16,7 +16,7 @@ import { useLocale } from "@/lib/locale";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { ExportLinks } from "@/components/export-links";
 import { LoadError, isSignedOut } from "@/components/load-error";
-import { enumLabel, placeLabel } from "@/lib/labels";
+import { enumLabel, placeLabel, rollLabel } from "@/lib/labels";
 
 const TABS = [
   ["attendance", "sec.tabAttendance"],
@@ -146,7 +146,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
                       <div className="min-w-0">
                         <p className="truncate font-bold">{student.studentName}</p>
                         <p className="truncate text-xs text-muted-foreground">
-                          {student.rollNumber} · {student.roomNumber}/{student.bedLabel}
+                          {rollLabel(t, student.rollNumber)} · {student.roomNumber}/{student.bedLabel}
                           {student.autoOnOut ? ` · ${t("sec.autoOnOut")}` : ""}
                         </p>
                       </div>
@@ -216,7 +216,7 @@ function AttendanceTab({ canMark }: { canMark: boolean }) {
               <div>
                 <p className="font-bold">{row.studentName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {row.rollNumber} · {row.hostelCode}
+                  {rollLabel(t, row.rollNumber)} · {row.hostelCode}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -260,7 +260,7 @@ function OutpassTab() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="font-bold">
-              {pass.studentName} · {pass.rollNumber}
+              {pass.studentName} · {rollLabel(t, pass.rollNumber)}
             </p>
             <p className="text-xs text-muted-foreground">
               {pass.hostelCode} · {pass.destination} ·{" "}

@@ -78,7 +78,7 @@ export default function ReceiptPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest">
-                VJTI Hostel Management
+                Nivara
               </p>
               <CardTitle className="text-2xl">Fee payment receipt</CardTitle>
             </div>
@@ -97,7 +97,8 @@ export default function ReceiptPage() {
               </p>
               <p className="text-lg font-bold">{data.studentName}</p>
               <p>
-                Roll no. {data.rollNumber} · {data.branch}
+                {data.rollNumber ? `Roll no. ${data.rollNumber} · ` : ""}
+                {data.branch}
               </p>
             </div>
             <div className="space-y-1 sm:text-right">

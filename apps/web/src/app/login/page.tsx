@@ -79,8 +79,14 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
-      <Card>
+    <main className="min-h-screen bg-gray-100 px-6 py-10">
+      <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-md flex-col justify-center">
+        <div className="mb-8 text-center">
+          <img src="/logo.jpg" alt="Nivara logo" className="mx-auto mb-4 h-16 w-16 rounded-full object-cover ring-1 ring-gray-200 shadow-sm" />
+          <p className="text-sm font-semibold text-gray-900">Nivara</p>
+          <p className="text-sm text-gray-500">VJTI Hostel</p>
+        </div>
+        <Card className="shadow-sm">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl">
             {mode === "signin" ? t("signIn") : t("signUp")}
@@ -177,6 +183,7 @@ export default function LoginPage() {
           </p>
         </CardContent>
       </Card>
+      </div>
     </main>
   );
 }

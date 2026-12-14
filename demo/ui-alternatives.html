@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en" data-theme="institutional">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nivara – UI Alternatives</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+      --shadow-lg: 0 8px 24px rgba(16,24,40,.08);
+      --transition: 160ms ease;
+    }
+
+    /* ============ THEME A: INSTITUTIONAL (recommended for real hostel use) ============ */
+    html[data-theme="institutional"] {
+      --bg: #f5f7fa;
+      --bg-subtle: #eef2f6;
+      --surface: #ffffff;
+      --surface-alt: #fbfcfd;
+      --sidebar: #1f3a54;
+      --sidebar-hover: #2a4a68;
+      --sidebar-active: #16324a;
+      --sidebar-text: #dbe7f1;
+      --sidebar-text-muted: #9fb3c7;
+      --sidebar-brand: #ffffff;
+      --text: #1a2b3c;
+      --text-muted: #5f7285;
+      --border: #d9e2ea;
+      --border-light: #e7edf2;
+      --primary: #1f4b6e;
+      --primary-hover: #183d59;
+      --primary-soft: #e8f1f7;
+      --accent: #0f766e;
+      --accent-soft: #e7f5f3;
+      --danger: #b91c1c;
+      --danger-soft: #fdecec;
+      --warn: #b45309;
+      --warn-soft: #fef6e7;
+      --ok: #1a7a4c;
+      --ok-soft: #e8f5ee;
+      --font: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --topbar-bg: #ffffff;
+      --stat-icon-bg: #edf3f8;
+      --stat-icon-color: #1f4b6e;
+      --table-head: #f7f9fb;
+      --chip-radius: 4px;
+      --brand-mark-bg: #2f6b9a;
+    }
+
+    /* ============ THEME B: CONTROL CENTER (modern SaaS, denser) ============ */
+    html[data-theme="control"] {
+      --bg: #f3f4f6;
+      --bg-subtle: #eef0f3;
+      --surface: #ffffff;
+      --surface-alt: #fafafa;
+      --sidebar: #111827;
+      --sidebar-hover: #1f2937;
+      --sidebar-active: #2563eb;
+      --sidebar-text: #d1d5db;
+      --sidebar-text-muted: #9ca3af;
+      --sidebar-brand: #ffffff;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --border-light: #eef0f2;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --ok: #16a34a;
+      --ok-soft: #f0fdf4;
+      --font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --topbar-bg: #ffffff;
+      --stat-icon-bg: #eff6ff;
+      --stat-icon-color: #2563eb;
+      --table-head: #f9fafb;
+      --chip-radius: 999px;
+      --brand-mark-bg: #2563eb;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--primary); text-decoration: none; }
+
+    /* Demo top bar (switcher) */
+    .demo-bar {
+      position: sticky; top: 0; z-index: 100;
+      background: #ffffff;
+      border-bottom: 1px solid #d9e2ea;
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      font-family: 'Source Sans 3', sans-serif;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    .demo-bar .left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .demo-bar .title { font-weight: 700; color: #1a2b3c; font-size: 15px; }
+    .demo-bar .subtitle { color: #5f7285; font-size: 13px; }
+    .theme-switch { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .theme-switch span { font-size: 13px; color: #5f7285; margin-right: 4px; }
+    .swatch {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #cfd9e3;
+      background: #fff;
+      font-size: 13px; font-weight: 600;
+      color: #334a5e;
+    }
+    .swatch:hover { background: #f5f7fa; }
+    .swatch.active { background: #1f3a54; color: #fff; border-color: #1f3a54; }
+    .swatch.active[data-target="control"] { background: #111827; border-color: #111827; }
+    .demo-note {
+      font-size: 12px; color: #6b7c8d; background: #f7f9fb;
+      padding: 6px 10px; border-radius: 4px; border: 1px solid #e5ebf1;
+    }
+
+    /* App shell */
+    .app { display: flex; min-height: calc(100vh - 57px); }
+
+    /* Sidebar */
+    .sidebar {
+      width: 252px; flex: 0 0 252px;
+      background: var(--sidebar);
+      color: var(--sidebar-text);
+      display: flex; flex-direction: column;
+      padding: 20px 0;
+    }
+    .brand {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+      margin-bottom: 12px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--brand-mark-bg);
+      display: grid; place-items: center;
+      color: #fff; font-weight: 700; font-size: 14px;
+      flex: 0 0 36px;
+    }
+    .brand-name { color: var(--sidebar-brand); font-weight: 700; font-size: 15px; line-height: 1.2; }
+    .brand-sub { font-size: 12px; color: var(--sidebar-text-muted); margin-top: 2px; }
+    .nav-section {
+      padding: 14px 20px 6px;
+      font-size: 11px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--sidebar-text-muted);
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; color: var(--sidebar-text);
+      font-size: 14px; font-weight: 500;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-item.active {
+      background: var(--sidebar-active);
+      color: #fff;
+      border-left-color: rgba(255,255,255,.7);
+    }
+    html[data-theme="control"] .nav-item.active { border-left-color: #93c5fd; }
+    .nav-icon { width: 18px; text-align: center; font-size: 14px; opacity: .9; flex: 0 0 18px; }
+    .nav-badge {
+      margin-left: auto;
+      background: rgba(255,255,255,.15);
+      color: #fff; font-size: 11px; font-weight: 700;
+      padding: 1px 7px; border-radius: 999px; line-height: 1.6;
+    }
+    .nav-item.active .nav-badge { background: rgba(255,255,255,.22); }
+    .sidebar-foot {
+      margin-top: auto; padding: 16px 20px 0;
+      border-top: 1px solid rgba(255,255,255,.1);
+      font-size: 13px;
+    }
+    .user-row { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #3d6a8f; color: #fff;
+      display: grid; place-items: center; font-size: 12px; font-weight: 700;
+      flex: 0 0 32px;
+    }
+    html[data-theme="control"] .avatar { background: #374151; }
+    .user-name { color: #fff; font-weight: 600; font-size: 13px; }
+    .user-role { color: var(--sidebar-text-muted); font-size: 12px; }
+
+    /* Main */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      background: var(--topbar-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .page-title { margin: 0; font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+    .page-sub { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .date-pill {
+      font-size: 13px; color: var(--text-muted);
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: var(--radius-sm);
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap-8px;
+      padding: 9px 16px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface);
+      font-size: 14px; font-weight: 600; color: var(--text);
+    }
+    .btn:hover { background: var(--bg-subtle); }
+    .btn-primary {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .content { padding: 24px 28px 32px; display: flex; flex-direction: column; gap: 20px; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .stat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .stat-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin: 0; }
+    .stat-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--stat-icon-bg); color: var(--stat-icon-color);
+      display: grid; place-items: center; font-size: 16px; flex: 0 0 36px;
+    }
+    .stat-value { font-size: 28px; font-weight: 700; color: var(--text); margin: 10px 0 4px; line-height: 1.1; }
+    .stat-meta { font-size: 12px; color: var(--text-muted); margin: 0; }
+    .stat-meta.good { color: var(--ok); }
+    .stat-meta.warn { color: var(--warn); }
+
+    /* Grid */
+    .grid-2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 20px; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .panel-head {
+      padding: 16px 18px; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .panel-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+    .panel-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-muted); }
+    .panel-link { font-size: 13px; font-weight: 600; color: var(--primary); }
+    .panel-body { padding: 0; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left; padding: 10px 18px;
+      font-size: 12px; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .04em;
+      background: var(--table-head); border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 18px; border-bottom: 1px solid var(--border-light);
+      color: var(--text); vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .muted { color: var(--text-muted); }
+    .name { font-weight: 600; color: var(--text); }
+
+    /* Chips */
+    .chip {
+      display: inline-flex; align-items: center;
+      padding: 3px 9px; border-radius: var(--chip-radius);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .chip-ok { background: var(--ok-soft); color: var(--ok); }
+    .chip-warn { background: var(--warn-soft); color: var(--warn); }
+    .chip-danger { background: var(--danger-soft); color: var(--danger); }
+    .chip-info { background: var(--primary-soft); color: var(--primary); }
+    .chip-neutral { background: #f2f4f7; color: #475569; }
+    html[data-theme="control"] .chip-neutral { background: #f3f4f6; color: #4b5563; }
+
+    /* List */
+    .list { list-style: none; margin: 0; padding: 0; }
+    .list-item {
+      padding: 14px 18px; border-bottom: 1px solid var(--border-light);
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-dot {
+      width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: 0 0 8px;
+      background: #cbd5e1;
+    }
+    .list-dot.blue { background: #3b82f6; }
+    .list-dot.orange { background: #f59e0b; }
+    .list-dot.green { background: #22c55e; }
+    .list-title { font-size: 14px; font-weight: 600; color: var(--text); margin: 0; }
+    .list-meta { font-size: 12px; color: var(--text-muted); margin: 3px 0 0; }
+
+    /* Mess menu */
+    .meal-row {
+      display: flex; justify-content: space-between; gap: 16px;
+      padding: 12px 18px; border-bottom: 1px solid var(--border-light);
+      font-size: 14px;
+    }
+    .meal-row:last-child { border-bottom: none; }
+    .meal-name { font-weight: 600; color: var(--text); min-width: 90px; }
+    .meal-items { color: var(--text-muted); text-align: right; }
+    .meal-time { font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px; }
+
+    /* Action row */
+    .actions { padding: 14px 18px; display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border-light); background: var(--surface-alt); border-radius: 0 0 var(--radius) var(--radius); }
+    .btn-sm { padding: 7px 12px; font-size: 13px; }
+
+    /* Banner */
+    .notice-banner {
+      background: var(--primary-soft); border: 1px solid #cfe0ee;
+      color: #1a3f5c; padding: 12px 16px; border-radius: var(--radius-sm);
+      font-size: 14px; display: flex; align-items: flex-start; gap: 10px;
+    }
+    html[data-theme="control"] .notice-banner { border-color: #bfdbfe; color: #1e40af; }
+    .notice-banner strong { font-weight: 700; }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 800px) {
+      .app { flex-direction: column; }
+      .sidebar { width: 100%; flex: none; padding: 14px 0; }
+      .sidebar-foot { display: none; }
+      .topbar, .content { padding-left: 16px; padding-right: 16px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .stats { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+      th:nth-child(4), td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <div class="left">
+      <div>
+        <div class="title">Nivara — UI direction demo</div>
+        <div class="subtitle">Same dashboard content shown in two alternative styles. Pick the direction; I’ll apply it across the app.</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="theme-switch">
+        <span>Style:</span>
+        <button class="swatch active" data-target="institutional" onclick="setTheme('institutional', this)">A — Institutional (recommended)</button>
+        <button class="swatch" data-target="control" onclick="setTheme('control', this)">B — Control Center</button>
+      </div>
+      <div class="demo-note">Demo only — no app code changed</div>
+    </div>
+  </div>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">VH</div>
+        <div>
+          <div class="brand-name">VJTI Hostel</div>
+          <div class="brand-sub">Management System</div>
+        </div>
+      </div>
+
+      <div class="nav-section">Overview</div>
+      <a class="nav-item active" href="#" onclick="return false;"><span class="nav-icon">⌂</span> Dashboard</a>
+      <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon">✉</span> Notices <span class="nav-badge">3</span></a>
+      <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon">◷</span> My activity</a>
+
+      <div class="nav-section">Hostel services</div>
+      <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon">▣</span> Mess & meals</a>
+      <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon">↗</span> Outpass</a>
+      <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon">₹</span> Fees & receipts</a>
+      <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon">!</span> Complaints</a>
+      <a class="nav-item" href="#" onclick="return false;"><span class="nav-icon">◫</span> Marketplace</a>
+
+      <div class="sidebar-foot">
+        <div class="user-row">
+          <div class="avatar">AG</div>
+          <div>
+            <div class="user-name">Angell Gandhi</div>
+            <div class="user-role">Student · Block A, Room 312</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-sub">Welcome back, Angell. Here’s what’s happening in your hostel.</p>
+        </div>
+        <div class="topbar-right">
+          <div class="date-pill">Monday, 14 Dec 2026</div>
+          <button class="btn-primary btn">New outpass request</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="notice-banner">
+          <span style="font-size:16px;line-height:1;">ⓘ</span>
+          <div><strong>Mess notice:</strong> Dinner timing changed to 7:30–9:30 PM today due to maintenance. — posted by Mess Manager</div>
+        </div>
+
+        <section class="stats">
+          <div class="stat">
+            <div class="stat-top">
+              <p class="stat-label">Mess status</p>
+              <div class="stat-icon">▣</div>
+            </div>
+            <div class="stat-value">Subscribed</div>
+            <p class="stat-meta good">Central Mess · active this month</p>
+          </div>
+          <div class="stat">
+            <div class="stat-top">
+              <p class="stat-label">Outpass</p>
+              <div class="stat-icon">↗</div>
+            </div>
+            <div class="stat-value">1 active</div>
+            <p class="stat-meta warn">Return by 9:30 PM today</p>
+          </div>
+          <div class="stat">
+            <div class="stat-top">
+              <p class="stat-label">Fee dues</p>
+              <div class="stat-icon">₹</div>
+            </div>
+            <div class="stat-value">₹0</div>
+            <p class="stat-meta good">No pending dues</p>
+          </div>
+          <div class="stat">
+            <div class="stat-top">
+              <p class="stat-label">Unread notices</p>
+              <div class="stat-icon">✉</div>
+            </div>
+            <div class="stat-value">3</div>
+            <p class="stat-meta">2 hostel · 1 mess</p>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Recent requests</h2>
+                <p class="panel-sub">Your latest outpass and complaint activity</p>
+              </div>
+              <a class="panel-link" href="#" onclick="return false;">View all</a>
+            </div>
+            <div class="panel-body">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Request</th>
+                    <th>Type</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="name">Outpass #284</span><div class="muted" style="font-size:12px;margin-top:2px;">Going home — weekend</div></td>
+                    <td class="muted">Outpass</td>
+                    <td class="muted">14 Dec 2026</td>
+                    <td><span class="chip chip-warn">Pending approval</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="name">Complaint #91</span><div class="muted" style="font-size:12px;margin-top:2px;">Fan not working — Room 312</div></td>
+                    <td class="muted">Maintenance</td>
+                    <td class="muted">12 Dec 2026</td>
+                    <td><span class="chip chip-info">In progress</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="name">Outpass #279</span><div class="muted" style="font-size:12px;margin-top:2px;">Local visit</div></td>
+                    <td class="muted">Outpass</td>
+                    <td class="muted">10 Dec 2026</td>
+                    <td><span class="chip chip-ok">Closed</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="name">Complaint #88</span><div class="muted" style="font-size:12px;margin-top:2px;">Water cooler leakage</div></td>
+                    <td class="muted">Maintenance</td>
+                    <td class="muted">08 Dec 2026</td>
+                    <td><span class="chip chip-ok">Resolved</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Notices</h2>
+                <p class="panel-sub">Latest updates for you</p>
+              </div>
+              <a class="panel-link" href="#" onclick="return false;">View all</a>
+            </div>
+            <div class="panel-body">
+              <ul class="list">
+                <li class="list-item">
+                  <span class="list-dot orange"></span>
+                  <div>
+                    <p class="list-title">Dinner timing changed today</p>
+                    <p class="list-meta">Mess · 1 hour ago · unread</p>
+                  </div>
+                </li>
+                <li class="list-item">
+                  <span class="list-dot blue"></span>
+                  <div>
+                    <p class="list-title">Hot water schedule (Block A)</p>
+                    <p class="list-meta">Hostel · Yesterday · unread</p>
+                  </div>
+                </li>
+                <li class="list-item">
+                  <span class="list-dot blue"></span>
+                  <div>
+                    <p class="list-title">End-semester room inspection</p>
+                    <p class="list-meta">Hostel · 12 Dec · unread</p>
+                  </div>
+                </li>
+                <li class="list-item">
+                  <span class="list-dot green"></span>
+                  <div>
+                    <p class="list-title">November mess bill generated</p>
+                    <p class="list-meta">Mess · 10 Dec · read</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2-eq">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Today’s mess menu</h2>
+                <p class="panel-sub">Central Mess · Monday</p>
+              </div>
+              <a class="panel-link" href="#" onclick="return false;">Full week</a>
+            </div>
+            <div class="panel-body">
+              <div class="meal-row">
+                <div class="meal-name">Breakfast <span class="meal-time">7:30 – 9:30 AM</span></div>
+                <div class="meal-items">Poha, tea, banana</div>
+              </div>
+              <div class="meal-row">
+                <div class="meal-name">Lunch <span class="meal-time">12:30 – 2:30 PM</span></div>
+                <div class="meal-items">Dal, rice, roti, mixed veg, curd</div>
+              </div>
+              <div class="meal-row">
+                <div class="meal-name">Dinner <span class="meal-time">7:30 – 9:30 PM</span></div>
+                <div class="meal-items">Paneer masala, rice, roti, salad</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-sm">View mess card / QR</button>
+              <button class="btn btn-sm">Apply mess leave</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">My details</h2>
+                <p class="panel-sub">Room and account information</p>
+              </div>
+              <span class="chip chip-ok">Allotted</span>
+            </div>
+            <div class="panel-body">
+              <table>
+                <tbody>
+                  <tr><td class="muted" style="width:40%;">Name</td><td class="name">Angell Gandhi</td></tr>
+                  <tr><td class="muted">Roll number</td><td>23XXXX</td></tr>
+                  <tr><td class="muted">Hostel / room</td><td>Block A · Room 312</td></tr>
+                  <tr><td class="muted">Mess</td><td>Central Mess</td></tr>
+                  <tr><td class="muted">Fee status</td><td><span class="chip chip-ok">No dues</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <p style="margin:4px 0 0; font-size:12px; color:var(--text-muted);">
+          Demo note: this is a static mock of the student dashboard to compare visual direction. Real data, actions, and role-based views (Warden/Rector/Allocator/etc.) would follow the same design system.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setTheme(theme, btn) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('.swatch').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

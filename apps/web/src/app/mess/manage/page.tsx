@@ -8,7 +8,7 @@ import { ExportLinks } from "@/components/export-links";
 import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney, formatMonth, formatTime } from "@/lib/format";
 import { LoadError, isSignedOut } from "@/components/load-error";
-import { enumLabel } from "@/lib/labels";
+import { enumLabel, nameWithRoll } from "@/lib/labels";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const DAY_KEYS = [
@@ -188,7 +188,7 @@ export default function MessManagePage() {
 
   const enrollMessOnly = trpc.mess.enrollMessOnly.useMutation({
     onSuccess: (data) => {
-      setMessage(`${data.name} (${data.rollNumber}) enabled as mess-only.`);
+      setMessage(`${nameWithRoll(data.name, data.rollNumber)} enabled as mess-only.`);
       setMessOnlyIdentifier("");
     },
   });

@@ -12,7 +12,7 @@ import shared from "./modules/shared";
 import enums from "./modules/enums";
 
 const hi: Record<MessageKey, string> = {
-  appName: "छात्रावास प्रबंधन",
+  appName: "निवारा",
   tagline: "आवंटन, मेस, शुल्क, सुरक्षा, सूचनाएँ और बाज़ार एक ही जगह।",
   signIn: "साइन इन",
   signUp: "खाता बनाएँ",

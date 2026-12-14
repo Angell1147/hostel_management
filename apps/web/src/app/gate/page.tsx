@@ -16,7 +16,7 @@ import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/lib/locale";
 import { formatDateTime } from "@/lib/format";
 import { LoadError, isSignedOut } from "@/components/load-error";
-import { placeLabel } from "@/lib/labels";
+import { placeLabel, rollLabel } from "@/lib/labels";
 
 function todayClient() {
   return new Date().toLocaleDateString("en-CA");
@@ -111,7 +111,7 @@ function GateScanner() {
           <div className="border-2 border-nb-black bg-nb-paper p-3 text-sm">
             <p className="text-xl font-bold">{scan.data.message}</p>
             <p className="font-medium">
-              {scan.data.outpass.studentName} · {scan.data.outpass.rollNumber}
+              {scan.data.outpass.studentName} · {rollLabel(t, scan.data.outpass.rollNumber)}
             </p>
             <p className="text-xs text-muted-foreground">
               {scan.data.zone.code} · {scan.data.outpass.destination} ·{" "}
@@ -254,11 +254,11 @@ function VisitorDesk() {
                     className="block w-full border-2 border-nb-black bg-white px-2 py-1 text-left text-xs hover:bg-nb-yellow"
                     onClick={() => {
                       setHostStudentId(student.studentId);
-                      setHostLabel(`${student.name} · ${student.rollNumber} · ${student.hostelCode}`);
+                      setHostLabel(`${student.name} · ${rollLabel(t, student.rollNumber)} · ${student.hostelCode}`);
                       setHostQuery(student.name);
                     }}
                   >
-                    {student.name} · {student.rollNumber} · {student.hostelCode}
+                    {student.name} · {rollLabel(t, student.rollNumber)} · {student.hostelCode}
                   </button>
                 ))}
               </div>
@@ -425,7 +425,7 @@ function GateRegister() {
           <div key={log.id} className="nb-row flex-wrap text-sm">
             <div>
               <p className="font-bold">
-                {log.studentName} · {log.rollNumber}
+                {log.studentName} · {rollLabel(t, log.rollNumber)}
               </p>
               <p className="text-xs text-muted-foreground">
                 {t("gate.logLine", {

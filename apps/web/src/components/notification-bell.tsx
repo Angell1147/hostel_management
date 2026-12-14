@@ -24,13 +24,14 @@ export function NotificationBell() {
   return (
     <Link
       href="/notifications"
-      className="nb-btn nb-btn--yellow fixed bottom-4 right-4 z-50 gap-2"
+      className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 shadow-lg hover:bg-gray-50"
       aria-label={
         count > 0 ? t("unreadNotifications", { count }) : t("notifications")
       }
     >
-      <span aria-hidden="true">🔔</span>
-      <span>{count > 99 ? "99+" : count}</span>
+      <span aria-hidden="true" className="text-base">🔔</span>
+      <span className="min-w-5 text-center">{count > 99 ? "99+" : count}</span>
+      {count > 0 ? <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" /> : null}
     </Link>
   );
 }

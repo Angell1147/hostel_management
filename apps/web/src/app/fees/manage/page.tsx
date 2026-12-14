@@ -16,7 +16,7 @@ import { useLocale } from "@/lib/locale";
 import { formatDate, formatMoney } from "@/lib/format";
 import { ExportLinks } from "@/components/export-links";
 import { LoadError, isSignedOut } from "@/components/load-error";
-import { enumLabel, placeLabel } from "@/lib/labels";
+import { enumLabel, placeLabel, rollLabel } from "@/lib/labels";
 import { hasStudentRole } from "@/lib/roles";
 
 const STATUS_CLASS: Record<string, string> = {
@@ -420,8 +420,8 @@ export default function FeeManagerPage() {
               <div className="space-y-1">
                 <p className="font-bold">{t("feesManage.missingStructures")}</p>
                 {generate.data.missing.map((row) => (
-                  <p key={row.rollNumber} className="text-xs">
-                    {row.rollNumber} · {row.studentName} · {row.hostelCode}
+                  <p key={`${row.studentName}-${row.rollNumber ?? row.hostelCode}`} className="text-xs">
+                    {rollLabel(t, row.rollNumber)} · {row.studentName} · {row.hostelCode}
                   </p>
                 ))}
               </div>
@@ -444,7 +444,7 @@ export default function FeeManagerPage() {
             <div key={assignment.id} className="nb-row">
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-bold">
-                  {assignment.rollNumber} · {assignment.studentName}
+                  {rollLabel(t, assignment.rollNumber)} · {assignment.studentName}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
                   {assignment.hostelCode} · {assignment.categoryName} ·{" "}
@@ -494,7 +494,7 @@ export default function FeeManagerPage() {
             <div key={payment.id} className="nb-row">
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-bold">
-                  {payment.rollNumber} · {payment.studentName} ·{" "}
+                  {rollLabel(t, payment.rollNumber)} · {payment.studentName} ·{" "}
                   {formatMoney(payment.amount)}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
@@ -601,7 +601,7 @@ export default function FeeManagerPage() {
               <div key={document.id} className="nb-row">
                 <div className="min-w-0 space-y-1">
                   <p className="text-sm font-bold">
-                    {document.rollNumber} · {document.studentName}
+                    {rollLabel(t, document.rollNumber)} · {document.studentName}
                   </p>
                   <p className="text-xs font-medium text-muted-foreground">
                     {enumLabel(t, document.type)} ·{" "}

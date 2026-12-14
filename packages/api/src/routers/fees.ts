@@ -27,6 +27,7 @@ import {
   isFeeWindowOpen,
   requireOpenStudentFeeWindow,
   requireStudentProfile,
+  studentLabel,
   type StudentFeeWindow,
   todayISO,
 } from "../lib/helpers";
@@ -297,7 +298,7 @@ export const feesRouter = router({
       let skipped = 0;
       const missing: Array<{
         studentName: string;
-        rollNumber: string;
+        rollNumber: string | null;
         hostelCode: string;
       }> = [];
 
@@ -703,7 +704,7 @@ export const feesRouter = router({
       await notify(ctx.db, await usersWithRoles(ctx.db, ["accountant"]), {
         category: "approval",
         title: "Fee payment awaiting verification",
-        body: `${input.payerName} · ₹${input.amount.toFixed(2)} · roll ${profile.rollNumber}`,
+        body: `${input.payerName} · ₹${input.amount.toFixed(2)} · ${studentLabel(ctx.session.user.name, profile.rollNumber)}`,
         link: "/fees/manage",
       });
 
